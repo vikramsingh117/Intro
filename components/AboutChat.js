@@ -6,7 +6,7 @@ import styles from "../styles/AboutChat.module.css";
 const suggestions = ["What are you building at Upliance?", "How is this website built?", "How does this assistant stream replies?"];
 const initialMessage = { role: "assistant", text: "Hi! Ask me about Vikram’s work or how this website and assistant are built.", mode: "intro" };
 const cliInitialMessage = { role: "system", text: "portfolio-ai ready · grounded résumé and repository context loaded", mode: "intro" };
-const defaultRuntime = { model: "gemini-3.1-flash-lite", masterPrompt: "Loading server-owned master prompt…", maxOutputTokens: 700, temperature: 0.4, historyLimit: 8, transport: "SSE" };
+const defaultRuntime = { model: "gemini-3.1-flash-lite", providerConfigured: null, masterPrompt: "Loading server-owned master prompt…", maxOutputTokens: 700, temperature: 0.4, historyLimit: 8, transport: "SSE" };
 
 const tokenValue = value => Number.isFinite(value) ? value.toLocaleString() : "n/a";
 const timeValue = value => Number.isFinite(value) ? `${Math.round(value)} ms` : "n/a";
@@ -66,7 +66,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     let output;
     if (name === "/help") output = "commands: /help /prompt /model /stats /clear\nEnter sends · Shift+Enter adds a line · ↑/↓ recalls commands · the ^C button stops a request";
     else if (name === "/prompt") { setMasterOpen(true); output = "opened master_prompt.md in read-only mode"; }
-    else if (name === "/model") output = `${runtime.model} · temperature ${runtime.temperature} · max output ${runtime.maxOutputTokens} tokens · ${runtime.transport}`;
+    else if (name === "/model") output = runtime.providerConfigured === false ? "resume-fallback · AI provider key is not configured on this server" : `${runtime.model} · temperature ${runtime.temperature} · max output ${runtime.maxOutputTokens} tokens · ${runtime.transport}`;
     else if (name === "/stats") output = `${session.requests} request(s) · ${sessionInput} input tokens · ${sessionOutput} output tokens`;
     else output = `command not found: ${name}\nrun /help for available commands`;
     setMessages(previous => [...previous, { role: "user", text: command, local: true }, { role: "system", text: output, local: true }]);
@@ -169,7 +169,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
       <button type="button" disabled={loading} onClick={resetConversation} aria-label="Clear assistant session">clear</button>
     </header>
     <div className={styles.cliStatus} aria-label="Assistant runtime">
-      <span data-active={loading}>{loading ? "● streaming" : "● ready"}</span><span>model {runtime.model}</span><span>{runtime.transport.toLowerCase()}</span><span>ctx {Math.min(messages.filter(item => ["user", "assistant"].includes(item.role) && item.mode !== "intro").length, runtime.historyLimit)}/{runtime.historyLimit}</span><span>session in/out {sessionInput}/{sessionOutput}</span>
+      <span data-active={loading}>{loading ? "● streaming" : runtime.providerConfigured === false ? "● fallback" : "● ready"}</span><span>model {runtime.providerConfigured === false ? "resume-fallback" : runtime.model}</span><span>{runtime.transport.toLowerCase()}</span><span>ctx {Math.min(messages.filter(item => ["user", "assistant"].includes(item.role) && item.mode !== "intro").length, runtime.historyLimit)}/{runtime.historyLimit}</span><span>session in/out {sessionInput}/{sessionOutput}</span>
     </div>
     <details className={styles.cliMaster} open={masterOpen} onToggle={event => setMasterOpen(event.currentTarget.open)}>
       <summary><span>master_prompt.md</span><em>read-only</em></summary>
@@ -190,6 +190,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
           <span title="Browser request to first streamed text">ttft <b>{timeValue(message.meta.firstTokenMs)}</b></span>
           <span title="Browser request to completion">round-trip <b>{timeValue(message.meta.roundTripMs)}</b></span>
           <span>finish <b>{message.meta.finishReason || "n/a"}</b></span>
+          {message.meta.fallbackReason && <span>reason <b>{message.meta.fallbackReason}</b></span>}
         </div>}
       </div>)}
       {messages.length === 1 && <div className={styles.cliSuggestions}>{suggestions.map(question => <button disabled={loading} onClick={() => send(question)} key={question}><span>$ ask</span> {question}</button>)}</div>}

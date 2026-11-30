@@ -9,7 +9,7 @@ import MusicMascot from './MusicMascot';
 import GymMascot, { GYM_DURATION_MS } from './GymMascot';
 
 const HINTS = [
-  { id:'radio', text:'Click the radio to play music.' },
+  { id:'radio', text:'Press the radio to toggle music.' },
   { id:'timeline', text:'Open About Me and use the timeline to explore each year.' },
   { id:'optimise', text:'Use Optimise for a lighter scene. Click Optimised to restore full quality.' },
   { id:'Terminal', text:'Type help in Terminal to find more commands.' },

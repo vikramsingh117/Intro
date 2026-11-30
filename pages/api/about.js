@@ -27,8 +27,10 @@ function limited(req) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const configuredModel = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const apiKey = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
   if (req.method === "GET") return res.status(200).json({
     model: configuredModel,
+    providerConfigured: Boolean(apiKey),
     masterPrompt,
     maxOutputTokens: GENERATION_CONFIG.maxOutputTokens,
     temperature: GENERATION_CONFIG.temperature,
@@ -60,22 +62,22 @@ export default async function handler(req, res) {
       res.flush?.();
     }
   };
-  const fallback = () => {
+  const fallback = reason => {
     responseText = resumeAnswer(prompt.trim());
     responseMode = "resume";
     completed = true;
     emit({ type: "delta", text: responseText, mode: responseMode });
     responseMeta = {
       model: "resume-fallback", inputTokens: null, outputTokens: null, totalTokens: null,
-      latencyMs: Date.now() - startedAt, finishReason: "fallback", usageSource: "unavailable",
+      latencyMs: Date.now() - startedAt, finishReason: "fallback", fallbackReason: reason, usageSource: "unavailable",
     };
     emit({ type: "done", meta: responseMeta });
   };
   const timer = setTimeout(() => controller.abort(), 20000);
   let receivedText = false;
   try {
-    if (!process.env.GEMINI_KEY) { fallback(); return; }
-    const client = new GoogleGenerativeAI(process.env.GEMINI_KEY);
+    if (!apiKey) { fallback("API key not configured"); return; }
+    const client = new GoogleGenerativeAI(apiKey);
     const model = client.getGenerativeModel({
       model: configuredModel,
       systemInstruction: masterPrompt + "\n\nRésumé:\n" + profile + "\n\nRepository context:\n" + repositoryContext,
@@ -112,7 +114,7 @@ export default async function handler(req, res) {
   } catch {
     if (!res.destroyed) {
       if (receivedText) emit({ type: "error", message: "The reply was interrupted. Please try again." });
-      else fallback();
+      else fallback("Provider unavailable");
     }
   } finally {
     clearTimeout(timer);
