@@ -2,8 +2,16 @@
 // It owns bounded history, local slash commands, SSE decoding, cancellation, runtime metadata, and focus restoration.
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../styles/AboutChat.module.css";
+import { collectVisitorDeviceInfo } from "../lib/system-info";
+import { getSessionActivity } from "../lib/visitor-analytics";
+import { isVisitorInfoQuestion } from "../lib/visitor-question.mjs";
 
-const suggestions = ["What are you building at Upliance?", "How is this website built?", "How does this assistant stream replies?"];
+const suggestions = [
+  "What are you building at Upliance?",
+  "How is this website built?",
+  "How does this assistant stream replies?",
+  "What do you know about me?",
+];
 const initialMessage = { role: "assistant", text: "Hi! Ask me about Vikram’s work or how this website and assistant are built.", mode: "intro" };
 const cliInitialMessage = { role: "system", text: "portfolio-ai ready · grounded résumé and repository context loaded", mode: "intro" };
 const defaultRuntime = { model: "gemini-3.1-flash-lite", providerConfigured: null, masterPrompt: "Loading server-owned master prompt…", maxOutputTokens: 700, temperature: 0.4, historyLimit: 8, transport: "SSE" };
@@ -83,6 +91,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     busy.current = true;
     setLoading(true); setError(""); setPrompt("");
     const history = messages.filter(message => ["user", "assistant"].includes(message.role) && message.mode !== "intro" && !message.incomplete && !message.local).slice(-8);
+    const includeVisitorContext = isVisitorInfoQuestion(question) || history.some(message => message.role === "user" && isVisitorInfoQuestion(message.text));
     setMessages(previous => [...previous, { role: "user", text: question, createdAt: Date.now() }]);
     const controller = new AbortController();
     request.current = controller;
@@ -93,10 +102,22 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     let complete = false;
     let reader;
     try {
+      let visitorContext = null;
+      if (includeVisitorContext) {
+        const deviceInfo = await collectVisitorDeviceInfo().catch(() => null);
+        const activity = getSessionActivity();
+        if (deviceInfo) {
+          visitorContext = {
+            ...deviceInfo,
+            sessionInteractions: activity.length,
+            landingPath: activity[0]?.path || deviceInfo.currentPath,
+          };
+        }
+      }
       const response = await fetch("/api/about", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: question, history }),
+        body: JSON.stringify(visitorContext ? { prompt: question, history, visitorContext } : { prompt: question, history }),
         signal: controller.signal,
       });
       if (!response.ok) {

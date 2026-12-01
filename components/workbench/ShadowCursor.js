@@ -2,6 +2,7 @@
 // It runs only for fine pointers without reduced motion and cancels cleanly when inactive.
 import { useEffect, useRef } from 'react';
 import styles from '../../styles/Workbench.module.css';
+import { isShadowCursorOnTarget } from './shadowCursorHover.mjs';
 
 export default function ShadowCursor({ active, from, getTarget, reduced = false }) {
   const cursor = useRef(null);
@@ -14,6 +15,19 @@ export default function ShadowCursor({ active, from, getTarget, reduced = false 
     let cancelled = false;
     let animation = null;
     let timer = null;
+    let frame = 0;
+    let hoveredElement = null;
+
+    const setHovered = next => {
+      if (hoveredElement && hoveredElement !== next) {
+        delete hoveredElement.dataset.guideHover;
+        hoveredElement = null;
+      }
+      if (next && next !== hoveredElement) {
+        next.dataset.guideHover = 'true';
+        hoveredElement = next;
+      }
+    };
 
     const runOnce = () => {
       if (cancelled) return;
@@ -27,7 +41,10 @@ export default function ShadowCursor({ active, from, getTarget, reduced = false 
       const sy = Math.round(start.y);
       const tx = Math.round(target.x);
       const ty = Math.round(target.y);
+      const targetElement = target.element || null;
 
+      window.cancelAnimationFrame(frame);
+      setHovered(null);
       animation?.cancel();
       animation = node.animate(
         [
@@ -40,12 +57,33 @@ export default function ShadowCursor({ active, from, getTarget, reduced = false 
         ],
         { duration: 4000, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
       );
+      if (targetElement) {
+        animation.onfinish = () => {
+          window.cancelAnimationFrame(frame);
+          setHovered(null);
+        };
+        const syncHover = () => {
+          if (cancelled) return;
+          if (!targetElement.isConnected || animation?.playState === 'finished') {
+            setHovered(null);
+            return;
+          }
+          const box = node.getBoundingClientRect();
+          const opacity = Number(window.getComputedStyle(node).opacity);
+          const hovered = isShadowCursorOnTarget(box, targetElement.getBoundingClientRect(), opacity, hoveredElement === targetElement);
+          setHovered(hovered ? targetElement : null);
+          frame = window.requestAnimationFrame(syncHover);
+        };
+        frame = window.requestAnimationFrame(syncHover);
+      }
     };
 
     runOnce();
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
+      setHovered(null);
       animation?.cancel();
     };
   }, [active, from, getTarget, reduced]);

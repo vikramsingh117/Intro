@@ -274,7 +274,11 @@ export default function ProductWorkbench() {
   });
   const openNotebook = () => { if(photo || workBoard || entered || outside || notebook || upliance) return; rememberFocus(); setNotebookOpen(true); setNotebook(true); };
   const openMonitor = () => { if(photo || workBoard || entered || outside || notebook || upliance) return; rememberFocus(); setWearingGlasses(false); setEntered(true); };
-  const openWindow = () => { if(photo || workBoard || entered || outside || notebook || upliance) return; rememberFocus(); setOutside(true); };
+  const openWindow = () => {
+    if(!cityReady) { window.dispatchEvent(new CustomEvent('cursor-loading-pulse')); return; }
+    if(photo || workBoard || entered || outside || notebook || upliance) return;
+    rememberFocus(); setOutside(true);
+  };
   const openPhoto = () => { if(photo || workBoard || entered || outside || notebook || upliance || stickyNotes.editor || stickyNotes.placing) return; rememberFocus(); setPhoto(true); };
   const closePhoto = () => { setPhoto(false); restoreFocus(); };
   const openWorkBoard=()=>{if(photo||workBoard||entered||outside||notebook||upliance||aimingPaper)return;rememberFocus();setWorkBoardTile(null);setWorkBoard(true);};
@@ -299,7 +303,35 @@ export default function ProductWorkbench() {
   const [scrollHintPositioned,setScrollHintPositioned]=useState(false);
   const [mouseIdle,setMouseIdle]=useState(false);
   const [hasFineMouse,setHasFineMouse]=useState(true);
+  const [cursorLoadingHover,setCursorLoadingHover]=useState(false);
   const scrollHintRef=useRef(null);
+  const zoomOutHintTarget=outside?'window':upliance?'upliance':workBoard?'workBoard':notebook?'notebook':null;
+  const showZoomOutHint=!!zoomOutHintTarget;
+  const hideScrollForLoading=!cityReady&&cursorLoadingHover;
+  const scrollHintActive=hasFineMouse&&!aimingPaper&&!sceneRestarting&&!hideScrollForLoading&&(showZoomOutHint||scrollHintPhase!=='done');
+  const trackingScrollHint=hasFineMouse&&!aimingPaper&&!sceneRestarting&&!hideScrollForLoading&&(showZoomOutHint||scrollHintPhase==='visible');
+  useEffect(()=>{
+    const el=workbenchRef.current;
+    if(!el||cityReady){
+      setCursorLoadingHover(false);
+      if(cityReady)window.dispatchEvent(new CustomEvent('cursor-loading-clear'));
+      return;
+    }
+    const syncLoadingHover=event=>{
+      const target=event?.target instanceof Element?event.target:null;
+      const canvas=el.querySelector('canvas');
+      setCursorLoadingHover(!!(canvas?.dataset.cursorLoading||target?.closest?.('[data-cursor-loading]')));
+    };
+    const clearLoadingHover=()=>setCursorLoadingHover(false);
+    el.addEventListener('cursor-object-change',syncLoadingHover);
+    el.addEventListener('pointermove',syncLoadingHover,{passive:true});
+    el.addEventListener('pointerleave',clearLoadingHover);
+    return()=>{
+      el.removeEventListener('cursor-object-change',syncLoadingHover);
+      el.removeEventListener('pointermove',syncLoadingHover);
+      el.removeEventListener('pointerleave',clearLoadingHover);
+    };
+  },[cityReady]);
   useEffect(()=>{
     const media=window.matchMedia('(hover: hover) and (pointer: fine)');
     const sync=()=>setHasFineMouse(media.matches);
@@ -308,8 +340,14 @@ export default function ProductWorkbench() {
     return()=>media.removeEventListener('change',sync);
   },[]);
   useEffect(()=>{
-    if(!hasFineMouse||scrollHintPhase!=='visible'||aimingPaper||sceneRestarting)return;
-    let fadeTimer=null,idleTimer=null;
+    if(scrollHintPhase!=='leaving')return;
+    const timer=window.setTimeout(()=>setScrollHintPhase('done'),360);
+    return()=>window.clearTimeout(timer);
+  },[scrollHintPhase]);
+  useEffect(()=>{
+    if(!trackingScrollHint)return;
+    let idleTimer=null;
+    setMouseIdle(false);
     const scheduleIdle=()=>{
       window.clearTimeout(idleTimer);
       idleTimer=window.setTimeout(()=>setMouseIdle(true),450);
@@ -323,13 +361,13 @@ export default function ProductWorkbench() {
     };
     const dismiss=()=>{
       window.clearTimeout(idleTimer);
-      setScrollHintPhase(current=>{
-        if(current!=='visible')return current;
-        fadeTimer=window.setTimeout(()=>setScrollHintPhase('done'),360);
-        return 'leaving';
-      });
+      setScrollHintPhase(current=>current==='visible'?'leaving':current);
     };
-    const onWheel=event=>{if(Math.abs(event.deltaY)>1||Math.abs(event.deltaX)>1)dismiss();};
+    const onWheel=event=>{
+      const delta=event.deltaMode===1?event.deltaY*16:event.deltaY;
+      if(zoomOutHintTarget){if(delta>1)dismiss();}
+      else if(Math.abs(delta)>1||Math.abs(event.deltaX)>1)dismiss();
+    };
     if(latestMouse.current&&scrollHintRef.current){
       scrollHintRef.current.style.transform=`translate3d(${Math.round(latestMouse.current.x+18)}px, ${Math.round(latestMouse.current.y+12)}px, 0)`;
       setScrollHintPositioned(true);
@@ -338,12 +376,11 @@ export default function ProductWorkbench() {
     window.addEventListener('pointermove',place,{passive:true});
     window.addEventListener('wheel',onWheel,{passive:true,capture:true});
     return()=>{
-      window.clearTimeout(fadeTimer);
       window.clearTimeout(idleTimer);
       window.removeEventListener('pointermove',place);
       window.removeEventListener('wheel',onWheel,true);
     };
-  },[scrollHintPhase,hasFineMouse,aimingPaper,sceneRestarting]);
+  },[trackingScrollHint,zoomOutHintTarget]);
   const [guideStep,setGuideStep]=useState('monitor');
   const [guideOrigin,setGuideOrigin]=useState(null);
   const [guideDelayDone,setGuideDelayDone]=useState(false);
@@ -357,9 +394,10 @@ export default function ProductWorkbench() {
     return()=>window.removeEventListener('pointermove',trackMouse);
   },[]);
   const monitorGuideReady=guideStep==='monitor'&&!focused&&!aimingPaper&&!sceneRestarting&&roomYear==='2026';
-  const timelineGuideReady=guideStep==='timeline_2025'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance;
+  const windowGuideReady=guideStep==='window_2026'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance&&roomYear==='2026';
+  const timelineGuideReady=guideStep==='timeline_2025'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance&&roomYear==='2026';
   const minimizeGuideReady=guideStep==='minimize_window'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance;
-  const currentGuideReady=monitorGuideReady||timelineGuideReady||minimizeGuideReady;
+  const currentGuideReady=monitorGuideReady||windowGuideReady||timelineGuideReady||minimizeGuideReady;
   useEffect(()=>{
     setGuideDelayDone(false);
     setGuideOrigin(null);
@@ -388,7 +426,7 @@ export default function ProductWorkbench() {
     if(guideStep!=='monitor')return;
     if(entered){
       if(guideStepShown.current==='monitor')trackInteraction('guide_followed','monitor');
-      setGuideStep('timeline_2025');
+      setGuideStep('window_2026');
       return;
     }
     const ignored=photo?'photo':workBoard?'work_board':outside?'window':notebook?'notebook':upliance?'upliance':stickyNotes.editor||stickyNotes.placing?'sticky_note':wearingGlasses?'glasses':roomYear!=='2026'?`room_${roomYear}`:null;
@@ -398,15 +436,15 @@ export default function ProductWorkbench() {
     }
   },[guideStep,entered,photo,workBoard,outside,notebook,upliance,stickyNotes.editor,stickyNotes.placing,wearingGlasses,roomYear]);
   useEffect(()=>{
-    if((guideStep==='timeline_2025'||guideStep==='minimize_window')&&!entered&&guideStepShown.current===guideStep){
+    if((guideStep==='window_2026'||guideStep==='timeline_2025'||guideStep==='minimize_window')&&!entered&&!outside&&guideStepShown.current===guideStep){
       trackInteraction('guide_ignored','exit_monitor');
       setGuideStep('done');
     }
-  },[guideStep,entered]);
+  },[guideStep,entered,outside]);
   const handleDesktopGuideAction=useCallback((action,title)=>{
-    if(guideStep==='timeline_2025'){
+    if(guideStep==='window_2026'||guideStep==='timeline_2025'){
       if(action==='focus'&&title==='About Me')return;
-      if(guideStepShown.current==='timeline_2025')trackInteraction('guide_ignored',title);
+      if(guideStepShown.current===guideStep)trackInteraction('guide_ignored',title);
       setGuideStep('done');
       return;
     }
@@ -422,6 +460,16 @@ export default function ProductWorkbench() {
     }
   },[guideStep]);
   const handleJourneyGuideEvent=useCallback((kind,value)=>{
+    if(guideStep==='window_2026'){
+      if(kind==='object'&&value==='window'){
+        if(guideStepShown.current==='window_2026')trackInteraction('guide_followed','window_2026');
+        setGuideStep('timeline_2025');
+        return;
+      }
+      if(guideStepShown.current==='window_2026')trackInteraction('guide_ignored',kind==='year'?`timeline_${value}`:`about_${value}`);
+      setGuideStep('done');
+      return;
+    }
     if(guideStep==='timeline_2025'){
       if(kind==='year'&&value==='2025'){
         if(guideStepShown.current==='timeline_2025')trackInteraction('guide_followed','timeline_2025');
@@ -445,10 +493,15 @@ export default function ProductWorkbench() {
       const sy=Number(desktopRef.current?.dataset.screenY);
       return rect&&Number.isFinite(sx)&&Number.isFinite(sy)?{x:rect.left+sx,y:rect.top+sy}:null;
     }
+    if(guideStep==='window_2026'){
+      const el=desktopRef.current?.querySelector('[data-guide-target="pixel-window"]');
+      const rect=el?.getBoundingClientRect();
+      return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,element:el}:null;
+    }
     if(guideStep==='timeline_2025'){
       const el=desktopRef.current?.querySelector('[data-guide-target="timeline-prev"]');
       const rect=el?.getBoundingClientRect();
-      return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
+      return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,element:el}:null;
     }
     if(guideStep==='minimize_window'){
       const el=desktopRef.current?.querySelector('[data-guide-target="minimize-about"]');
@@ -482,7 +535,7 @@ export default function ProductWorkbench() {
     if(returnToMonitor){setDesktop(false);setEntered(true);}
     restoreFocus();
   };
-  const availableRoomObjects=ROOM_OBJECTS.filter(object=>activeRoomObjects.includes(object.id)).map(object=>object.id==='window'?{...object,label:WINDOW_LABELS[roomYear]}:object);
+  const availableRoomObjects=ROOM_OBJECTS.filter(object=>activeRoomObjects.includes(object.id)).map(object=>object.id==='window'?{...object,label:cityReady?WINDOW_LABELS[roomYear]:'Window · loading city…'}:object);
   const keyboardTarget=keyboardObject>=0?availableRoomObjects[keyboardObject]:null;
   useEffect(()=>{if(!focused&&keyboardTarget)setHoverLabel(keyboardTarget.label);},[focused,keyboardTarget,setHoverLabel]);
   const keyboardLabel = useRef('');
@@ -525,6 +578,7 @@ export default function ProductWorkbench() {
     requestAnimationFrame(()=>requestAnimationFrame(()=>noteEditorRef.current?.querySelector('textarea')?.focus({preventScroll:true})));
   };
   const openWindowFromMonitor=()=>{
+    if(!cityReady){window.dispatchEvent(new CustomEvent('cursor-loading-pulse'));return;}
     monitorReturnFocus.current=document.activeElement;
     windowReturnToMonitor.current=true;
     setDesktop(false);setEntered(false);setHoverLabel('');setOutside(true);
@@ -559,10 +613,16 @@ export default function ProductWorkbench() {
   };
   const zoomOutOfFocusRef=useRef(zoomOutOfFocus);
   zoomOutOfFocusRef.current=zoomOutOfFocus;
+  const focusKey=`${photo}:${workBoard}:${entered}:${outside}:${notebook}:${!!upliance}:${!!stickyNotes.editor}:${!!stickyNotes.placing}`;
+  const previousFocusKey=useRef(focusKey);
   useEffect(()=>{
+    const previous=previousFocusKey.current;
+    previousFocusKey.current=focusKey;
     if(!focused)return;
     const element=workbenchRef.current;
     if(!element)return;
+    const switchedBetweenFocused=previous!==focusKey&&previous.includes('true');
+    const readyAt=switchedBetweenFocused?performance.now()+450:0;
     let exited=false,pinchStart=null,gestureStartScale=1;
     const inside=event=>(event.target instanceof Node&&element.contains(event.target))||element.matches(':hover');
     const isScrollableContent=target=>{
@@ -575,7 +635,7 @@ export default function ProductWorkbench() {
       return false;
     };
     const exit=()=>{
-      if(exited)return;
+      if(exited||performance.now()<readyAt)return;
       exited=true;
       zoomOutOfFocusRef.current();
     };
@@ -612,7 +672,7 @@ export default function ProductWorkbench() {
       window.removeEventListener('gesturestart',gestureStart,{capture:true});
       window.removeEventListener('gesturechange',gestureChange,{capture:true});
     };
-  },[focused]);
+  },[focused,focusKey]);
   useEffect(()=>{
     if(!notesReturnToMonitor.current || stickyNotes.editor || stickyNotes.placing)return;
     notesReturnToMonitor.current=false;
@@ -691,7 +751,7 @@ export default function ProductWorkbench() {
     <div style={{display:'contents'}} inert={aimingPaper ? '' : undefined} aria-hidden={aimingPaper ? true : undefined}>
     <div className={`${styles.scene}${sceneCovered?` ${styles.sceneRestarting}`:''}`} onPointerMoveCapture={releaseKeyboardSelection} onPointerDownCapture={releaseKeyboardSelection} style={{pointerEvents:photo || entered || upliance ? 'none' : undefined}} aria-hidden={desktop} ref={enterButton} role="group" aria-label="Interactive room. Use arrow keys to select objects, Enter to activate, and Escape to return." tabIndex={photo || workBoard || desktop || outside || notebook || !!upliance ? -1 : 0}>
       <div hidden={photo || workBoard || desktop || outside || notebook || !!upliance} className={styles.sceneLabel}>VIKRAM’S WORKSPACE <span>{roomYear} / ENTER TO EXPLORE</span></div>
-      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} onCityReady={setCityReady} onWindowSelect={openWindow} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
+      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} cityReady={cityReady} onCityReady={setCityReady} onWindowSelect={openWindow} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
       <div hidden={photo || workBoard || desktop || notebook || !!upliance} className={styles.enterRow}><RoomHoverLabel store={hoverStore} outside={outside} cityReady={cityReady} entered={entered}/></div>
     </div>
     <div className={`${transitionStyles.veil} ${transitionStyles[roomYearTransition]}`} aria-hidden="true"/>
@@ -723,12 +783,12 @@ export default function ProductWorkbench() {
       </article>
     </>}
     {!focused && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
-    {hasFineMouse&&scrollHintPhase!=='done'&&!aimingPaper&&!sceneRestarting&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={!scrollHintPositioned||!mouseIdle?'false':'true'} data-leaving={scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
+    {scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={!scrollHintPositioned||!mouseIdle?'false':'true'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
       <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
         <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
         <rect className={styles.scrollWheel} x="6.75" y="5" width="2.5" height="5" rx="1.25" fill="#f0d49c"/>
       </svg>
-      <span>Zoom<br/>in</span>
+      <span>{showZoomOutHint?<>Zoom<br/>out</>:'Zoom'}</span>
     </div>}
     <DesktopZoomControl disabled={focused || aimingPaper || paperInFlight}/>
     <StickyNotesUI api={stickyNotes} elementRef={noteEditorRef}/>

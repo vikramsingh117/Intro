@@ -32,56 +32,25 @@ const roles = [
     stack: "React / Firebase / Firestore / GCP / Winston" },
 ];
 
-function SystemDrawing({ selected, onSelect }) {
-  const drawing = useRef(null);
-  const modes = [
-    { color: "#c54322", labels: ["VOICE", "AI UPDATES", "BACKEND SYSTEMS"] },
-    { color: "#456b9a", labels: ["TESTING", "DATABASES", "PERFORMANCE"] },
-    { color: "#3c7854", labels: ["REACT", "LOGGING", "CLOUD"] },
-  ];
-  const move = event => {
-    if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    drawing.current.style.setProperty("--tilt-x", ((event.clientY - rect.top) / rect.height - .5) * -8 + "deg");
-    drawing.current.style.setProperty("--tilt-y", ((event.clientX - rect.left) / rect.width - .5) * 8 + "deg");
-  };
-  return <div className={styles.drawing} style={{ "--signal-color": modes[selected].color }} onPointerMove={move} onPointerLeave={() => {
-    drawing.current.style.setProperty("--tilt-x", "0deg");
-    drawing.current.style.setProperty("--tilt-y", "0deg");
-  }}>
-    <div className={styles.drawingTop}><span>{roles[selected].company.toUpperCase()} / {roles[selected].date}</span><span className={styles.dot} /></div>
-    <div ref={drawing} className={styles.drawingStage}>
-    <svg viewBox="0 0 480 350" role="img" aria-labelledby="system-title">
-      <title id="system-title">{roles[selected].company}: {roles[selected].summary}</title>
-      <defs>
-        <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#d4cfc3" /></pattern>
-      </defs>
-      <rect width="480" height="350" fill="url(#dots)" />
-      <g fill="none" stroke="#cbc6ba" strokeWidth="1">
-        <ellipse cx="240" cy="171" rx="181" ry="68" transform="rotate(-32 240 171)" />
-        <ellipse cx="240" cy="171" rx="181" ry="68" transform="rotate(32 240 171)" />
-        <circle cx="240" cy="171" r="115" strokeDasharray="3 7" />
-        <path d="M30 171h420M240 22v298" strokeDasharray="3 7" />
-      </g>
-      <g className={styles.orbit}><circle cx="103" cy="98" r="5" fill="var(--signal-color)" /><circle cx="377" cy="244" r="5" fill="#1f302b" /></g>
-      <g className={styles.systemCore} key={selected} fill="#eeebe1" stroke="#233b31" strokeWidth="1.2">
-        <path d="m240 74 84 48v96l-84 48-84-48v-96z" />
-        <path d="m240 98 63 36v73l-63 36-63-36v-73z" />
-        <path d="m240 122 42 24v49l-42 24-42-24v-49z" />
-        <path d="m240 146 21 12v25l-21 12-21-12v-25z" fill="var(--signal-color)" stroke="var(--signal-color)" />
-        <path d="M156 122l84 49 84-49M240 171v95" fill="none" />
-      </g>
-      <g fontFamily="monospace" fontSize="9" fill="#686c61">
-        <text x="20" y="67">01 / {modes[selected].labels[0]}</text><text x="341" y="67">02 / {modes[selected].labels[1]}</text><text x="166" y="322">03 / {modes[selected].labels[2]}</text>
-      </g>
-      <g fill="#ed5b34"><circle cx="53" cy="171" r="3"/><circle cx="427" cy="171" r="3"/></g>
-    </svg>
-    </div>
-    <div className={styles.diagramControls} role="tablist" aria-label="Work experience">
+const roleColors = ["#c54322", "#456b9a", "#3c7854"];
+
+function ExperienceTabs({ selected, onSelect }) {
+  return <div className={styles.experienceNav} style={{ "--signal-color": roleColors[selected] }}>
+    <div className={styles.roleTabs} role="tablist" aria-label="Work experience" aria-orientation="vertical">
       {roles.map((item, index) => <button data-track={`experience:${item.company}`} key={item.company} id={"role-" + index} role="tab" aria-selected={selected === index} aria-controls="experience-panel" tabIndex={selected === index ? 0 : -1} onClick={() => onSelect(index)} onKeyDown={event => {
-        const next = event.key === "ArrowRight" ? (index + 1) % roles.length : event.key === "ArrowLeft" ? (index + roles.length - 1) % roles.length : event.key === "Home" ? 0 : event.key === "End" ? roles.length - 1 : null;
+        const next = event.key === "ArrowRight" || event.key === "ArrowDown"
+          ? (index + 1) % roles.length
+          : event.key === "ArrowLeft" || event.key === "ArrowUp"
+            ? (index + roles.length - 1) % roles.length
+            : event.key === "Home" ? 0
+              : event.key === "End" ? roles.length - 1
+                : null;
         if (next !== null) { event.preventDefault(); onSelect(next); document.getElementById("role-" + next).focus(); }
-      }}><span>0{index + 1}</span>{item.company}</button>)}
+      }}>
+        <div className={styles.roleTabTop}><span>0{index + 1} · {item.date}</span>{selected === index && <i className={styles.dot} aria-hidden="true" />}</div>
+        <strong>{item.company}</strong>
+        <small>{item.role}</small>
+      </button>)}
     </div>
     <p className={styles.diagramCaption}>Select a company to explore the role.</p>
   </div>;
@@ -168,7 +137,7 @@ export default function SimplePortfolio() {
         <section id="experience" className={styles.experience} data-reveal>
           <div className={styles.sectionHead}><div><p className={styles.kicker}>01 / EXPERIENCE</p><h2>Where I’ve <em>worked.</em></h2></div></div>
           <div className={styles.experienceGrid}>
-            <div className={styles.experienceDrawing}><SystemDrawing selected={activeRole} onSelect={setActiveRole} /></div>
+            <div className={styles.experienceDrawing}><ExperienceTabs selected={activeRole} onSelect={setActiveRole} /></div>
             <div key={activeRole} id="experience-panel" role="tabpanel" aria-labelledby={"role-" + activeRole} tabIndex={0} className={styles.rolePanel}>
               <p className={styles.kicker}>{role.current ? "CURRENT CHAPTER" : "PREVIOUS CHAPTER"} / {role.role}</p><h3>{role.summary}</h3><p>{role.description}</p>
               {role.sections ? role.sections.map(section => <details className={styles.roleDetails} key={section.title}><summary>{section.title}</summary>{section.description && <p>{section.description}</p>}{section.points && <ul>{section.points.map(point => <li key={point}>{point}</li>)}</ul>}{section.stack && <p className={styles.roleStack}>{section.stack}</p>}</details>) : <><ul>{role.points.map(point => <li key={point}>{point}</li>)}</ul><p className={styles.roleStack}>{role.stack}</p></>}

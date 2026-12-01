@@ -39,6 +39,34 @@
 .icon::after { background-image: url("/cursor-glossy.svg"); left: -12px; top: -12px; opacity: 0; transform: rotate(-90deg) scale(.5); }
 .icon[data-theme="glossy"]::before { opacity: 0; transform: rotate(90deg) scale(.5); }
 .icon[data-theme="glossy"]::after { opacity: 1; transform: rotate(0) scale(1); }
+.loadingLabel {
+  position: absolute;
+  left: 18px;
+  top: 10px;
+  padding: 3px 7px;
+  border: 1px solid #eac59566;
+  border-radius: 5px;
+  background: #101c21eb;
+  color: #f4e4c4;
+  font: 9px/1.2 monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #0007;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity .15s ease, transform .15s ease;
+  pointer-events: none;
+}
+.cursor[data-loading="true"] .loadingLabel {
+  opacity: 1;
+  transform: translateY(0);
+}
+.cursor[data-loading="true"] span {
+  border-color: #eac595;
+  box-shadow: 0 0 14px #eac59566;
+  opacity: .75;
+}
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .cursor, .icon { display: none; }
 }

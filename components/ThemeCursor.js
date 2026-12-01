@@ -6,6 +6,7 @@ import styles from "../styles/ThemeCursor.module.css";
 export default function ThemeCursor() {
   const cursor = useRef(null);
   const icon = useRef(null);
+  const loadingLabel = useRef(null);
 
   useEffect(() => {
     const media = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
@@ -13,6 +14,7 @@ export default function ThemeCursor() {
     let visible = false;
     let hoveredTarget = null;
     let spin = null;
+    let loadingPulse = null;
     let aimCenter = null;
     let aimOrigin = null;
     let aimPoint = null;
@@ -36,10 +38,17 @@ export default function ThemeCursor() {
       };
     };
     const updateHover = target => {
+      const loadingText = target?.tagName === 'CANVAS'
+        ? target.dataset.cursorLoading || null
+        : target?.closest('[data-cursor-loading]')?.dataset.cursorLoading || null;
       const next = target?.tagName === 'CANVAS'
         ? target.dataset.cursorObject || null
         : target?.closest("a, button, summary, [role='button'], [role='tab']") || null;
       node.dataset.interactive = String(!!next);
+      node.dataset.loading = String(!!loadingText);
+      if (loadingLabel.current && loadingText) {
+        loadingLabel.current.textContent = loadingText === 'true' ? 'Loading…' : loadingText;
+      }
       if (next && next !== hoveredTarget && media.matches && target?.closest('[data-cursor-theme="glossy"]')) {
         spin?.cancel();
         spin = node.firstElementChild.animate([{ transform: 'rotate(45deg)' }, { transform: 'rotate(135deg)' }], {
@@ -60,7 +69,9 @@ export default function ThemeCursor() {
       aimMotion?.cancel();
       aimMotion = null;
       spin?.cancel();
+      loadingPulse?.cancel();
       node.dataset.visible = "false";
+      delete node.dataset.loading;
       icon.current.dataset.visible = "false";
       delete document.documentElement.dataset.chooserCursor;
     };
@@ -128,12 +139,27 @@ export default function ThemeCursor() {
     const leaveDocument = event => {
       if (!event.relatedTarget) hide();
     };
+    const pulseLoading = () => {
+      if (!loadingLabel.current || node.dataset.loading !== 'true' || !media.matches || !loadingLabel.current.animate) return;
+      loadingPulse?.cancel();
+      loadingPulse = loadingLabel.current.animate(
+        [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(0) scale(1.08)' }, { transform: 'translateY(0) scale(1)' }],
+        { duration: 220, easing: 'ease-out' },
+      );
+    };
+
+    const clearLoading = () => {
+      loadingPulse?.cancel();
+      node.dataset.loading = 'false';
+    };
 
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerover", enterIgnored, { passive: true });
     document.addEventListener("pointerout", leaveDocument, { passive: true });
     window.addEventListener('cursor-object-change', objectHover);
     window.addEventListener('room-zoom-cursor',roomZoomAim);
+    window.addEventListener('cursor-loading-pulse', pulseLoading);
+    window.addEventListener('cursor-loading-clear', clearLoading);
     window.addEventListener("blur", hide);
     window.addEventListener("scroll", hide, { passive: true, capture: true });
     document.documentElement.addEventListener("pointerleave", hide);
@@ -146,6 +172,8 @@ export default function ThemeCursor() {
       document.removeEventListener("pointerout", leaveDocument);
       window.removeEventListener('cursor-object-change', objectHover);
       window.removeEventListener('room-zoom-cursor',roomZoomAim);
+      window.removeEventListener('cursor-loading-pulse', pulseLoading);
+      window.removeEventListener('cursor-loading-clear', clearLoading);
       window.removeEventListener("blur", hide);
       window.removeEventListener("scroll", hide, true);
       document.documentElement.removeEventListener("pointerleave", hide);
@@ -158,5 +186,6 @@ export default function ThemeCursor() {
   return <div ref={cursor} className={styles.cursor} aria-hidden="true">
     <span />
     <div ref={icon} className={styles.icon} />
+    <div ref={loadingLabel} className={styles.loadingLabel} />
   </div>;
 }

@@ -3,6 +3,9 @@
 import GlassesDrawer from './GlassesDrawer';
 import DeskGlasses from './DeskGlasses';
 import InteractiveObject from './InteractiveObject';
+import WindowShutter from './WindowShutter';
+import { WINDOW_CENTER_X } from './cityLoadProgress.mjs';
+import { RAIN_FRAGMENT_SHADER, RAIN_VERTEX_SHADER, buildRainStreaksGeometry, createRainUniforms } from './rainMaterial';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace } from 'three';
@@ -14,45 +17,98 @@ function Block({ position, size, color, map, roughness = .85 }) {
   </mesh>;
 }
 
-const RAIN_DROPS=Array.from({length:22},(_,index)=>({
-  x:-1.55+(index*1.13)%3.1,
-  y:-1.9+(index*.83)%3.8,
-  speed:.75+(index%5)*.13,
-  length:.14+(index%4)*.035,
-}));
-const WINDOW_RAIN_SPEED=1.3;
+const WINDOW_RAIN_SPECS=Array.from({length:76},(_,index)=>{
+  const hash=n=>((Math.sin(index*17.13+n*63.71)*29431.71)%1+1)%1;
+  const depth=hash(1);
+  return {
+    x:-1.75+hash(2)*3.5,
+    y:-2.2+hash(3)*4.4,
+    z:-.01-depth*.04,
+    length:.26+(1-depth)*.36+hash(4)*.14,
+    width:.016+(1-depth)*.012,
+    speed:5.4+(1-depth)*3.6+hash(5)*1.2,
+    slant:-.14-(hash(6)-.5)*.02,
+    alpha:.28+(1-depth)*.34+hash(7)*.1,
+    phase:hash(8),
+  };
+});
+const TRICKLE_DROPS=[
+  {x:-1.18,y:1.5,r:.028,speed:.32,phase:.4},
+  {x:-.62,y:.7,r:.022,speed:.24,phase:1.7},
+  {x:-.12,y:1.8,r:.031,speed:.38,phase:2.9},
+  {x:.38,y:.2,r:.024,speed:.27,phase:4.1},
+  {x:.86,y:1.2,r:.029,speed:.34,phase:5.2},
+  {x:1.24,y:-.4,r:.021,speed:.22,phase:3.3},
+];
 const GLASS_DROPLETS=[
-  {x:-1.28,y:1.62,r:.036,stretch:1.18,opacity:.48},
-  {x:-.88,y:.74,r:.022,stretch:1.42,opacity:.42},
-  {x:-.42,y:1.35,r:.028,stretch:1.12,opacity:.5},
-  {x:.06,y:.28,r:.019,stretch:1.55,opacity:.38},
-  {x:.44,y:1.7,r:.032,stretch:1.24,opacity:.46},
-  {x:.82,y:.92,r:.024,stretch:1.38,opacity:.42},
-  {x:1.26,y:1.42,r:.018,stretch:1.2,opacity:.4},
-  {x:-1.08,y:-.18,r:.026,stretch:1.32,opacity:.44},
-  {x:.68,y:-.62,r:.034,stretch:1.18,opacity:.46},
+  {x:-1.28,y:1.62,r:.032,stretch:1.18,opacity:.32},
+  {x:-.88,y:.74,r:.02,stretch:1.42,opacity:.26},
+  {x:-.42,y:1.35,r:.025,stretch:1.12,opacity:.34},
+  {x:.06,y:.28,r:.017,stretch:1.55,opacity:.24},
+  {x:.44,y:1.7,r:.028,stretch:1.24,opacity:.3},
+  {x:.82,y:.92,r:.021,stretch:1.38,opacity:.28},
+  {x:1.26,y:1.42,r:.016,stretch:1.2,opacity:.25},
+  {x:-1.08,y:-.18,r:.023,stretch:1.32,opacity:.28},
+  {x:.68,y:-.62,r:.029,stretch:1.18,opacity:.3},
+  {x:-1.38,y:-.92,r:.018,stretch:1.3,opacity:.24},
+  {x:.22,y:-1.24,r:.024,stretch:1.26,opacity:.27},
+  {x:1.08,y:-1.46,r:.019,stretch:1.4,opacity:.24},
 ];
 
 function RainWindow({ reduced }) {
-  const drops=useRef([]);
+  const trickles=useRef([]);
+  const trickleY=useRef(TRICKLE_DROPS.map(drop=>drop.y));
   const invalidate=useThree(state=>state.invalidate);
-  useEffect(()=>{invalidate();},[invalidate]);
+  const geometry=useMemo(()=>buildRainStreaksGeometry(WINDOW_RAIN_SPECS),[]);
+  const uniforms=useMemo(()=>createRainUniforms({
+    color:'#b5d0d3',
+    minX:-1.75,
+    width:3.5,
+    minY:-2.25,
+    height:4.5,
+    billboard:false,
+    clipRect:[-1.64,1.64,-2.14,2.14],
+  }),[]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  useEffect(()=>{invalidate();},[invalidate,reduced]);
   useFrame((state,delta)=>{
     if(reduced)return;
-    drops.current.forEach((drop,index)=>{
-      if(!drop)return;
-      drop.position.y-=Math.min(delta,.05)*RAIN_DROPS[index].speed*WINDOW_RAIN_SPEED;
-      if(drop.position.y < -2.12)drop.position.y=2.12;
+    const dt=Math.min(delta,.05);
+    uniforms.uTime.value+=dt;
+    trickles.current.forEach((node,index)=>{
+      if(!node)return;
+      const spec=TRICKLE_DROPS[index];
+      // Pulsing gravity slip makes droplets hesitate briefly then glide down the glass.
+      const surge=.55+.45*Math.sin(uniforms.uTime.value*2.2+spec.phase);
+      let y=trickleY.current[index]-dt*spec.speed*(.45+surge);
+      if(y<-2.05)y=2.05;
+      trickleY.current[index]=y;
+      node.position.set(spec.x+Math.sin(y*6.5+spec.phase)*.012,y,.064);
     });
     state.invalidate();
   });
   return <group>
-    {RAIN_DROPS.map((drop,index)=><mesh key={index} ref={node=>{drops.current[index]=node;}} position={[drop.x,drop.y,.055]} rotation={[0,0,-.15]}>
-      <boxGeometry args={[.018,drop.length,.012]}/><meshBasicMaterial color="#a8c5c6" transparent opacity={.72}/>
-    </mesh>)}
+    <mesh geometry={geometry} frustumCulled={false} raycast={()=>null}>
+      <shaderMaterial uniforms={uniforms} vertexShader={RAIN_VERTEX_SHADER} fragmentShader={RAIN_FRAGMENT_SHADER}
+        transparent depthWrite={false}/>
+    </mesh>
+    {TRICKLE_DROPS.map((drop,index)=><group key={`trickle-${index}`} ref={node=>{trickles.current[index]=node;}} position={[drop.x,drop.y,.064]}>
+      <mesh position={[0,.16,-.001]} raycast={()=>null}>
+        <planeGeometry args={[drop.r*.45,.32]}/>
+        <meshBasicMaterial color="#a6c3c6" transparent opacity={.14} depthWrite={false} toneMapped={false}/>
+      </mesh>
+      <mesh scale={[1,1.35,1]} raycast={()=>null}>
+        <circleGeometry args={[drop.r,14]}/>
+        <meshBasicMaterial color="#95b3b7" transparent opacity={.46} depthWrite={false} toneMapped={false}/>
+      </mesh>
+      <mesh position={[-drop.r*.26,drop.r*.32,.002]} raycast={()=>null}>
+        <circleGeometry args={[drop.r*.28,10]}/>
+        <meshBasicMaterial color="#eef8f5" transparent opacity={.68} depthWrite={false} toneMapped={false}/>
+      </mesh>
+    </group>)}
     {GLASS_DROPLETS.map((drop,index)=><group key={`glass-${index}`} position={[drop.x,drop.y,.062]} scale={[1,drop.stretch,1]}>
       <mesh raycast={()=>null}><circleGeometry args={[drop.r,14]}/><meshBasicMaterial color="#9fb9bd" transparent opacity={drop.opacity} depthWrite={false} toneMapped={false}/></mesh>
-      <mesh position={[-drop.r*.24,drop.r*.28,.002]} raycast={()=>null}><circleGeometry args={[drop.r*.27,10]}/><meshBasicMaterial color="#eef8f5" transparent opacity={.58} depthWrite={false} toneMapped={false}/></mesh>
+      <mesh position={[-drop.r*.24,drop.r*.28,.002]} raycast={()=>null}><circleGeometry args={[drop.r*.27,10]}/><meshBasicMaterial color="#eef8f5" transparent opacity={.52} depthWrite={false} toneMapped={false}/></mesh>
     </group>)}
   </group>;
 }
@@ -60,13 +116,13 @@ function RainWindow({ reduced }) {
 function WindowWeather({ year, reduced }) {
   const day=year==='2021',rain=year==='2025';
   if(year==='2026')return null;
-  return <group position={[-4.6,1.6,-3.36]}>
+  return <group position={[WINDOW_CENTER_X,1.6,-3.36]}>
     <mesh><planeGeometry args={[3.34,4.34]}/><meshBasicMaterial color={day?'#e5c58f':'#49666b'} transparent opacity={day ? .1 : .24} depthWrite={false}/></mesh>
     {rain&&<RainWindow reduced={reduced}/>}
   </group>;
 }
 
-export default function CozyRoom({ roomYear='2026', keyboardTarget, registerRoomAction, onWindowSelect, onHover, reduced, optimised=false, wearingGlasses, glassesPlacement, glassesLens, onWearGlasses }) {
+export default function CozyRoom({ roomYear='2026', cityReady=true, keyboardTarget, registerRoomAction, onWindowSelect, onHover, reduced, optimised=false, wearingGlasses, glassesPlacement, glassesLens, onWearGlasses }) {
   const wood = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 256;
@@ -91,32 +147,48 @@ export default function CozyRoom({ roomYear='2026', keyboardTarget, registerRoom
   useEffect(() => () => wood.dispose(), [wood]);
   const wall = '#777c70';
   const trim = '#414c46';
-  const windowLabel=roomYear==='2021'?'Window · daylight':roomYear==='2025'?'Window · rainy city':'Window · city after dark';
+  const windowLoading = !cityReady;
+  const windowLabel = windowLoading
+    ? 'Window · loading city…'
+    : roomYear === '2021'
+      ? 'Window · daylight'
+      : roomYear === '2025'
+        ? 'Window · rainy city'
+        : 'Window · city after dark';
   return <group>
     {/* Extra room to the left of the window for future props; floor and trim meet the moved corner. */}
     <Block position={[7.35, -4.9, 24.8]} size={[33.5, .2, 56]} color="#52483c" />
     <Block position={[7.35, -2.7, -3.2]} size={[33.3, 4.2, .2]} color={wall} />
     <Block position={[7.35, 13.9, -3.2]} size={[33.3, 20.2, .2]} color={wall} />
-    <Block position={[-7.8, 1.6, -3.2]} size={[3, 4.4, .2]} color={wall} />
-    <Block position={[10.55, 1.6, -3.2]} size={[26.9, 4.4, .2]} color={wall} />
+    <Block position={[-7.15, 1.6, -3.2]} size={[4.3, 4.4, .2]} color={wall} />
+    <Block position={[11.2, 1.6, -3.2]} size={[25.6, 4.4, .2]} color={wall} />
     <Block position={[-9.3, 9.6, 21.8]} size={[.2, 28.8, 50]} color="#6b7367" />
     <Block position={[24, 9.6, 24.8]} size={[.2, 28.8, 56]} color={wall} />
     <Block position={[7.35, 24.1, 24.8]} size={[33.5, .2, 56]} color="#929488" />
     <Block position={[7.35, -4.64, -3.04]} size={[33.3, .32, .12]} color={trim} />
     {[-9.14, 23.84].map(x => <Block key={x} position={[x, -4.64, x < 0 ? 21.8 : 24.8]} size={[.12, .32, x < 0 ? 50 : 56]} color={trim} />)}
-    <InteractiveObject focused={keyboardTarget==='window'} label={windowLabel} onHover={onHover} onFocus={onWindowSelect}><group onClick={event => { event.stopPropagation(); if (event.delta <= 5) onWindowSelect(); }}>
+    <InteractiveObject focused={keyboardTarget==='window'} label={windowLabel} loading={windowLoading} onHover={onHover} onFocus={windowLoading ? undefined : onWindowSelect}><group onClick={event => {
+      event.stopPropagation();
+      if (event.delta > 5) return;
+      if (windowLoading) {
+        window.dispatchEvent(new CustomEvent('cursor-loading-pulse'));
+        return;
+      }
+      onWindowSelect();
+    }}>
     {/* Click the window to explore the city. */}
     <WindowWeather year={roomYear} reduced={reduced}/>
-    <mesh position={[-4.6, 1.6, -3.33]}>
+    <WindowShutter reduced={reduced}/>
+    <mesh position={[WINDOW_CENTER_X, 1.6, -3.33]}>
       <planeGeometry args={[3.4, 4.4]} />
       <meshStandardMaterial color="#102532" emissive="#24495d" emissiveIntensity={.1} transparent opacity={.06} depthWrite={false} roughness={.2} metalness={.1} />
     </mesh>
-    {[-6.3, -2.9].map(x => <Block key={x} position={[x, 1.6, -3.05]} size={[.17, 4.65, .34]} color="#b5b5a1" />)}
-    {[-.6, 3.8].map(y => <Block key={y} position={[-4.6, y, -3.05]} size={[3.55, .18, .34]} color="#b5b5a1" />)}
-    <Block position={[-4.6, 1.6, -3.01]} size={[.09, 4.3, .2]} color="#a2a996" />
-    <Block position={[-4.6, 1.5, -2.99]} size={[3.3, .09, .22]} color="#a2a996" />
-    <Block position={[-4.6, -.75, -2.87]} size={[3.85, .16, .75]} color="#bca98a" roughness={.6} />
-    <Block position={[-4.46, .85, -2.84]} size={[.07, .34, .08]} color="#788378" roughness={.4} />
+    {[WINDOW_CENTER_X - 1.7, WINDOW_CENTER_X + 1.7].map(x => <Block key={x} position={[x, 1.6, -3.05]} size={[.17, 4.65, .34]} color="#b5b5a1" />)}
+    {[-.6, 3.8].map(y => <Block key={y} position={[WINDOW_CENTER_X, y, -3.05]} size={[3.55, .18, .34]} color="#b5b5a1" />)}
+    <Block position={[WINDOW_CENTER_X, 1.6, -3.01]} size={[.09, 4.3, .2]} color="#a2a996" />
+    <Block position={[WINDOW_CENTER_X, 1.5, -2.99]} size={[3.3, .09, .22]} color="#a2a996" />
+    <Block position={[WINDOW_CENTER_X, -.75, -2.87]} size={[3.85, .16, .75]} color="#bca98a" roughness={.6} />
+    <Block position={[WINDOW_CENTER_X + .14, .85, -2.84]} size={[.07, .34, .08]} color="#788378" roughness={.4} />
     </group></InteractiveObject>
     {/* Full desktop, apron, inset legs and a lower stretcher. Monitor rests at y=-1.5. */}
     <Block position={[0, -1.64, -.05]} size={[10, .28, 4.3]} color="#e3c29c" map={wood} roughness={.6} />

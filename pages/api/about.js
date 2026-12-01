@@ -6,6 +6,8 @@ import { masterPrompt, repositoryContext } from "../../lib/assistant-context";
 import { startChatActivity, finishChatActivity } from "../../lib/chat-activity";
 import { notifyChatResponse } from "../../lib/photo-notifications";
 import { indianTime } from "../../lib/database-time.mjs";
+import { portfolioCollection } from "../../lib/mongodb";
+import { extractServerVisitorInfo, formatVisitorContext, isVisitorInfoQuestion, lookupVisitHistory, sanitizeVisitorContext, visitorFallbackAnswer } from "../../lib/visitor-context.mjs";
 
 // Bounded, process-local protection. Production can layer a shared gateway limit.
 const requests = new Map();
@@ -14,9 +16,7 @@ const GENERATION_CONFIG = { maxOutputTokens: 700, temperature: 0.4 };
 function limited(req) {
   const now = Date.now();
   for (const [key, item] of requests) if (item.reset <= now) requests.delete(key);
-  // Only trust the forwarded identity on the deployment platform that sets it.
-  const forwarded = process.env.VERCEL === "1" ? req.headers["x-vercel-forwarded-for"] : null;
-  const ip = typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket?.remoteAddress || "unknown";
+  const ip = extractServerVisitorInfo(req).ip || "unknown";
   const item = requests.get(ip) || { count: 0, reset: now + 60000 };
   if (requests.size >= 10000 && !requests.has(ip)) return true;
   item.count += 1;
@@ -38,12 +38,27 @@ export default async function handler(req, res) {
     transport: "SSE",
   });
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Use GET for runtime metadata or POST to ask a question." }); }
-  const { prompt, history = [] } = req.body || {};
+  const { prompt, history = [], visitorContext } = req.body || {};
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1000) return res.status(400).json({ error: "Please ask a question of 1–1,000 characters." });
   if (!Array.isArray(history) || history.length > 8 || history.some(item => !item || !["user", "assistant"].includes(item.role) || typeof item.text !== "string" || item.text.length > 6000)) return res.status(400).json({ error: "Please start a new conversation." });
+  if (visitorContext !== undefined && visitorContext !== null && (typeof visitorContext !== "object" || Array.isArray(visitorContext))) return res.status(400).json({ error: "Invalid visitor context." });
   if (limited(req)) { res.setHeader("Retry-After", "60"); return res.status(429).json({ error: "A few too many questions at once. Please try again in a minute." }); }
 
-  const activity = startChatActivity(prompt.trim());
+  const trimmedPrompt = prompt.trim();
+  const visitorQuestion = isVisitorInfoQuestion(trimmedPrompt);
+  const includeVisitorContext = visitorQuestion || Boolean(visitorContext) || history.some(item => item.role === "user" && isVisitorInfoQuestion(item.text));
+  let serverVisitor = null;
+  let visitHistory = null;
+  let clientDevice = null;
+  let visitorSummary = "";
+  if (includeVisitorContext) {
+    serverVisitor = extractServerVisitorInfo(req);
+    visitHistory = await lookupVisitHistory(serverVisitor.ip, { portfolioCollection });
+    clientDevice = sanitizeVisitorContext(visitorContext);
+    visitorSummary = formatVisitorContext(serverVisitor, visitHistory, clientDevice);
+  }
+
+  const activity = startChatActivity(trimmedPrompt);
   const createdAtIST = indianTime();
   const startedAt = Date.now();
   let responseText = "", responseMode = null, completed = false;
@@ -63,7 +78,9 @@ export default async function handler(req, res) {
     }
   };
   const fallback = reason => {
-    responseText = resumeAnswer(prompt.trim());
+    responseText = visitorQuestion
+      ? visitorFallbackAnswer(serverVisitor, visitHistory, clientDevice)
+      : resumeAnswer(trimmedPrompt);
     responseMode = "resume";
     completed = true;
     emit({ type: "delta", text: responseText, mode: responseMode });
@@ -80,7 +97,7 @@ export default async function handler(req, res) {
     const client = new GoogleGenerativeAI(apiKey);
     const model = client.getGenerativeModel({
       model: configuredModel,
-      systemInstruction: masterPrompt + "\n\nRésumé:\n" + profile + "\n\nRepository context:\n" + repositoryContext,
+      systemInstruction: masterPrompt + "\n\nRésumé:\n" + profile + "\n\nRepository context:\n" + repositoryContext + (visitorSummary ? "\n\nCurrent visitor context (observed for this question):\n" + visitorSummary : ""),
       generationConfig: GENERATION_CONFIG,
     }, { timeout: 18000 });
     const contents = history.map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.text }] }));

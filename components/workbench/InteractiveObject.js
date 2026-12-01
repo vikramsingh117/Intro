@@ -6,7 +6,7 @@ import { Box3Helper } from 'three';
 import { createRoomBounds, installObjectHover } from './roomHover.mjs';
 import { installRoomHitboxes } from './roomHitboxes.mjs';
 
-export default function InteractiveObject({ label, onHover, onFocus, focused = false, moving = false, children }) {
+export default function InteractiveObject({ label, onHover, onFocus, focused = false, moving = false, loading = false, children }) {
   const target = useRef(null);
   const outlineRef = useRef(null);
   const boundsRef = useRef(null);
@@ -42,6 +42,9 @@ export default function InteractiveObject({ label, onHover, onFocus, focused = f
       scene.remove(outline); outline.geometry.dispose(); outline.material.dispose();
     };
   }, [scene]);
+  useLayoutEffect(() => {
+    if (boundsRef.current?.update()) invalidate();
+  });
   useEffect(() => {
     const outline = outlineRef.current;
     if (!outline) return;
@@ -49,18 +52,24 @@ export default function InteractiveObject({ label, onHover, onFocus, focused = f
     if (outline.visible !== visible) { outline.visible = visible; invalidate(); }
   }, [hovered, focused, moving, invalidate]);
   useEffect(() => {
+    if (hoverRef.current) onHover?.(label);
+  }, [label, onHover]);
+  useEffect(() => {
     const objectId = target.current.uuid;
     if (hovered) {
       gl.domElement.dataset.cursorObject = objectId;
+      if (loading) gl.domElement.dataset.cursorLoading = typeof loading === 'string' ? loading : 'Loading…';
+      else delete gl.domElement.dataset.cursorLoading;
       gl.domElement.dispatchEvent(new CustomEvent('cursor-object-change', { bubbles: true }));
     }
     return () => {
       if (gl.domElement.dataset.cursorObject === objectId) {
         delete gl.domElement.dataset.cursorObject;
+        delete gl.domElement.dataset.cursorLoading;
         gl.domElement.dispatchEvent(new CustomEvent('cursor-object-change', { bubbles: true }));
       }
     };
-  }, [hovered, gl]);
+  }, [hovered, loading, gl]);
   return <group ref={target}
     onPointerOver={event => { event.stopPropagation(); if(hoverRef.current)return; hoverRef.current=true; setHovered(true); onHover?.(label); }}
     onPointerOut={() => { if(!hoverRef.current)return; hoverRef.current=false; setHovered(false); onHover?.(''); }}>

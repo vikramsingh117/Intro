@@ -5,7 +5,7 @@ import CityFog from './CityFog';
 import CityTrain from './CityTrain';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { CITY_MODEL_URL, CityGLTFLoader, markCityBundleReady } from './cityLoader';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass';
@@ -14,6 +14,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass';
 import LensPixelatedPass from './LensPixelatedPass';
 import LensCrayonPass from './LensCrayonPass';
 import LensSketchPass from './LensSketchPass';
+import { RAIN_FRAGMENT_SHADER, RAIN_VERTEX_SHADER, buildRainStreaksGeometry, createRainUniforms } from './rainMaterial';
 
 export function NightEffects({ optimised = false, exposure = .85, glow = .55, pixelLens = false, crayonLens = false, sketchLens = false, glassesLeaving = false, lensSettings }) {
   const { gl, scene, camera, size, invalidate } = useThree();
@@ -144,35 +145,45 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   return null;
 }
 
-const CITY_RAIN=Array.from({length:64},(_,index)=>({
-  x:-8+(index*2.37)%16,
-  y:-4+(index*.91)%10,
-  depth:3+(index*1.73)%14,
-  speed:5.5+(index%7)*.55,
-  length:.22+(index%5)*.045,
-}));
+const CITY_RAIN_SPECS=Array.from({length:220},(_,index)=>{
+  const hash=n=>((Math.sin(index*12.9898+n*78.233)*43758.5453)%1+1)%1;
+  const depthFactor=hash(1);
+  const z=-4.8-depthFactor*16.2;
+  return {
+    x:-18+hash(2)*20,
+    y:-1.5+hash(3)*15,
+    z,
+    length:.52+(1-depthFactor)*.68+hash(4)*.24,
+    width:.026+(1-depthFactor)*.024,
+    speed:11.5+(1-depthFactor)*6.5+hash(5)*2.2,
+    slant:-.11-(hash(6)-.5)*.025,
+    alpha:.22+(1-depthFactor)*.34+hash(7)*.1,
+    phase:hash(8),
+  };
+});
 
 function CityRain({ reduced }) {
-  const drops=useRef([]),phases=useRef(CITY_RAIN.map(drop=>drop.y));
-  const {camera,invalidate}=useThree();
-  const vectors=useMemo(()=>({forward:new Vector3(),right:new Vector3()}),[]);
+  const invalidate=useThree(state=>state.invalidate);
+  const geometry=useMemo(()=>buildRainStreaksGeometry(CITY_RAIN_SPECS),[]);
+  const uniforms=useMemo(()=>createRainUniforms({
+    color:'#bdd6da',
+    minX:-18,
+    width:20,
+    minY:-1.5,
+    height:15,
+    billboard:true,
+  }),[]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
   useEffect(()=>{invalidate();},[invalidate,reduced]);
   useFrame((state,delta)=>{
-    camera.getWorldDirection(vectors.forward);
-    vectors.right.crossVectors(vectors.forward,camera.up).normalize();
-    drops.current.forEach((drop,index)=>{
-      if(!drop)return;
-      if(!reduced){phases.current[index]-=Math.min(delta,.05)*CITY_RAIN[index].speed;if(phases.current[index]<-4)phases.current[index]+=10;}
-      drop.position.copy(camera.position)
-        .addScaledVector(vectors.right,CITY_RAIN[index].x)
-        .addScaledVector(camera.up,phases.current[index])
-        .addScaledVector(vectors.forward,CITY_RAIN[index].depth);
-    });
-    if(!reduced)state.invalidate();
+    if(reduced)return;
+    uniforms.uTime.value+=Math.min(delta,.05);
+    state.invalidate();
   });
-  return <group>{CITY_RAIN.map((drop,index)=><mesh key={index} ref={node=>{drops.current[index]=node;}} raycast={()=>null} rotation={[0,0,-.12]}>
-    <boxGeometry args={[.018,drop.length,.014]}/><meshBasicMaterial color="#b8d1d3" transparent opacity={.58} depthWrite={false} toneMapped={false}/>
-  </mesh>)}</group>;
+  return <mesh geometry={geometry} renderOrder={22} frustumCulled={false} raycast={()=>null}>
+    <shaderMaterial uniforms={uniforms} vertexShader={RAIN_VERTEX_SHADER} fragmentShader={RAIN_FRAGMENT_SHADER}
+      transparent depthWrite={false}/>
+  </mesh>;
 }
 
 const CITY_TREATMENTS={
@@ -557,7 +568,7 @@ function CityStreetlights({ base, settings, year='2026', lighting=true }) {
 }
 
 export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false }) {
-  const { scene } = useLoader(GLTFLoader, '/models/city/optimized.gltf');
+  const { scene } = useLoader(CityGLTFLoader, CITY_MODEL_URL);
   const { invalidate } = useThree();
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
   const model = useMemo(() => {
@@ -590,7 +601,10 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
     invalidate();
   }, [invalidate]);
   useEffect(() => {
-    if (modelReady && (!needsTrain || trainReady)) onReady?.(true);
+    if (modelReady && (!needsTrain || trainReady)) {
+      markCityBundleReady();
+      onReady?.(true);
+    }
   }, [modelReady, needsTrain, trainReady, onReady]);
   useEffect(() => () => model.traverse(node => {
     if (node.isMesh) (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => material.dispose());
@@ -612,6 +626,6 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
   </group>
   <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
   {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}
-  {rain&&<CityRain reduced={reduced||optimised}/>}
+  {rain&&<CityRain reduced={reduced}/>}
   </>;
 }

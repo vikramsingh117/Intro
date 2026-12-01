@@ -2,7 +2,8 @@
 // The shared layout manifest drives both artwork transforms and interactive hotspots.
 import { ComputerDetails, NotebookDetails, ApplianceDetails, ChairDetails, PlantDetails, RadioDetails } from './PixelDeskDetails';
 import { objectsAt, seasonAt } from './journeyTimeline.mjs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { sharedCityLoadTracker, stepShutterOpen } from './cityLoadProgress.mjs';
 import usePixelFireflies from './pixelFireflies';
 import usePixelCeilingDrag from './usePixelCeilingDrag';
 import { PIXEL_ROOM_LAYOUTS, pixelItemTransform, pixelRoomYear, placePixelBox } from './pixelRoomLayout.mjs';
@@ -147,7 +148,87 @@ function objectBoxAt(object, layout) {
   return item ? placePixelBox(object.box,item,layout[item]) : object.box;
 }
 
-export default function PixelDeskScene({ month, previousMonth = month, transitioning = false, disabled = false, layoutEditor = false, lampOn = true, radioPlaying = false, ceilingOn = true, wallNotes = [], projectorState=CENTERED_PROJECTOR, onProjectorChange, onSelect, objectRefs }) {
+const PIXEL_SHUTTER_SLATS = Array.from({ length: 16 }, (_, index) => index);
+
+function PixelWindowShutter({ active = false, ready = true }) {
+  const clipId = useId();
+  const curtainRef = useRef(null);
+  const load = useSyncExternalStore(
+    sharedCityLoadTracker.subscribe,
+    sharedCityLoadTracker.getSnapshot,
+    sharedCityLoadTracker.getSnapshot,
+  );
+  const target = !active || ready || load.ready ? 1 : load.progress;
+  const openRef = useRef(target);
+  const [fullyOpen, setFullyOpen] = useState(target >= 0.996);
+
+  useEffect(() => {
+    if (target < 0.996) setFullyOpen(false);
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      openRef.current = target;
+      curtainRef.current?.setAttribute('transform', `translate(0 ${(-94 * target).toFixed(2)})`);
+      if (target >= 0.996) setFullyOpen(true);
+      return;
+    }
+    let frame = 0;
+    let last = performance.now();
+    const tick = now => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const next = stepShutterOpen(openRef.current, target, dt, false);
+      openRef.current = next;
+      curtainRef.current?.setAttribute('transform', `translate(0 ${(-94 * next).toFixed(2)})`);
+      if (Math.abs(target - next) > 0.0005) {
+        frame = window.requestAnimationFrame(tick);
+      } else {
+        openRef.current = target;
+        curtainRef.current?.setAttribute('transform', `translate(0 ${(-94 * target).toFixed(2)})`);
+        if (target >= 0.996) setFullyOpen(true);
+      }
+    };
+    if (Math.abs(target - openRef.current) > 0.0005) {
+      frame = window.requestAnimationFrame(tick);
+    } else if (target >= 0.996) {
+      setFullyOpen(true);
+    }
+    return () => window.cancelAnimationFrame(frame);
+  }, [target]);
+
+  if (!active || (fullyOpen && target >= 0.996)) return null;
+
+  return (
+    <g aria-hidden="true">
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="27" y="31" width="125" height="94" />
+        </clipPath>
+      </defs>
+      {/* Top cassette matching the 3D window shutter */}
+      <rect x="27" y="26" width="125" height="5" fill="#46514b" />
+      <rect x="27" y="30" width="125" height="1" fill="#6b776f" />
+      <g clipPath={`url(#${clipId})`}>
+        <g ref={curtainRef} transform={`translate(0 ${(-94 * openRef.current).toFixed(2)})`}>
+          <rect x="27" y="31" width="125" height="94" fill="#414b45" />
+          {PIXEL_SHUTTER_SLATS.map(index => (
+            <rect
+              key={index}
+              x="27"
+              y={31 + index * 5.6}
+              width="125"
+              height="4.6"
+              fill={index % 2 === 0 ? '#5d6860' : '#535f57'}
+            />
+          ))}
+          <rect x="27" y="121" width="125" height="4" fill="#38433d" />
+          <rect x="83" y="122" width="13" height="2" fill="#9aa695" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+export default function PixelDeskScene({ month, previousMonth = month, transitioning = false, disabled = false, layoutEditor = false, lampOn = true, radioPlaying = false, ceilingOn = true, wallNotes = [], projectorState=CENTERED_PROJECTOR, onProjectorChange, onSelect, objectRefs, hasWindowAction = false, windowLoading = false }) {
   const [draftLayouts,setDraftLayouts]=useState(cloneLayouts);
   const pixelProjectorOn=projectorState.powered,pixelPull=projectorState.pull||CENTERED_PROJECTOR.pull;
   const pixelProjectorOffset={x:pixelPull.x*55,y:-pixelPull.y*28};
@@ -227,6 +308,7 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
       <PixelItem id="window" layout={layout}><g transform="translate(36 0) scale(.8 1)">
       <path fill="#7d7153" d="M22 21h135v111H22z"/><path fill="#202f2e" d="M27 26h125v99H27z"/>{transitioning && (previousMonth >= 60 ? 'Night' : seasonAt(previousMonth)) !== season && <g className={styles.weatherOut}><Weather season={(previousMonth >= 60 ? 'Night' : seasonAt(previousMonth))}/></g>}
       <g key={season} className={transitioning && (previousMonth >= 60 ? 'Night' : seasonAt(previousMonth)) !== season ? styles.weatherIn : undefined}><Weather season={season}/></g>
+      <PixelWindowShutter active={hasWindowAction} ready={!windowLoading}/>
       <path fill="#776b50" d="M87 27h5v97h-5zM27 78h125v5H27zM17 125h145v7H17z"/>
       </g></PixelItem>
       <Presence visible={current} before={previousMonth >= 60} transitioning={transitioning} delay={65}><PixelWallNotes notes={wallNotes}/></Presence>
@@ -351,7 +433,7 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
       {layoutEditor&&activeLayout[selectedItem]&&<rect className={styles.pixelLayoutSelection} x={activeLayout[selectedItem].x} y={activeLayout[selectedItem].y} width={activeLayout[selectedItem].width} height={activeLayout[selectedItem].height} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
     {current&&wallNotes.map((note,index)=>{const {x,y}=pixelNotePosition(note);return <button key={`note-${note.id}`} ref={node=>{if(index===0)objectRefs.current.notes=node;}} className={styles.hotspot} disabled={transitioning||disabled} aria-label={`View sticky note ${index+1} on the wall`} onClick={()=>onSelect?.('notes',note)} style={{left:`${x/4.8}%`,top:`${y/2.4}%`,width:`${PIXEL_NOTE_AREA.size/4.8}%`,height:`${PIXEL_NOTE_AREA.size/2.4}%`}}><span>Sticky note</span></button>;})}
-    {objectsAt(month).filter(object=>{const item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id);return (!projected||pixelProjectorOn)&&(!item||!!activeLayout[item]);}).map(object => { const box=objectBoxAt(object,activeLayout),item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id),offsetX=projected?pixelProjectorOffset.x:0,offsetY=projected?pixelProjectorOffset.y:0; return <button {...(object.id === "ceiling" && !layoutEditor ? ceilingDrag : {})} data-ceiling-hotspot={object.id === "ceiling" ? true : undefined} key={object.id} ref={node => { objectRefs.current[object.id] = node; }} className={styles.hotspot} disabled={transitioning || disabled} aria-label={object.id === 'lamp' ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}` : object.id === 'radio' ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}` : object.id === 'ceiling' ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}` : `Explore ${object.label}`} aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined} title={layoutEditor&&item?`Edit ${item}`:object.label} onClick={() => layoutEditor&&item ? setSelectedItem(item) : onSelect?.(object.id)} style={{ touchAction: object.id === "ceiling" && !layoutEditor ? "none" : undefined, left: `${(box[0]+offsetX) / 4.8}%`, top: `${(box[1]+offsetY) / 2.4}%`, width: `${box[2] / 4.8}%`, height: `${box[3] / 2.4}%` }}><span>{object.label}</span></button>; })}
+    {objectsAt(month).filter(object=>{const item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id);return (!projected||pixelProjectorOn)&&(!item||!!activeLayout[item]);}).map(object => { const box=objectBoxAt(object,activeLayout),item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id),offsetX=projected?pixelProjectorOffset.x:0,offsetY=projected?pixelProjectorOffset.y:0,loadingWindow=object.id==='window'&&windowLoading; return <button {...(object.id === "ceiling" && !layoutEditor ? ceilingDrag : {})} data-ceiling-hotspot={object.id === "ceiling" ? true : undefined} data-guide-target={object.id === 'window' ? 'pixel-window' : undefined} data-cursor-loading={loadingWindow ? 'Loading…' : undefined} key={object.id} ref={node => { objectRefs.current[object.id] = node; }} className={styles.hotspot} disabled={transitioning || disabled} aria-label={object.id === 'lamp' ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}` : object.id === 'radio' ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}` : object.id === 'ceiling' ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}` : loadingWindow ? 'Window · loading city…' : `Explore ${object.label}`} aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined} title={layoutEditor&&item?`Edit ${item}`:loadingWindow?'Window · loading city…':object.label} onClick={() => layoutEditor&&item ? setSelectedItem(item) : onSelect?.(object.id)} style={{ touchAction: object.id === "ceiling" && !layoutEditor ? "none" : undefined, left: `${(box[0]+offsetX) / 4.8}%`, top: `${(box[1]+offsetY) / 2.4}%`, width: `${box[2] / 4.8}%`, height: `${box[3] / 2.4}%` }}><span>{loadingWindow ? 'Window · loading city…' : object.label}</span></button>; })}
     {layoutEditor&&<PixelLayoutEditor year={year} layouts={draftLayouts} selected={selectedItem} onSelect={setSelectedItem} onChange={updatePlacement} onResetYear={resetYear} onResetAll={resetAll}/>}
   </div>;
 }

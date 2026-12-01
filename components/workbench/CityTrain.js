@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { CityGLTFLoader, TRAIN_MODEL_URL } from './cityLoader';
 
-const TRAIN_MODEL_URL = '/models/train/scene.gltf';
 const TRACK_SEGMENT_LENGTH = 36.04;
 const TRAIN_LENGTH = 38.05;
 const DECK_OFFSET_Y = -6.317;
@@ -405,7 +404,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
 }
 
 export default function CityTrain({ base = 0, settings, year = '2026', active = false, optimised = false, onReady }) {
-  const { scene } = useLoader(GLTFLoader, TRAIN_MODEL_URL);
+  const { scene } = useLoader(CityGLTFLoader, TRAIN_MODEL_URL);
   const { gl, invalidate } = useThree();
   const [visible, setVisible] = useState(true);
   useEffect(() => { onReady?.(true); }, [onReady]);
