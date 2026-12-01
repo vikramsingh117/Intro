@@ -1,13 +1,22 @@
 // Loads the hoop model and combines it with a custom backboard aligned to shared scoring geometry.
 // Responsive placement comes from basketball.mjs so rendering, paper collision, and mobile adjustments use one source of truth.
-import { useMemo } from 'react';
-import { useLoader, useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
+import { Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { HOOP, hoopForWidth } from './basketball.mjs';
 
 export default function BasketballHoop() {
   const width = useThree(state => state.size.width);
   const hoop = hoopForWidth(width);
+  const projected = useRef(new Vector3());
+  useFrame(({ camera, size, gl }) => {
+    projected.current.set(hoop.x, hoop.y, hoop.z).project(camera);
+    const x = Math.round((projected.current.x * .5 + .5) * size.width);
+    const y = Math.round((-projected.current.y * .5 + .5) * size.height);
+    if (gl.domElement.dataset.hoopX !== String(x)) gl.domElement.dataset.hoopX = String(x);
+    if (gl.domElement.dataset.hoopY !== String(y)) gl.domElement.dataset.hoopY = String(y);
+  });
   const { scene } = useLoader(GLTFLoader, '/models/basketball-hoop/scene.gltf');
   const model = useMemo(() => {
     const copy = scene.clone(true);

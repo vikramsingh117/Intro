@@ -55,7 +55,7 @@ export default function DesktopWindow({ title, desktopRef, active, minimized, zI
         onPointerDown={event=>begin(event,'move')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={()=>{gesture.current=null;}}
         onKeyDown={event=>keyboard(event,false)} onDoubleClick={()=>setMaximized(value=>!value)}>{title==='Terminal'?'>_':'▰'} &nbsp; {title}</div>
       <div className={styles.windowActions}>
-        <button onClick={onMinimize} aria-label={`Minimize ${title}`}>−</button>
+        <button data-guide-target={title==='About Me'?'minimize-about':undefined} onClick={onMinimize} aria-label={`Minimize ${title}`}>−</button>
         <button className={styles.maximizeWindow} onClick={()=>setMaximized(value=>!value)} aria-label={`${maximized?'Restore':'Maximize'} ${title}`}>{maximized?'❐':'□'}</button>
         <button ref={close} onClick={backAction || onClose} aria-label={backAction ? 'Back to About Me room' : `Close ${title}`}>×</button>
       </div>

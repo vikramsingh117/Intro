@@ -160,6 +160,9 @@ function Monitor({ basketScore, reduced, onEnter, desktopRef, desktop, onReady }
     edgePoints[2].set(0, 780, 0).applyMatrix4(projection);
     const edgeX = Math.min(12, Math.max(.5, 1280 / Math.max(1, edgePoints[0].distanceTo(edgePoints[1]))));
     const edgeY = Math.min(12, Math.max(.5, 780 / Math.max(1, edgePoints[0].distanceTo(edgePoints[2]))));
+    edgePoints[0].set(640, 390, 0).applyMatrix4(projection);
+    desktopRef.current.dataset.screenX = String(Math.round(edgePoints[0].x));
+    desktopRef.current.dataset.screenY = String(Math.round(edgePoints[0].y));
     desktopRef.current.style.setProperty('--screen-edge-x', `${edgeX}px`);
     desktopRef.current.style.setProperty('--screen-edge-y', `${edgeY}px`);
     // Keep touch UI inside the visible part of the physical monitor in portrait.

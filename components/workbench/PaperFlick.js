@@ -1,6 +1,6 @@
 // Provides the accessible screen-space gesture layer for aiming and flicking a held paper ball.
 // Pointer and keyboard input are translated into the physics controls owned by PaperBalls, with Escape returning to the room.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
 import { PAPER_AIM_Y } from './paperAim.mjs';
 
@@ -8,12 +8,65 @@ const FLICK_DISTANCE = 36;
 
 export default function PaperFlick({ controls, onCancel, remaining }) {
   const surface = useRef(null), gesture = useRef(null);
+  const shadowCursor = useRef(null), shadowBall = useRef(null);
+  const [showGuide, setShowGuide] = useState(true);
   const clearGuide = () => {
     if (!surface.current) return;
     delete surface.current.dataset.flickDragging;
     delete surface.current.dataset.flickReady;
   };
   const reset = () => { gesture.current = null; clearGuide(); controls.current?.move(0, 0); };
+  useEffect(() => {
+    if (!showGuide) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShowGuide(false); return; }
+    let cancelled = false, cursorAnim = null, ballAnim = null;
+    const startTimer = window.setTimeout(() => {
+      if (cancelled || !surface.current || !shadowCursor.current || !shadowBall.current) return;
+      const rect = surface.current.getBoundingClientRect();
+      const canvas = surface.current.parentElement?.querySelector('canvas');
+      const sx = Math.round(rect.left + rect.width / 2);
+      const sy = Math.round(rect.top + rect.height * PAPER_AIM_Y);
+      const rawHx = Number(canvas?.dataset.hoopX);
+      const rawHy = Number(canvas?.dataset.hoopY);
+      const hx = Number.isFinite(rawHx) ? Math.round(rect.left + rawHx) : Math.round(rect.left + rect.width * .28);
+      const hy = Number.isFinite(rawHy) ? Math.round(rect.top + rawHy) : Math.round(rect.top + rect.height * .32);
+      const dx = hx - sx, dy = hy - sy, dist = Math.hypot(dx, dy) || 1;
+      const pull = Math.min(140, dist * .42);
+      const fx = Math.round(sx + (dx / dist) * pull);
+      const fy = Math.round(sy + (dy / dist) * pull);
+      const arcX = Math.round((fx + hx) / 2);
+      const arcY = Math.round(Math.min(fy, hy) - 48);
+
+      cursorAnim = shadowCursor.current.animate(
+        [
+          { transform: `translate3d(${sx}px, ${sy}px, 0) scale(1)`, opacity: 0, offset: 0 },
+          { transform: `translate3d(${sx}px, ${sy}px, 0) scale(1)`, opacity: .82, offset: .15 },
+          { transform: `translate3d(${sx}px, ${sy}px, 0) scale(.86)`, opacity: .9, offset: .24 },
+          { transform: `translate3d(${fx}px, ${fy}px, 0) scale(.86)`, opacity: .9, offset: .56 },
+          { transform: `translate3d(${fx}px, ${fy}px, 0) scale(1)`, opacity: 0, offset: .72 },
+          { transform: `translate3d(${fx}px, ${fy}px, 0) scale(1)`, opacity: 0, offset: 1 },
+        ],
+        { duration: 2400, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+      );
+      ballAnim = shadowBall.current.animate(
+        [
+          { transform: `translate3d(${sx}px, ${sy}px, 0) scale(1)`, opacity: 0, offset: 0 },
+          { transform: `translate3d(${sx}px, ${sy}px, 0) scale(1)`, opacity: .72, offset: .18 },
+          { transform: `translate3d(${fx}px, ${fy}px, 0) scale(1)`, opacity: .78, offset: .56 },
+          { transform: `translate3d(${arcX}px, ${arcY}px, 0) scale(.82)`, opacity: .68, offset: .78 },
+          { transform: `translate3d(${hx}px, ${hy}px, 0) scale(.56)`, opacity: 0, offset: 1 },
+        ],
+        { duration: 2400, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+      );
+      ballAnim.onfinish = () => { if (!cancelled) setShowGuide(false); };
+    }, 380);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      cursorAnim?.cancel();
+      ballAnim?.cancel();
+    };
+  }, [showGuide]);
   useEffect(() => {
     surface.current?.focus({ preventScroll: true });
     const blur = () => {
@@ -50,11 +103,13 @@ export default function PaperFlick({ controls, onCancel, remaining }) {
       if (event.key.startsWith('Arrow')) {
         if (event.repeat) { event.preventDefault(); return; }
         event.preventDefault();
+        setShowGuide(false);
         controls.current?.flick(event.key === 'ArrowLeft' ? -.9 : event.key === 'ArrowRight' ? .9 : 0, event.key === 'ArrowUp' ? -.9 : event.key === 'ArrowDown' ? .9 : 0);
       }
     }}
     onPointerDown={event => {
       if (event.button !== 0 || gesture.current || event.target.closest('button')) return;
+      setShowGuide(false);
       const rect = event.currentTarget.getBoundingClientRect();
       const onBall = Math.hypot(event.clientX - rect.left - rect.width / 2, event.clientY - rect.top - rect.height * PAPER_AIM_Y) <= rect.height * .16;
       if (onBall && !controls.current?.ready()) return;
@@ -91,6 +146,13 @@ export default function PaperFlick({ controls, onCancel, remaining }) {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     }} onPointerCancel={reset} onLostPointerCapture={() => { if (gesture.current) reset(); }}>
     <div className={styles.paperFlickZone} aria-hidden="true"/>
+    {showGuide && <>
+      <div ref={shadowBall} className={styles.flickShadowBall} aria-hidden="true"/>
+      <div ref={shadowCursor} className={styles.shadowCursor} aria-hidden="true">
+        <span className={styles.shadowCursorRing}/>
+        <span className={styles.shadowCursorIcon}/>
+      </div>
+    </>}
     <p>Flick to throw</p>
     <button onClick={onCancel}>Esc</button>
   </div>;

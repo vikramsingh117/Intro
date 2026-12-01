@@ -29,7 +29,7 @@ function BoardZoom({ id, month, leaving, lampOn, radioPlaying, ceilingOn, projec
   </div></div>;
 }
 
-export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, onEnterPortfolio, radioPlaying }) {
+export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, onEnterPortfolio, radioPlaying, onGuideEvent }) {
   const setWindowBack = useContext(WindowBackContext);
   const [layoutEditor,setLayoutEditor]=useState(false);
   useEffect(()=>setLayoutEditor(new URLSearchParams(window.location.search).get('pixel-editor')==='1'),[]);
@@ -48,6 +48,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
   const archiveUrl = index === 0 ? EARLY_PORTFOLIO_URL : index === 1 ? LEGACY_PORTFOLIO_URL : '/simple';
   const selectObject = (id, objectData) => {
     if (intro !== 'ready' || changing.current) return;
+    onGuideEvent?.('object', id);
     trackInteraction('journey_object', `${STOPS[index].year}:${id}`);
     if (id === 'window') { onOpenWindow?.(); return; }
     if (id === 'lamp') { onToggleLamp?.(); return; }
@@ -78,6 +79,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
     const next = (index + direction + STOPS.length) % STOPS.length;
     if (intro !== 'ready' || changing.current || next === index) return;
     setSelected(null);
+    onGuideEvent?.('year', STOPS[next].year);
     trackInteraction('journey_year', `${STOPS[index].year}->${STOPS[next].year}`);
     onRequestYear?.(STOPS[next].year);
     setTimelineMotion({ from: index, direction: direction > 0 ? 1 : -1 });
@@ -173,7 +175,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
         event.preventDefault(); event.stopPropagation(); move(event.key === 'ArrowLeft' ? -1 : 1);
       }
     }}>
-      <button onClick={() => move(-1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Previous year">‹</button>
+      <button data-guide-target="timeline-prev" onClick={() => move(-1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Previous year">‹</button>
       <div className={styles.timelineCenter}>
         <div className={styles.yearReel} aria-hidden="true">
           {transitioning && <span key={`out-${timelineMotion.from}`} className={styles.yearLeaving}>{STOPS[timelineMotion.from].year}</span>}

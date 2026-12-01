@@ -27,7 +27,7 @@ function AboutIcon() {
     <path fill="#f5ca68" d="M38 7h2v8h-2zm-3 3h8v2h-8z"/>
   </svg>;
 }
-export default function DesktopWorkspace({ desktopRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false }) {
+export default function DesktopWorkspace({ desktopRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
   const [windows,setWindows]=useState([{title:'About Me',minimized:false}]);
   const [menu,setMenu]=useState(null);
   const [iconsVisible,setIconsVisible]=useState(true);
@@ -45,18 +45,22 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
   };
   const shortcuts=useRef({});
   const top=windows.filter(window=>!window.minimized).at(-1)?.title;
-  const focus=title=>setWindows(current=>{
-    const index=current.findIndex(window=>window.title===title);
-    if(index<0 || (index===current.length-1 && !current[index].minimized))return current;
-    return [...current.filter(window=>window.title!==title),{...current[index],minimized:false}];
-  });
+  const focus=title=>{
+    onGuideAction?.('focus',title);
+    setWindows(current=>{
+      const index=current.findIndex(window=>window.title===title);
+      if(index<0 || (index===current.length-1 && !current[index].minimized))return current;
+      return [...current.filter(window=>window.title!==title),{...current[index],minimized:false}];
+    });
+  };
   const open=title=>{
     mascot.current?.cancel();mascot.current?.markSeen(title);
     trackInteraction('app_open',title);
+    onGuideAction?.('open',title);
     setWindows(current=>[...current.filter(window=>window.title!==title),{title,minimized:false}]);
   };
-  const close=title=>{mascot.current?.cancel();trackInteraction('app_close',title);setWindows(current=>current.filter(window=>window.title!==title));requestAnimationFrame(()=>shortcuts.current[title]?.focus());};
-  const minimize=title=>{mascot.current?.cancel();trackInteraction('app_minimize',title);setWindows(current=>current.map(window=>window.title===title?{...window,minimized:true}:window));requestAnimationFrame(()=>shortcuts.current[title]?.focus());};
+  const close=title=>{mascot.current?.cancel();trackInteraction('app_close',title);onGuideAction?.('close',title);setWindows(current=>current.filter(window=>window.title!==title));requestAnimationFrame(()=>shortcuts.current[title]?.focus());};
+  const minimize=title=>{mascot.current?.cancel();trackInteraction('app_minimize',title);onGuideAction?.('minimize',title);setWindows(current=>current.map(window=>window.title===title?{...window,minimized:true}:window));requestAnimationFrame(()=>shortcuts.current[title]?.focus());};
   return <div ref={workspace} tabIndex={-1} className={styles.desktopWorkspace} onContextMenu={contextMenu} onKeyDown={event=>{if((event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))&&interactive){event.preventDefault();event.stopPropagation();setMenu({x:24,y:100,width:workspace.current.offsetWidth});return;}if(event.key==='Escape'&&top){event.preventDefault();event.stopPropagation();if(top!=='About Me')close(top);}}}>
     <div className={styles.desktopTop}><span>VIKRAM / BEYOND HOURS</span><button ref={exitRef} onClick={onLeave}>← Back to desk</button></div>
     <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} ref={node=>{shortcuts.current[title]=node;}} onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{title}</button>)}
@@ -72,12 +76,12 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow}
         onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn}
-        onEnterPortfolio={()=>{close('About Me');onLeave();}} radioPlaying={radioPlaying}/>}
+        onEnterPortfolio={()=>{close('About Me');onLeave();}} radioPlaying={radioPlaying} onGuideEvent={onJourneyGuideEvent}/>}
     </DesktopWindow>)}
     {celebrating&&<div className={styles.desktopCelebration} aria-hidden="true">{Array.from({length:32},(_,index)=><i key={index} style={{'--confetti-left':`${(index*37)%100}%`,'--confetti-drift':`${index%2?120:-120}px`}}/>)}</div>}
     {menu && interactive && <DesktopContextMenu point={menu} width={menu.width} iconsVisible={iconsVisible} onClose={closeMenu}
       onToggleIcons={()=>setIconsVisible(value=>!value)} onRefresh={()=>setRefreshTick(value=>value+1)} onOpen={open}
-      hasWindows={windows.some(window=>!window.minimized)} onShowDesktop={()=>setWindows(current=>current.map(window=>({...window,minimized:true})))}/>}
+      hasWindows={windows.some(window=>!window.minimized)} onShowDesktop={()=>{onGuideAction?.('minimize','About Me');setWindows(current=>current.map(window=>({...window,minimized:true})));}}/>}
     <footer className={styles.taskbar}><button onClick={()=>open('My Work')} aria-label="Open My Work">▦</button><span>Vikram’s workspace</span>{windows.map(window=><button key={window.title} aria-pressed={!window.minimized && top===window.title} onClick={()=>{mascot.current?.cancel();focus(window.title);}}>{window.title}</button>)}<span className={styles.taskbarRight}>PRODUCT · AI · ENGINEERING</span></footer>
   </div>;
 }
