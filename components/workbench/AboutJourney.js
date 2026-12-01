@@ -29,7 +29,7 @@ function BoardZoom({ id, month, leaving, lampOn, radioPlaying, ceilingOn, projec
   </div></div>;
 }
 
-export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, onEnterPortfolio, radioPlaying, onGuideEvent }) {
+export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, onGuideEvent }) {
   const setWindowBack = useContext(WindowBackContext);
   const [layoutEditor,setLayoutEditor]=useState(false);
   useEffect(()=>setLayoutEditor(new URLSearchParams(window.location.search).get('pixel-editor')==='1'),[]);

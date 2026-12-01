@@ -76,7 +76,7 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow}
         onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn}
-        onEnterPortfolio={()=>{close('About Me');onLeave();}} radioPlaying={radioPlaying} onGuideEvent={onJourneyGuideEvent}/>}
+        radioPlaying={radioPlaying} onGuideEvent={onJourneyGuideEvent}/>}
     </DesktopWindow>)}
     {celebrating&&<div className={styles.desktopCelebration} aria-hidden="true">{Array.from({length:32},(_,index)=><i key={index} style={{'--confetti-left':`${(index*37)%100}%`,'--confetti-drift':`${index%2?120:-120}px`}}/>)}</div>}
     {menu && interactive && <DesktopContextMenu point={menu} width={menu.width} iconsVisible={iconsVisible} onClose={closeMenu}

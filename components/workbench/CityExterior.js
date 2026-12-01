@@ -1,9 +1,10 @@
 // Loads and renders the shared city together with bloom, antialiasing, and optional glasses passes.
 // WorkbenchScene and CityStudio share this component, so resize and postprocessing state remain self-contained.
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CityFog from './CityFog';
+import CityTrain from './CityTrain';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { AdditiveBlending, Box3, CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
@@ -254,6 +255,116 @@ function crescentTexture() {
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;return texture;
 }
 
+const STAR_VERTEX_SHADER=`
+  attribute float aSize;
+  attribute float aAlpha;
+  attribute float aPhase;
+  attribute float aSpeed;
+  uniform float uDpr;
+  uniform float uTime;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vColor = color;
+    float twinkle = 0.82 + 0.18 * sin(uTime * aSpeed + aPhase);
+    float horizon = smoothstep(-2.0, 10.0, position.y);
+    vAlpha = aAlpha * twinkle * horizon;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uDpr;
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const STAR_FRAGMENT_SHADER=`
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float d = length(uv);
+    if (d > 0.5) discard;
+    float core = smoothstep(0.24, 0.02, d);
+    float halo = exp(-d * 7.5) * 0.55;
+    float alpha = (core + halo) * vAlpha;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(vColor, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const STAR_TINTS=['#f5f8ff','#dce8ff','#bfd6ff','#fff0d8','#cfe4ff'];
+
+function NightStars({ twinkle=false }) {
+  const dpr=useThree(state=>state.viewport.dpr);
+  const invalidate=useThree(state=>state.invalidate);
+  const uniforms=useMemo(()=>({uDpr:{value:1},uTime:{value:0}}),[]);
+  const geometry=useMemo(()=>{
+    const count=340;
+    const positions=new Float32Array(count*3);
+    const colors=new Float32Array(count*3);
+    const sizes=new Float32Array(count);
+    const alphas=new Float32Array(count);
+    const phases=new Float32Array(count);
+    const speeds=new Float32Array(count);
+    const center=new Vector3(-8,2,-14);
+    const windowCam=new Vector3(-2.5,3.5,-3.7);
+    const moonFromWindow=new Vector3(...MOON_POSITION).sub(windowCam).normalize();
+    const candidate=new Vector3();
+    const starDir=new Vector3();
+    const palette=STAR_TINTS.map(hex=>new Color(hex));
+    let seed=20260417;
+    const nextRand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    let placed=0,attempts=0;
+    while(placed<count&&attempts<4000){
+      attempts+=1;
+      const azimuth=nextRand()*Math.PI*2;
+      const elevation=Math.pow(nextRand(),1.35)*Math.PI*.46-.04;
+      const radius=72+nextRand()*22;
+      const cosEl=Math.cos(elevation);
+      candidate.set(
+        center.x+Math.cos(azimuth)*cosEl*radius,
+        center.y+Math.sin(elevation)*radius,
+        center.z+Math.sin(azimuth)*cosEl*radius,
+      );
+      if(candidate.z>=-6)continue;
+      starDir.copy(candidate).sub(windowCam).normalize();
+      if(starDir.dot(moonFromWindow)>.9982)continue;
+      const i3=placed*3;
+      positions[i3]=candidate.x;positions[i3+1]=candidate.y;positions[i3+2]=candidate.z;
+      const tier=nextRand();
+      const tint=palette[Math.floor(nextRand()*palette.length)];
+      colors[i3]=tint.r;colors[i3+1]=tint.g;colors[i3+2]=tint.b;
+      if(tier>.88){sizes[placed]=4.6+nextRand()*1.8;alphas[placed]=.85+nextRand()*.17;}
+      else if(tier>.55){sizes[placed]=3+nextRand()*1.4;alphas[placed]=.55+nextRand()*.3;}
+      else{sizes[placed]=2+nextRand();alphas[placed]=.28+nextRand()*.27;}
+      phases[placed]=nextRand()*Math.PI*2;
+      speeds[placed]=.6+nextRand()*1.5;
+      placed+=1;
+    }
+    const geo=new BufferGeometry();
+    geo.setAttribute('position',new BufferAttribute(positions,3));
+    geo.setAttribute('color',new BufferAttribute(colors,3));
+    geo.setAttribute('aSize',new BufferAttribute(sizes,1));
+    geo.setAttribute('aAlpha',new BufferAttribute(alphas,1));
+    geo.setAttribute('aPhase',new BufferAttribute(phases,1));
+    geo.setAttribute('aSpeed',new BufferAttribute(speeds,1));
+    geo.setDrawRange(0,placed);
+    return geo;
+  },[]);
+  useEffect(()=>{uniforms.uDpr.value=dpr;invalidate();},[dpr,uniforms,invalidate]);
+  useEffect(()=>{invalidate();},[twinkle,invalidate]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  useFrame((state,delta)=>{
+    if(!twinkle)return;
+    uniforms.uTime.value+=Math.min(delta,.05);
+    state.invalidate();
+  });
+  return <points geometry={geometry} renderOrder={-1} frustumCulled={false} raycast={()=>null}>
+    <shaderMaterial uniforms={uniforms} vertexShader={STAR_VERTEX_SHADER} fragmentShader={STAR_FRAGMENT_SHADER}
+      vertexColors transparent depthWrite={false} blending={AdditiveBlending}/>
+  </points>;
+}
+
 function CrescentMoon({ lighting=true }) {
   const textures=useMemo(()=>[
     crescentTexture(),
@@ -271,7 +382,7 @@ function CrescentMoon({ lighting=true }) {
   </group>;
 }
 
-function CelestialBody({ year, glareActive=false, lighting=true }) {
+function CelestialBody({ year, glareActive=false, twinkleActive=false, lighting=true }) {
   if(year==='2021')return <>
     <group position={SUN_POSITION}>
       <mesh raycast={()=>null}><sphereGeometry args={[.5,32,20]}/><meshBasicMaterial color="#ffdc86" toneMapped={false}/></mesh>
@@ -279,7 +390,10 @@ function CelestialBody({ year, glareActive=false, lighting=true }) {
     </group>
     {glareActive&&<SunGlare/>}
   </>;
-  if(year==='2026')return <CrescentMoon lighting={lighting}/>;
+  if(year==='2026')return <>
+    <NightStars twinkle={twinkleActive}/>
+    <CrescentMoon lighting={lighting}/>
+  </>;
   return null;
 }
 
@@ -325,6 +439,123 @@ function RainClouds({ reduced }) {
   </group>)}</group>;
 }
 
+const LIGHT_CONE_VERTEX=`
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    vUv = uv;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+const LIGHT_CONE_FRAGMENT=`
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    float along = pow(clamp(vUv.y, 0.0, 1.0), 1.45);
+    float edge = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 1.4);
+    float alpha = along * edge * uOpacity;
+    if (alpha < 0.005) discard;
+    gl_FragColor = vec4(uColor, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
+  const x=config.x??4.92;
+  const z=config.z??2.9;
+  const y=config.y??0;
+  const rotation=((config.rotation??0)*Math.PI)/180;
+  const tilt=((config.tilt??0)*Math.PI)/180;
+  const lampHeight=config.height??.45;
+  const poleScale=config.poleScale??1;
+  const lightIntensity=config.light??2.4;
+  const lightDistance=config.distance??4;
+  const bulbGlow=config.glow??1;
+  const fogGlow=config.fogGlow??1;
+  const coneSpread=config.coneSpread??1;
+
+  const coneUniforms=useMemo(()=>({
+    uColor:{value:new Color('#ffc878')},
+    uOpacity:{value:.24},
+  }),[]);
+  const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{
+    coneUniforms.uOpacity.value=.24*fogGlow;
+    invalidate();
+  },[coneUniforms,fogGlow,x,z,y,rotation,tilt,lampHeight,poleScale,lightIntensity,lightDistance,bulbGlow,coneSpread,invalidate]);
+
+  const poleLength=Math.max(.6,lampHeight+.9);
+  const poleCenterY=lampHeight-poleLength*.5;
+  const armReach=.12*poleScale;
+  const coneHeight=Math.max(.35,lampHeight+.42);
+  const bulbBrightness=1.55*bulbGlow;
+
+  return <group position={[x,y,z]} rotation={[0,rotation,0]}>
+    {/* Pole emerges from beneath the fog surface. */}
+    <mesh position={[0,poleCenterY,0]} raycast={()=>null}>
+      <cylinderGeometry args={[.016*poleScale,.02*poleScale,poleLength,8]}/>
+      <meshStandardMaterial color="#1d2630" metalness={.5} roughness={.6}/>
+    </mesh>
+    <group position={[0,lampHeight,0]}>
+      <mesh position={[armReach*.5,-.01,0]} rotation={[0,0,-Math.PI*.45]} raycast={()=>null}>
+        <cylinderGeometry args={[.01*poleScale,.012*poleScale,.14*poleScale,6]}/>
+        <meshStandardMaterial color="#1d2630" metalness={.5} roughness={.6}/>
+      </mesh>
+      <mesh position={[armReach,.01,0]} raycast={()=>null}>
+        <boxGeometry args={[.055*poleScale,.02*poleScale,.038*poleScale]}/>
+        <meshStandardMaterial color="#25303b" metalness={.45} roughness={.55}/>
+      </mesh>
+    </group>
+    <group position={[armReach,lampHeight-.015,0]} rotation={[0,0,tilt]}>
+      {bulbGlow>0&&<>
+        <mesh raycast={()=>null}>
+          <sphereGeometry args={[.024*poleScale,10,8]}/>
+          <meshBasicMaterial color={[bulbBrightness,1.2*bulbGlow,.72*bulbGlow]} toneMapped={false}/>
+        </mesh>
+        <sprite scale={[.85*poleScale*Math.max(.5,bulbGlow),.85*poleScale*Math.max(.5,bulbGlow),1]} renderOrder={5} raycast={()=>null}>
+          <spriteMaterial map={glowTexture} color="#ffd18a" transparent opacity={Math.min(1,.48*bulbGlow)} depthWrite={false} toneMapped={false} blending={AdditiveBlending}/>
+        </sprite>
+      </>}
+      {fogGlow>0&&<>
+        <mesh position={[0,-coneHeight*.5,0]} renderOrder={5} raycast={()=>null}>
+          <coneGeometry args={[.38*coneSpread,coneHeight,18,1,true]}/>
+          <shaderMaterial uniforms={coneUniforms} vertexShader={LIGHT_CONE_VERTEX} fragmentShader={LIGHT_CONE_FRAGMENT}
+            transparent depthWrite={false} side={DoubleSide} blending={AdditiveBlending}/>
+        </mesh>
+        <sprite position={[0,-coneHeight*.64,0]} scale={[1.55*coneSpread,1.05*coneSpread,1]} renderOrder={5} raycast={()=>null}>
+          <spriteMaterial map={glowTexture} color="#ffb457" transparent opacity={Math.min(1,.34*mistScale*fogGlow)} depthWrite={false} toneMapped={false} blending={AdditiveBlending}/>
+        </sprite>
+      </>}
+      {lighting&&lightIntensity>0&&<pointLight position={[0,-.06,0]} color="#ffbe68" intensity={lightIntensity} distance={lightDistance} decay={2}/>}
+    </group>
+  </group>;
+}
+
+function CityStreetlights({ base, settings, year='2026', lighting=true }) {
+  const glowTexture=useMemo(
+    ()=>radialTexture([[0,'#fff3d1ee'],[.18,'#ffd085aa'],[.5,'#ffab4842'],[1,'#ff963000']]),
+    [],
+  );
+  const invalidate=useThree(state=>state.invalidate);
+  const lights=settings.streetlights;
+  useEffect(()=>{invalidate();},[lights,settings.fogHeight,settings.fogDensity,invalidate]);
+  useEffect(()=>()=>glowTexture.dispose(),[glowTexture]);
+  if(year!=='2026'||!lights?.length)return null;
+  const fogTop=base+(settings.fogHeight??2);
+  const mistScale=Math.min(1.35,Math.max(.35,settings.fogDensity??.65));
+  return <group name="city-streetlights" position={[0,fogTop,0]}>
+    {lights.map((config,index)=><StreetlightItem key={index} config={config} glowTexture={glowTexture} mistScale={mistScale} lighting={lighting}/>)}
+  </group>;
+}
+
 export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false }) {
   const { scene } = useLoader(GLTFLoader, '/models/city/optimized.gltf');
   const { invalidate } = useThree();
@@ -350,10 +581,17 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
     });
     return clone;
   }, [scene,optimised]);
+  const [modelReady, setModelReady] = useState(false);
+  const [trainReady, setTrainReady] = useState(false);
+  const needsTrain = year === '2026' && !!(settings.tracks?.length);
+  const markTrainReady = useCallback(() => setTrainReady(true), []);
   useEffect(() => {
+    setModelReady(true);
     invalidate();
-    onReady?.(true);
-  }, [invalidate, onReady]);
+  }, [invalidate]);
+  useEffect(() => {
+    if (modelReady && (!needsTrain || trainReady)) onReady?.(true);
+  }, [modelReady, needsTrain, trainReady, onReady]);
   useEffect(() => () => model.traverse(node => {
     if (node.isMesh) (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => material.dispose());
   }), [model]);
@@ -367,12 +605,12 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
   <group position={[settings.x,settings.y,settings.z]}>
     <group rotation={[(settings.tilt??0)*Math.PI/180,settings.rotation*Math.PI/180,0]}>
       <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
-      <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/></group>
+      <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} lighting={!optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady}/></Suspense></group>
     </group>
     {!optimised&&<><pointLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={40} decay={2}/>
     <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/></>}
   </group>
-  <CelestialBody year={year} glareActive={outside&&!optimised} lighting={!optimised}/>
+  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
   {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}
   {rain&&<CityRain reduced={reduced||optimised}/>}
   </>;

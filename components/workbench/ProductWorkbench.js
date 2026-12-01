@@ -308,7 +308,7 @@ export default function ProductWorkbench() {
     return()=>media.removeEventListener('change',sync);
   },[]);
   useEffect(()=>{
-    if(scrollHintPhase!=='visible'||aimingPaper||sceneRestarting)return;
+    if(!hasFineMouse||scrollHintPhase!=='visible'||aimingPaper||sceneRestarting)return;
     let fadeTimer=null,idleTimer=null;
     const scheduleIdle=()=>{
       window.clearTimeout(idleTimer);
@@ -330,21 +330,18 @@ export default function ProductWorkbench() {
       });
     };
     const onWheel=event=>{if(Math.abs(event.deltaY)>1||Math.abs(event.deltaX)>1)dismiss();};
-    const onTouchMove=event=>{if(event.touches?.length>=2)dismiss();};
-    if(hasFineMouse&&latestMouse.current&&scrollHintRef.current){
+    if(latestMouse.current&&scrollHintRef.current){
       scrollHintRef.current.style.transform=`translate3d(${Math.round(latestMouse.current.x+18)}px, ${Math.round(latestMouse.current.y+12)}px, 0)`;
       setScrollHintPositioned(true);
       scheduleIdle();
     }
     window.addEventListener('pointermove',place,{passive:true});
     window.addEventListener('wheel',onWheel,{passive:true,capture:true});
-    window.addEventListener('touchmove',onTouchMove,{passive:true,capture:true});
     return()=>{
       window.clearTimeout(fadeTimer);
       window.clearTimeout(idleTimer);
       window.removeEventListener('pointermove',place);
       window.removeEventListener('wheel',onWheel,true);
-      window.removeEventListener('touchmove',onTouchMove,true);
     };
   },[scrollHintPhase,hasFineMouse,aimingPaper,sceneRestarting]);
   const [guideStep,setGuideStep]=useState('monitor');
@@ -726,24 +723,12 @@ export default function ProductWorkbench() {
       </article>
     </>}
     {!focused && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
-    {scrollHintPhase!=='done'&&!aimingPaper&&!sceneRestarting&&(hasFineMouse||!focused)&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-mobile={hasFineMouse?undefined:'true'} data-ready={hasFineMouse&&(!scrollHintPositioned||!mouseIdle)?'false':'true'} data-leaving={scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
-      {hasFineMouse ? <>
-        <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
-          <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
-          <rect className={styles.scrollWheel} x="6.75" y="5" width="2.5" height="5" rx="1.25" fill="#f0d49c"/>
-        </svg>
-        <span>Zoom<br/>in</span>
-      </> : <>
-        <svg width="24" height="22" viewBox="0 0 24 22" fill="none">
-          <g className={styles.pinchArrows} stroke="#f0d49c" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9.5 12.5L5.5 16.5M5.5 16.5H8.5M5.5 16.5V13.5"/>
-            <path d="M14.5 9.5L18.5 5.5M18.5 5.5H15.5M18.5 5.5V8.5"/>
-          </g>
-          <path d="M7.5 18.5c-1.1 0-2-.9-2-2v-1.2c0-.7.6-1.3 1.3-1.3.4 0 .7.2 1 .5l1.2 1.3c.4.4.4 1.1 0 1.5l-.6.7c-.2.3-.5.5-.9.5z" stroke="#c5b38a" strokeWidth="1.2"/>
-          <path d="M16.5 3.5c1.1 0 2 .9 2 2v1.2c0 .7-.6 1.3-1.3 1.3-.4 0-.7-.2-1-.5L15 6.2c-.4-.4-.4-1.1 0-1.5l.6-.7c.2-.3.5-.5.9-.5z" stroke="#c5b38a" strokeWidth="1.2"/>
-        </svg>
-        <span>Zoom<br/>in</span>
-      </>}
+    {hasFineMouse&&scrollHintPhase!=='done'&&!aimingPaper&&!sceneRestarting&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={!scrollHintPositioned||!mouseIdle?'false':'true'} data-leaving={scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
+      <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
+        <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
+        <rect className={styles.scrollWheel} x="6.75" y="5" width="2.5" height="5" rx="1.25" fill="#f0d49c"/>
+      </svg>
+      <span>Zoom<br/>in</span>
     </div>}
     <DesktopZoomControl disabled={focused || aimingPaper || paperInFlight}/>
     <StickyNotesUI api={stickyNotes} elementRef={noteEditorRef}/>

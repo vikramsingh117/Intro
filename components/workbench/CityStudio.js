@@ -32,7 +32,11 @@ function View({ settings, orbit }) {
 }
 
 export default function CityStudio() {
-  const [settings, setSettings] = useState({ ...DEFAULT_CITY_SETTINGS });
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_CITY_SETTINGS,
+    streetlights: DEFAULT_CITY_SETTINGS.streetlights?.map(light => ({ ...light })) || [],
+    tracks: DEFAULT_CITY_SETTINGS.tracks?.map(track => ({ ...track })) || [],
+  }));
   const [orbit, setOrbit] = useState(false);
   const [ready, setReady] = useState(false);
   return <div className={styles.studio}>

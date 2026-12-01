@@ -293,7 +293,7 @@ The early notebooks open into a single illustrated two-page spread rather than a
 
 The window's `WindowBackContext` lets an open detail register a back action. The window × and Escape return from details before closing About Me; focus returns to the selected room object. In 2026, the notebook and upliance hand control to their physical 3D counterparts while preserving the mounted app for the return trip. Radio and ceiling-light clicks call registered room actions, and their displayed states follow the real room controls.
 
-**Sources:** [AboutJourney](../components/workbench/AboutJourney.js), [PixelDeskScene](../components/workbench/PixelDeskScene.js), [Timeline and object data](../components/workbench/journeyTimeline.mjs), [JourneyNotebook](../components/workbench/JourneyNotebook.js), [LeetCodeSnapshot](../components/workbench/LeetCodeSnapshot.js), [Contributions](../lib/contributions.js), [Portfolio history](../components/workbench/portfolioHistory.js), [Current portfolio zoom](../components/workbench/InceptionMonitor.js), [Journey styles](../styles/AboutJourney.module.css).
+**Sources:** [AboutJourney](../components/workbench/AboutJourney.js), [PixelDeskScene](../components/workbench/PixelDeskScene.js), [Timeline and object data](../components/workbench/journeyTimeline.mjs), [JourneyNotebook](../components/workbench/JourneyNotebook.js), [LeetCodeSnapshot](../components/workbench/LeetCodeSnapshot.js), [Contributions](../lib/contributions.js), [Portfolio history](../components/workbench/portfolioHistory.js), [Journey styles](../styles/AboutJourney.module.css).
 
 ## 12. Lighting sound and smaller physical interactions
 
