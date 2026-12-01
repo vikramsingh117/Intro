@@ -59,14 +59,12 @@ function FpsMeter() {
       window.dispatchEvent(new CustomEvent('workbench:slow-start'));
     }
     const label = document.getElementById('fps-meter');
-    const optimiseButton = document.getElementById('optimise-button');
     const performanceWarning = slowStartDetected.current || label?.dataset.performanceWarning === 'true';
     if (label) {
       label.textContent = `${fps} FPS`;
       label.setAttribute('aria-label', `Frame rate ${fps} frames per second`);
       label.dataset.performanceWarning = String(performanceWarning);
     }
-    if (optimiseButton) optimiseButton.dataset.performanceWarning = String(performanceWarning);
     sample.current = { frames:0, startedAt:now };
   }, -2);
   return null;

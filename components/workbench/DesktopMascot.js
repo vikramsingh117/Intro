@@ -156,7 +156,6 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   useEffect(()=>{
     const previous=wasSleeping.current;wasSleeping.current=sleeping;
     const transition=mascotTransition(previous,sleeping,interactive&&visible&&!reduced&&!paused);
-    if(previous!==sleeping&&interactive&&visible)trackInteraction(sleeping?'mascot_sleep':'mascot_wake',hint?'hint':'apps');
     const mobile=window.matchMedia('(max-width:760px)').matches;
     const small=mobile?(parseFloat(getComputedStyle(button.current).getPropertyValue('--mobile-touch'))||60):60;
     const full=mobile?Math.max(107,small):107;
@@ -165,7 +164,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     if(!transition)return;
     const timer=setTimeout(()=>setMotion(null),640);
     return ()=>clearTimeout(timer);
-  },[sleeping,interactive,visible,reduced,paused,hint]);
+  },[sleeping,interactive,visible,reduced,paused]);
   useEffect(()=>{
     if(!hint)return;
     const dismissOutside=event=>{if(!button.current?.contains(event.target)){trackInteraction('mascot_hint_dismiss','outside');setHint(null);}};

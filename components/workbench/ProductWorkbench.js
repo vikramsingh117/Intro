@@ -1,6 +1,7 @@
 // Owns the After Hours experience state and coordinates its HTML overlays with the 3D scene.
 // It connects WorkbenchScene, DesktopWorkspace, focused objects, room actions, persistence, and the desktop zoom overlay.
 import useTrackedState from './useTrackedState';
+import { trackInteraction } from '../../lib/visitor-analytics';
 import { UPLIANCE_WORK } from './uplianceWork';
 import Link from 'next/link';
 import useFocusHistory from './useFocusHistory';
@@ -47,6 +48,7 @@ const ROOM_OBJECTS = [
   {id:'glasses-crayon',label:'Pastel glasses · wear crayon lens'},
   {id:'glasses-sketch',label:'Monochrome glasses · wear sketch lens'},
 ];
+const GLASSES_NUMBERS={blur:1,pixel:2,crayon:3,sketch:4};
 const WINDOW_LABELS={
   '2021':'Window · daylight',
   '2025':'Window · rainy city',
@@ -58,21 +60,29 @@ export default function ProductWorkbench() {
   const [roomYearTransition,setRoomYearTransition]=useState('idle');
   const [roomYearTarget,setRoomYearTarget]=useState(DEFAULT_ROOM_YEAR);
   const roomYearTimers=useRef([]);
-  const [optimised,setOptimised]=useState(false);
+  const [optimised,setOptimised]=useState(process.env.NODE_ENV==='development');
+  const [optimiseRecommendPhase,setOptimiseRecommendPhase]=useState('idle');
   const [sceneRestartPhase,setSceneRestartPhase]=useState('idle');
   const [sceneRestartKey,setSceneRestartKey]=useState(0);
   const optimiseTimer=useRef(null);
   const optimiseWatchdog=useRef(null);
-  const optimiseTarget=useRef(false);
+  const optimiseRecommendTimer=useRef(null);
+  const optimiseRecommendFadeTimer=useRef(null);
+  const optimiseTarget=useRef(process.env.NODE_ENV==='development');
   const sceneRestarting=sceneRestartPhase!=='idle';
   const sceneCovered=sceneRestartPhase==='covering'||sceneRestartPhase==='loading';
-  useEffect(()=>()=>{window.clearTimeout(optimiseTimer.current);window.clearTimeout(optimiseWatchdog.current);},[]);
+  useEffect(()=>()=>{window.clearTimeout(optimiseTimer.current);window.clearTimeout(optimiseWatchdog.current);window.clearTimeout(optimiseRecommendTimer.current);window.clearTimeout(optimiseRecommendFadeTimer.current);},[]);
   useEffect(()=>()=>roomYearTimers.current.forEach(timer=>window.clearTimeout(timer)),[]);
   const toggleOptimisation=useCallback(()=>{
     if(sceneRestarting)return;
+    window.clearTimeout(optimiseRecommendTimer.current);
+    window.clearTimeout(optimiseRecommendFadeTimer.current);
+    setOptimiseRecommendPhase('idle');
+    const nextOptimised=!optimised;
+    trackInteraction('optimise',nextOptimised?'on':'off');
     // Cover the whole workbench before replacing the renderer and keep it
     // covered until the replacement reports loaded visuals and rendered frames.
-    optimiseTarget.current=!optimised;
+    optimiseTarget.current=nextOptimised;
     setSceneRestartPhase('covering');
     optimiseTimer.current=window.setTimeout(()=>{
       setOptimised(value=>!value);
@@ -91,10 +101,19 @@ export default function ProductWorkbench() {
     return()=>window.clearTimeout(optimiseTimer.current);
   },[sceneRestartPhase]);
   useEffect(()=>{
-    const enableForSlowStart=()=>{if(!optimised&&!sceneRestarting)toggleOptimisation();};
-    window.addEventListener('workbench:slow-start',enableForSlowStart);
-    return ()=>window.removeEventListener('workbench:slow-start',enableForSlowStart);
-  },[optimised,sceneRestarting,toggleOptimisation]);
+    const recommendForSlowStart=()=>{
+      if(optimised||sceneRestarting)return;
+      setOptimiseRecommendPhase('visible');
+      window.clearTimeout(optimiseRecommendTimer.current);
+      window.clearTimeout(optimiseRecommendFadeTimer.current);
+      optimiseRecommendTimer.current=window.setTimeout(()=>{
+        setOptimiseRecommendPhase('leaving');
+        optimiseRecommendFadeTimer.current=window.setTimeout(()=>setOptimiseRecommendPhase('idle'),320);
+      },6000);
+    };
+    window.addEventListener('workbench:slow-start',recommendForSlowStart);
+    return ()=>window.removeEventListener('workbench:slow-start',recommendForSlowStart);
+  },[optimised,sceneRestarting]);
   const stickyNotes = useStickyNotes();
   const propPlacement=DEFAULT_PROP_PLACEMENT;
   const lensSettings=DEFAULT_LENS_SETTINGS;
@@ -273,7 +292,7 @@ export default function ProductWorkbench() {
   };
   useEffect(() => { if(notebook) notebookText.current?.focus(); }, [notebook]);
   const leave = () => { setDesktop(false); setEntered(false); setRoomResetKey(value=>value+1); restoreFocus(); };
-  useTrackedState({roomYear,photo,workBoard,monitor:entered,window:outside,notebook,notebookPage:notebook?notebookPage:'closed',upliance:!!upliance,upliancePage:upliance?upliancePage:'closed',lamp:lampOn,glasses:wearingGlasses,noteEditor:!!stickyNotes.editor,notePlacement:!!stickyNotes.placing});
+  useTrackedState({roomYear,photo,workBoard,monitor:entered,window:outside,notebook,notebookPage:notebook?notebookPage:'closed',upliance:!!upliance,upliancePage:upliance?upliancePage:'closed',lamp:lampOn,glasses:wearingGlasses?`${GLASSES_NUMBERS[glassesLens]||1}:${glassesLens}`:false,noteEditor:!!stickyNotes.editor,notePlacement:!!stickyNotes.placing});
   const focused=!!(photo||workBoard||entered||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
   useEffect(() => {
     if (paperInventory.length || lastFlickAt === null || tearHintShown.current) return;
@@ -491,12 +510,13 @@ export default function ProductWorkbench() {
     setUpliance(null);setUplianceArrived(false);stickyNotes.cancel(true);restoreFocus();
   });
   return <div ref={workbenchRef} className={styles.workbench} onKeyDown={handleWorkbenchKeyDown}>
-    {!aimingPaper&&roomYearTransition==='idle'&&<button id="optimise-button" type="button" className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
+    {!aimingPaper&&roomYearTransition==='idle'&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
       {sceneRestarting ? optimiseTarget.current ? 'Optimising…' : 'Restoring…' : optimised ? 'Optimised' : 'Optimise'}
       <span id="optimise-details" className={styles.optimiseDetails}>{optimised
         ? 'Restore full visuals: shadows, bloom and post-processing, WebGL antialiasing, scene lights, background motion, high-resolution close-ups, and pixel, crayon, and sketch lens effects.'
         : 'Use lighter rendering: remove shadows, bloom and post-processing, WebGL antialiasing, extra city and firefly lights, background motion, and non-blur lens effects; adapt resolution when needed.'}</span>
     </button>}
+    {optimiseRecommendPhase!=='idle'&&!aimingPaper&&roomYearTransition==='idle'&&<div className={styles.optimiseNotice} data-leaving={optimiseRecommendPhase==='leaving'?'true':undefined} role="status" aria-live="polite">Recommended: use Optimised view for your machine.</div>}
     {sceneRestarting&&<div className={styles.optimiseFade} data-phase={sceneRestartPhase} role="status" aria-live="polite">
       <strong>{optimiseTarget.current?'Building the lighter scene…':'Restoring the original scene…'}</strong>
       <span>{optimiseTarget.current

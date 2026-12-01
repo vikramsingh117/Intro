@@ -5,7 +5,6 @@ import { contributions } from '../../lib/contributions';
 import { trackInteraction } from '../../lib/visitor-analytics';
 import PortfolioYearNotes from './PortfolioYearNotes';
 import LeetCodeSnapshot from './LeetCodeSnapshot';
-import InceptionMonitor from './InceptionMonitor';
 import JourneyNotebook from './JourneyNotebook';
 import { WindowBackContext } from './DesktopWindow';
 import PixelDeskScene from './PixelDeskScene';
@@ -46,7 +45,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
   const loggedOpen = useRef(false);
   const lastObject = useRef(null), changing = useRef(false);
   const month = STOPS[index].month, detail = selected ? DETAILS[selected] : null;
-  const archiveUrl = index === 0 ? EARLY_PORTFOLIO_URL : index === 1 ? LEGACY_PORTFOLIO_URL : null;
+  const archiveUrl = index === 0 ? EARLY_PORTFOLIO_URL : index === 1 ? LEGACY_PORTFOLIO_URL : '/simple';
   const selectObject = (id, objectData) => {
     if (intro !== 'ready' || changing.current) return;
     trackInteraction('journey_object', `${STOPS[index].year}:${id}`);
@@ -133,13 +132,13 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
       <span>VIKRAM’S ROOM</span><div className={styles.loadingTrack} aria-hidden="true"><i /></div><small>STEPPING INSIDE…</small>
     </div>}
     <main className={styles.stage}>
-      {selected && BOARD_ZOOMS[selected] && detailMotion !== 'view' ? <BoardZoom key={`${selected}-${detailMotion}`} id={selected} month={month} leaving={detailMotion === 'out'} lampOn={lampOn} radioPlaying={radioPlaying} ceilingOn={ceilingOn} projectorState={projectorState} onProjectorChange={onProjectorChange}/> : selected === 'computer' && index === 2 ? <InceptionMonitor onEnterPortfolio={() => { trackInteraction('journey_enter_portfolio', '2026'); onEnterPortfolio?.(); }} lampOn={lampOn} radioPlaying={radioPlaying} ceilingOn={ceilingOn} wallNotes={wallNotes}/> : selected === 'leetcode' ? <LeetCodeSnapshot month={month} onBack={returnToRoom} backRef={back} radioPlaying={radioPlaying} ceilingOn={ceilingOn}/> : selected === 'computer' && archiveUrl ? <div className={styles.portfolioLayout}><PortfolioYearNotes year={STOPS[index].year} side="left"/><section className={`${styles.closeup} ${styles.archiveMonitor}`} aria-label="Archived portfolio monitor">
+      {selected && BOARD_ZOOMS[selected] && detailMotion !== 'view' ? <BoardZoom key={`${selected}-${detailMotion}`} id={selected} month={month} leaving={detailMotion === 'out'} lampOn={lampOn} radioPlaying={radioPlaying} ceilingOn={ceilingOn} projectorState={projectorState} onProjectorChange={onProjectorChange}/> : selected === 'leetcode' ? <LeetCodeSnapshot month={month} onBack={returnToRoom} backRef={back} radioPlaying={radioPlaying} ceilingOn={ceilingOn}/> : selected === 'computer' && archiveUrl ? <div className={styles.portfolioLayout}><PortfolioYearNotes year={STOPS[index].year} side="left"/><section className={`${styles.closeup} ${styles.archiveMonitor}`} aria-label={index === 2 ? 'Simple portfolio monitor' : 'Archived portfolio monitor'}>
         <div className={styles.closeupBar}>
           <button ref={back} onClick={returnToRoom}>← Back to room</button>
           <span className={styles.portfolioYear}>Same portfolio, in {STOPS[index].year}.</span>
           <a onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:portfolio`)} href={archiveUrl} target="_blank" rel="noopener noreferrer">Open full page ↗</a>
         </div>
-        <iframe className={styles.archiveFrame} src={archiveUrl} key={archiveUrl} title={`Vikram’s archived portfolio · ${STOPS[index].year} chapter`} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
+        <iframe className={styles.archiveFrame} src={archiveUrl} key={archiveUrl} title={index === 2 ? 'Vikram’s portfolio · 2026 simple view' : `Vikram’s archived portfolio · ${STOPS[index].year} chapter`} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
       </section><PortfolioYearNotes year={STOPS[index].year} side="right"/></div> : selected === 'notebook' ? <JourneyNotebook month={month} onBack={returnToRoom} backRef={back}/> : detail ? <section className={`${styles.closeup} ${selected === 'notebook' || selected === 'diploma' ? styles.paper : ''}`} aria-label={detail.title}>
         <div className={styles.closeupBar}><button ref={back} onClick={returnToRoom}>← Back to room</button><span>{selected === 'notebook' || selected === 'diploma' ? 'FIELD NOTES' : 'DESK / DETAIL'}</span></div>
         <article className={styles.detail}>
@@ -169,7 +168,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
         <div className={styles.sceneViewport}><PixelDeskScene month={month} previousMonth={previousMonth} transitioning={transitioning} onSelect={selectObject} layoutEditor={layoutEditor} lampOn={lampOn} ceilingOn={ceilingOn} radioPlaying={radioPlaying} wallNotes={wallNotes} projectorState={projectorState} onProjectorChange={onProjectorChange} disabled={intro !== 'ready'} objectRefs={objectRefs}/></div>
       </div>}
     </main>
-    <nav hidden={selected === 'computer' && index === 2} className={styles.timeline} style={{ '--time-direction': timelineMotion.direction, '--time-stop': index }} aria-label="Journey year" onKeyDown={event => {
+    <nav className={styles.timeline} style={{ '--time-direction': timelineMotion.direction, '--time-stop': index }} aria-label="Journey year" onKeyDown={event => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault(); event.stopPropagation(); move(event.key === 'ArrowLeft' ? -1 : 1);
       }

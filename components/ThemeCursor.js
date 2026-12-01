@@ -122,7 +122,16 @@ export default function ThemeCursor() {
       }
     };
 
+    const enterIgnored = event => {
+      if (event.target instanceof Element && event.target.closest('iframe, [data-native-cursor]')) hide();
+    };
+    const leaveDocument = event => {
+      if (!event.relatedTarget) hide();
+    };
+
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerover", enterIgnored, { passive: true });
+    document.addEventListener("pointerout", leaveDocument, { passive: true });
     window.addEventListener('cursor-object-change', objectHover);
     window.addEventListener('room-zoom-cursor',roomZoomAim);
     window.addEventListener("blur", hide);
@@ -133,6 +142,8 @@ export default function ThemeCursor() {
     return () => {
       hide();
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerover", enterIgnored);
+      document.removeEventListener("pointerout", leaveDocument);
       window.removeEventListener('cursor-object-change', objectHover);
       window.removeEventListener('room-zoom-cursor',roomZoomAim);
       window.removeEventListener("blur", hide);
