@@ -20,6 +20,8 @@ export default function ThemeCursor() {
     let aimPoint = null;
     let lastPointer = null;
     let aimMotion = null;
+    let zoomAngle = 0;
+    let zoomResetTimer = null;
     const place = ([x,y]) => { node.style.transform = `translate3d(${x}px, ${y}px, 0)`; };
     const glide = (from,to,duration=480) => {
       if (!from || !node.animate) { place(to); return; }
@@ -70,6 +72,9 @@ export default function ThemeCursor() {
       aimMotion = null;
       spin?.cancel();
       loadingPulse?.cancel();
+      window.clearTimeout(zoomResetTimer);
+      zoomAngle = 0;
+      if (icon.current) icon.current.style.transform = '';
       node.dataset.visible = "false";
       delete node.dataset.loading;
       icon.current.dataset.visible = "false";
@@ -153,11 +158,26 @@ export default function ThemeCursor() {
       node.dataset.loading = 'false';
     };
 
+    const onZoom = event => {
+      if (!media.matches || !visible || !icon.current) return;
+      const delta = Number(event.detail?.delta) || 0;
+      const step = Math.max(-45, Math.min(45, -delta * .35));
+      if (!step) return;
+      zoomAngle += step;
+      icon.current.style.transform = `rotate(${Math.round(zoomAngle)}deg)`;
+      window.clearTimeout(zoomResetTimer);
+      zoomResetTimer = window.setTimeout(() => {
+        zoomAngle = 0;
+        if (icon.current) icon.current.style.transform = '';
+      }, 450);
+    };
+
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerover", enterIgnored, { passive: true });
     document.addEventListener("pointerout", leaveDocument, { passive: true });
     window.addEventListener('cursor-object-change', objectHover);
     window.addEventListener('room-zoom-cursor',roomZoomAim);
+    window.addEventListener('cursor-zoom', onZoom);
     window.addEventListener('cursor-loading-pulse', pulseLoading);
     window.addEventListener('cursor-loading-clear', clearLoading);
     window.addEventListener("blur", hide);
@@ -172,6 +192,7 @@ export default function ThemeCursor() {
       document.removeEventListener("pointerout", leaveDocument);
       window.removeEventListener('cursor-object-change', objectHover);
       window.removeEventListener('room-zoom-cursor',roomZoomAim);
+      window.removeEventListener('cursor-zoom', onZoom);
       window.removeEventListener('cursor-loading-pulse', pulseLoading);
       window.removeEventListener('cursor-loading-clear', clearLoading);
       window.removeEventListener("blur", hide);

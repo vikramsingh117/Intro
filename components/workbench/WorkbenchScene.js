@@ -35,7 +35,7 @@ import Chair from './Chair';
 import Keyboard from './Keyboard';
 import WorkBuildBoard, { WORK_BOARD_TARGET } from './WorkBuildBoard';
 import { DEFAULT_ROOM_YEAR, roomHasObject } from './roomYears.mjs';
-import { distanceForZoomProgress, roomZoomBridge, ROOM_FOCUS_PROGRESS, ROOM_FOCUS_ZOOM_DELTA, ROOM_MAX_DISTANCE, ROOM_MIN_DISTANCE, zoomMultiplier, zoomProgressForDistance } from './cameraZoom.mjs';
+import { distanceForZoomProgress, roomZoomBridge, ROOM_FOCUS_PROGRESS, ROOM_FOCUS_ZOOM_DELTA, ROOM_MAX_DISTANCE, ROOM_MIN_DISTANCE, stepWindowZoom, windowZoomFov, zoomMultiplier, zoomProgressForDistance } from './cameraZoom.mjs';
 import { ACESFilmicToneMapping, Box3, Euler, Quaternion, Matrix4, SRGBColorSpace, TextureLoader, TOUCH, Vector3 } from 'three';
 
 const ROOM_ATMOSPHERE={
@@ -198,7 +198,7 @@ const ROOM_MAX_AZIMUTH = 1.2;
 const MOBILE_WORK_BOARD_FRAME_OFFSET = 2.65;
 const MOBILE_WORK_BOARD_LOOK_DOWN = 3;
 
-function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upliance, onUplianceArrive, entered, outside, onOutsideArrive, notebook, citySettings, reduced, onArrive, interactionBlocked, noteMode, noteX, noteY, notePlacement, roomResetKey }) {
+function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upliance, onUplianceArrive, entered, outside, onOutsideArrive, windowZoomControls, notebook, citySettings, reduced, onArrive, interactionBlocked, noteMode, noteX, noteY, notePlacement, roomResetKey }) {
   const { camera, gl, scene, size, invalidate } = useThree();
   const { cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov } = citySettings;
   const roomCameraZ=size.width<=760?Math.max(18.5,11.2/(size.width/size.height)):14.8;
@@ -220,6 +220,9 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
   const zoomReturn = useRef(null);
   const zoomSightReturn = useRef(null);
   const windowLook = useRef({center:null,yaw:0,pitch:0,drag:null});
+  const windowZoom = useRef({target:0,progress:0,exitReadyAt:0});
+  const windowBaseFov = useRef(fov);
+  windowBaseFov.current = fov;
   const initialRoomCamera=useRef(false);
   useLayoutEffect(()=>{
     if(initialRoomCamera.current)return;
@@ -349,9 +352,11 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     gl.domElement.addEventListener('pointerdown',interruptPointer,{capture:true,passive:true});
     gl.domElement.addEventListener('cursor-object-change',cancelAimWhenPointerLeaves);
     const listeners = new Set();
+    let lastZoomDistance = null;
     const getSnapshot = () => {
       const distance = camera.position.distanceTo(controls.target);
       return {
+        distance,
         progress: zoomProgressForDistance(distance, controls.minDistance, controls.maxDistance),
         multiplier: zoomMultiplier(homeDistance, distance),
         enabled: controls.enabled,
@@ -359,6 +364,10 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     };
     const notifyZoom = () => {
       const snapshot = getSnapshot();
+      if (controls.enabled && lastZoomDistance !== null && Math.abs(snapshot.distance - lastZoomDistance) > .01) {
+        window.dispatchEvent(new CustomEvent('cursor-zoom', { detail: { delta: (snapshot.distance - lastZoomDistance) * 80 } }));
+      }
+      lastZoomDistance = controls.enabled ? snapshot.distance : null;
       listeners.forEach(listener => listener(snapshot));
       // There is no lower buffer zone: object-directed aiming starts at any
       // room zoom and remains tentative until it focuses or rolls back.
@@ -434,9 +443,36 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
   useEffect(() => { if (orbit.current) orbit.current.enableDamping = !reduced; }, [reduced]);
   const lookTarget = useRef(new Vector3(...ROOM_TARGET));
   useEffect(() => {
-    const element=gl.domElement, look=windowLook.current;
+    const element=gl.domElement, look=windowLook.current, zoom=windowZoom.current;
     look.center=null;look.drag=null;look.yaw=0;look.pitch=0;
-    if(!outside)return;
+    zoom.target=0;zoom.progress=0;zoom.exitReadyAt=0;
+    if(!outside){
+      if(windowZoomControls)windowZoomControls.current=null;
+      return;
+    }
+    if(windowZoomControls){
+      windowZoomControls.current={
+        handleWheel(delta){
+          if(!transition.current?.done)return delta<0?'zoom':false;
+          if(delta<0){
+            zoom.target=Math.min(1,zoom.target+Math.min(.35,Math.abs(delta)/400));
+            zoom.exitReadyAt=performance.now()+450;
+            window.dispatchEvent(new CustomEvent('cursor-zoom',{detail:{delta}}));
+            invalidate();
+            return 'zoom';
+          }
+          if(zoom.target>0){
+            zoom.target=Math.max(0,zoom.target-Math.min(.35,delta/400));
+            zoom.exitReadyAt=performance.now()+450;
+            window.dispatchEvent(new CustomEvent('cursor-zoom',{detail:{delta}}));
+            invalidate();
+            return 'zoom';
+          }
+          if(zoom.progress>.02||performance.now()<zoom.exitReadyAt)return 'cooldown';
+          return false;
+        },
+      };
+    }
     const rotation=new Quaternion(), angles=new Euler(0,0,0,'YXZ');
     const down=event=>{
       if(look.drag || event.button!==0 || !transition.current?.done || !look.center)return;
@@ -468,10 +504,12 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     return ()=>{
       if(look.drag && element.hasPointerCapture(look.drag.id))element.releasePointerCapture(look.drag.id);
       look.drag=null;
+      zoom.target=0;zoom.progress=0;zoom.exitReadyAt=0;
+      if(windowZoomControls)windowZoomControls.current=null;
       element.removeEventListener('pointerdown',down);element.removeEventListener('pointermove',move);
       element.removeEventListener('pointerup',up);element.removeEventListener('pointercancel',up);
     };
-  }, [outside,camera,gl,invalidate]);
+  }, [outside,camera,gl,invalidate,windowZoomControls]);
   const callback = useRef(onArrive);
   callback.current = onArrive;
   const applianceCallback=useRef(onUplianceArrive);
@@ -523,6 +561,9 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     const workBoardLookTarget = mobileWorkBoard ? workBoardFocusTarget.clone().add(new Vector3(0,-MOBILE_WORK_BOARD_LOOK_DOWN,0)) : workBoardFocusTarget;
     const workBoardDistance = Math.max(1.575,2.6/(size.width/size.height))/Math.tan(21*Math.PI/180)*1.24;
     const workBoardCamera = workBoardFocusTarget.clone().add(new Vector3(0,mobileWorkBoard ? -.55 : .05,workBoardDistance));
+    windowZoom.current.target = 0;
+    windowZoom.current.progress = 0;
+    windowZoom.current.exitReadyAt = 0;
     transition.current = { from:camera.position.clone(), fovFrom:camera.fov, fovTo:outside ? fov : 42, lookFrom:lookTarget.current.clone(), lookTo:photo ? photoTarget : workBoard ? workBoardLookTarget : upliance ? applianceTarget : noteMode ? noteTarget : notebook ? new Vector3(...NOTEBOOK_TARGET) : outside ? new Vector3(targetX,targetY,targetZ) : (entered ? new Vector3(1.5, .2128, -.51) : new Vector3(...ROOM_TARGET)), to:photo ? photoCamera : workBoard ? workBoardCamera : upliance ? applianceCamera : noteMode ? noteCamera : notebook ? notebookCamera : outside ? new Vector3(cameraX,cameraY,cameraZ) : entered ? new Vector3(1.5, .2128 + .139173 * distance, -.51 + .990268 * distance)  : ((resetRoom||returningToRoom) ? roomHome.clone() : roomPosition.current?.clone() || roomHome.clone()), duration:entrance ? 2.4 : 1.45, elapsed:entrance && !reduced ? -.35 : noteMode==='wall' && !reduced ? -.65 : 0, done:false };
     invalidate();
   }, [focused, photo, workBoard, projectorState, upliance, noteMode, noteX, noteY, notePlacement, entered, outside, notebook, cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov, reduced, camera, size.width, size.height, roomHome, roomResetKey, invalidate]);
@@ -571,6 +612,18 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     if (!t || t.done) {
       // OrbitControls emits change only while damping is still moving the camera.
       if (orbit.current?.enabled) orbit.current.update();
+      if (outside && t?.done) {
+        const zoom = windowZoom.current;
+        if (zoom.progress !== zoom.target) {
+          zoom.progress = stepWindowZoom(zoom.progress, zoom.target, dt, reduced);
+          const nextFov = windowZoomFov(windowBaseFov.current, zoom.progress);
+          if (Math.abs(camera.fov - nextFov) > .001) {
+            camera.fov = nextFov;
+            camera.updateProjectionMatrix();
+          }
+          state.invalidate();
+        }
+      }
       return;
     }
     t.elapsed += Math.min(dt, .05);
@@ -601,7 +654,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
   }, -1);
   return null;
 }
-export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, outside, cityReady=false, onCityReady, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
+export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
   const { sceneReady } = useAfterHoursTransition();
   const onRoomReady = useCallback(() => {
     sceneReady();
@@ -653,7 +706,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     <Suspense fallback={null}><InteractiveObject focused={keyboardTarget==='monitor'} label="Monitor · explore my work" onHover={onHover} onFocus={notebook ? onNotebookExit : onEnter}><Monitor basketScore={basketScore} reduced={reduced} onReady={markMonitorReady} onEnter={notebook ? onNotebookExit : onEnter} desktopRef={desktopRef} desktop={desktop} /></InteractiveObject></Suspense>
     <Suspense fallback={null}><Radio visible={showObject('radio')} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover}/></Suspense>
     {screensReady && showObject('photo') && <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover}/>}
-    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} {...{upliance,onUplianceArrive,entered,outside,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
+    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
     {screensReady && currentRoom && <Suspense fallback={null}><PaperBalls reduced={reduced} orbitControls={paperOrbit} onScore={onBasket} onMotionChange={onPaperMotionChange} aiming={aimingPaper} heldPaper={heldPaper} controls={paperControls} onThrown={onPaperThrown} canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><BasketballHoop/></Suspense>}
     {screensReady && showObject('paper-pile') && <Suspense fallback={null}><PaperPile inventory={paperInventory} aiming={aimingPaper} onPickUp={onPickUpPaper} keyboardFocused={keyboardTarget==='paper-pile'} registerRoomAction={registerRoomAction} onHover={onHover} interactive={!aimingPaper&&!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing}/></Suspense>}

@@ -27,7 +27,6 @@ const HINTS = [
   { id:'My Work', text:'Open My Work for the stories behind the builds.' },
   { id:'Projects', text:'Explore the Projects app for more details.' },
   { id:'AI Assistant', text:'Ask the AI Assistant about Vikram’s work.' },
-  { id:'Photos', text:'Leave a photo in the shared workspace.' },
   { id:'Task Manager', text:'Open Task Manager to see what is running.' },
   { id:'Credits', text:'Meet the scene’s makers in Credits.' },
   { id:'GitHub', text:'Open GitHub to see the code.' },

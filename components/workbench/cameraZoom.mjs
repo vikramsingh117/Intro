@@ -40,6 +40,22 @@ export function zoomTickForProgress(progress, tickCount = ZOOM_TICK_COUNT) {
   return Math.round(clampZoomProgress(progress) * (tickCount - 1));
 }
 
+export const WINDOW_MAX_ZOOM_SCALE = 1.6;
+
+export function stepWindowZoom(progress, target, deltaSeconds, reduced = false) {
+  const clampedTarget = clampZoomProgress(target);
+  if (reduced || Math.abs(clampedTarget - progress) <= .0005) return clampedTarget;
+  const factor = 1 - Math.exp(-14 * Math.max(0, Math.min(deltaSeconds, .05)));
+  return progress + (clampedTarget - progress) * factor;
+}
+
+export function windowZoomFov(baseFov, progress) {
+  const clamped = clampZoomProgress(progress);
+  if (clamped <= 0) return baseFov;
+  const scale = 1 + (WINDOW_MAX_ZOOM_SCALE - 1) * clamped;
+  return 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) / scale) * 180 / Math.PI;
+}
+
 export function formatZoomMultiplier(multiplier) {
   if (Math.abs(multiplier - 1) < .005) return '1×';
   return `${multiplier.toFixed(multiplier >= 2 ? 1 : 2).replace(/\.0$/, '')}×`;

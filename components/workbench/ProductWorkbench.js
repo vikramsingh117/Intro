@@ -304,12 +304,31 @@ export default function ProductWorkbench() {
   const [mouseIdle,setMouseIdle]=useState(false);
   const [hasFineMouse,setHasFineMouse]=useState(true);
   const [cursorLoadingHover,setCursorLoadingHover]=useState(false);
+  const [windowZoomHintVisible,setWindowZoomHintVisible]=useState(false);
+  const windowZoomControls=useRef(null);
   const scrollHintRef=useRef(null);
   const zoomOutHintTarget=outside?'window':upliance?'upliance':workBoard?'workBoard':notebook?'notebook':null;
   const showZoomOutHint=!!zoomOutHintTarget;
   const hideScrollForLoading=!cityReady&&cursorLoadingHover;
   const scrollHintActive=hasFineMouse&&!aimingPaper&&!sceneRestarting&&!hideScrollForLoading&&(showZoomOutHint||scrollHintPhase!=='done');
   const trackingScrollHint=hasFineMouse&&!aimingPaper&&!sceneRestarting&&!hideScrollForLoading&&(showZoomOutHint||scrollHintPhase==='visible');
+  useEffect(()=>{
+    if(!outside){
+      setWindowZoomHintVisible(false);
+      return;
+    }
+    // Wait for the initial window zoom-in animation, then pulse the tip every 2 seconds.
+    setWindowZoomHintVisible(false);
+    let intervalTimer=null;
+    const initialTimer=window.setTimeout(()=>{
+      setWindowZoomHintVisible(true);
+      intervalTimer=window.setInterval(()=>setWindowZoomHintVisible(visible=>!visible),2000);
+    },2000);
+    return()=>{
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+    };
+  },[outside]);
   useEffect(()=>{
     const el=workbenchRef.current;
     if(!el||cityReady){
@@ -365,8 +384,11 @@ export default function ProductWorkbench() {
     };
     const onWheel=event=>{
       const delta=event.deltaMode===1?event.deltaY*16:event.deltaY;
-      if(zoomOutHintTarget){if(delta>1)dismiss();}
-      else if(Math.abs(delta)>1||Math.abs(event.deltaX)>1)dismiss();
+      if(zoomOutHintTarget){
+        if(zoomOutHintTarget!=='window'&&delta>1)dismiss();
+      }else if(Math.abs(delta)>1||Math.abs(event.deltaX)>1){
+        dismiss();
+      }
     };
     if(latestMouse.current&&scrollHintRef.current){
       scrollHintRef.current.style.transform=`translate3d(${Math.round(latestMouse.current.x+18)}px, ${Math.round(latestMouse.current.y+12)}px, 0)`;
@@ -642,6 +664,17 @@ export default function ProductWorkbench() {
     const wheel=event=>{
       if(!inside(event))return;
       const delta=event.deltaMode===1?event.deltaY*16:event.deltaY;
+      if(outside){
+        if(!delta)return;
+        if(windowZoomControls.current?.handleWheel(delta)){
+          event.preventDefault();
+          return;
+        }
+        if(delta<=0)return;
+        event.preventDefault();
+        exit();
+        return;
+      }
       if(delta<=0)return;
       // Plain scrolling over text, apps, editors, and other scrollable regions
       // always belongs to that content, including at its top or bottom edge.
@@ -672,7 +705,7 @@ export default function ProductWorkbench() {
       window.removeEventListener('gesturestart',gestureStart,{capture:true});
       window.removeEventListener('gesturechange',gestureChange,{capture:true});
     };
-  },[focused,focusKey]);
+  },[focused,focusKey,outside]);
   useEffect(()=>{
     if(!notesReturnToMonitor.current || stickyNotes.editor || stickyNotes.placing)return;
     notesReturnToMonitor.current=false;
@@ -751,7 +784,7 @@ export default function ProductWorkbench() {
     <div style={{display:'contents'}} inert={aimingPaper ? '' : undefined} aria-hidden={aimingPaper ? true : undefined}>
     <div className={`${styles.scene}${sceneCovered?` ${styles.sceneRestarting}`:''}`} onPointerMoveCapture={releaseKeyboardSelection} onPointerDownCapture={releaseKeyboardSelection} style={{pointerEvents:photo || entered || upliance ? 'none' : undefined}} aria-hidden={desktop} ref={enterButton} role="group" aria-label="Interactive room. Use arrow keys to select objects, Enter to activate, and Escape to return." tabIndex={photo || workBoard || desktop || outside || notebook || !!upliance ? -1 : 0}>
       <div hidden={photo || workBoard || desktop || outside || notebook || !!upliance} className={styles.sceneLabel}>VIKRAM’S WORKSPACE <span>{roomYear} / ENTER TO EXPLORE</span></div>
-      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} cityReady={cityReady} onCityReady={setCityReady} onWindowSelect={openWindow} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
+      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} cityReady={cityReady} onCityReady={setCityReady} onWindowSelect={openWindow} windowZoomControls={windowZoomControls} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
       <div hidden={photo || workBoard || desktop || notebook || !!upliance} className={styles.enterRow}><RoomHoverLabel store={hoverStore} outside={outside} cityReady={cityReady} entered={entered}/></div>
     </div>
     <div className={`${transitionStyles.veil} ${transitionStyles[roomYearTransition]}`} aria-hidden="true"/>
@@ -783,7 +816,7 @@ export default function ProductWorkbench() {
       </article>
     </>}
     {!focused && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
-    {scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={!scrollHintPositioned||!mouseIdle?'false':'true'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
+    {scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={scrollHintPositioned&&mouseIdle&&(!outside||windowZoomHintVisible)?'true':'false'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
       <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
         <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
         <rect className={styles.scrollWheel} x="6.75" y="5" width="2.5" height="5" rx="1.25" fill="#f0d49c"/>
