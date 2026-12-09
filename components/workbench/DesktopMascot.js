@@ -166,7 +166,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   },[sleeping,interactive,visible,reduced,paused]);
   useEffect(()=>{
     if(!hint)return;
-    const dismissOutside=event=>{if(!button.current?.contains(event.target)){trackInteraction('mascot_hint_dismiss','outside');setHint(null);}};
+    const dismissOutside=event=>{if(!button.current?.contains(event.target))setHint(null);};
     document.addEventListener('pointerdown',dismissOutside,true);
     return ()=>document.removeEventListener('pointerdown',dismissOutside,true);
   },[hint]);
@@ -223,7 +223,6 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     const complete=page===pages.length-1&&characterCount>=pageText.length;
     if(!complete)return;
     const timer=setTimeout(()=>{
-      trackInteraction('mascot_hint_dismiss','complete');
       setHint(null);
     },1000);
     return ()=>clearTimeout(timer);
@@ -261,7 +260,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     </div>}
     <div ref={walkLane} className={styles.mascotWalkLane} data-walking={walking} data-running={roaming} data-hint={!!hint}>
     <div className={styles.mascotActor} style={motionStyle} data-tucking={motion==='tucking'} data-waking={motion==='waking'} data-pose={musicVisible?'music':workingOut?'gym':roaming?'walk':canWalk?'wave':sleeping?'sleep':hint?'hint':!interactive?'wave':'idle'}>
-      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();trackInteraction('mascot_hint_dismiss','escape');setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:workingOut?<GymMascot paused={paused||!visible}/>:<Character/>}</button>
+      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:workingOut?<GymMascot paused={paused||!visible}/>:<Character/>}</button>
     </div>
     </div>
   </div>;

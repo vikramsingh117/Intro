@@ -1,7 +1,7 @@
 // Implements the simulated browser terminal and the credential handoff into the real authenticated admin console.
 // Command history remains session-only; AdminView uses separate server APIs and never exposes submitted credentials.
 import { useEffect, useRef, useState } from 'react';
-import { COMMANDS, completeInput, createTerminalState, HOME, runCommand } from './terminalEngine.mjs';
+import { completeInput, createTerminalState, HOME, runCommand } from './terminalEngine.mjs';
 import styles from '../../styles/Workbench.module.css';
 import AdminView from './AdminView';
 import { getSessionActivity, trackInteraction } from '../../lib/visitor-analytics';
@@ -12,7 +12,16 @@ export default function Terminal({ onExit, windows }) {
   const [entries,setEntries]=useState([]);
   const [admin,setAdmin]=useState(false), [authenticating,setAuthenticating]=useState(false);
   const authRequest=useRef(null);
-  useEffect(()=>()=>authRequest.current?.abort(),[]);
+  const inputRef=useRef('');
+  const lastDraft=useRef('');
+  inputRef.current=input;
+  const logDraft=()=>{
+    const trimmed=inputRef.current.trim();
+    if(trimmed.length<2||/^sudo\s+\d/i.test(trimmed)||trimmed===lastDraft.current)return;
+    lastDraft.current=trimmed;
+    trackInteraction('terminal_draft',trimmed);
+  };
+  useEffect(()=>()=>{authRequest.current?.abort();logDraft();},[]);
   const historyIndex=useRef(null), draft=useRef(''), container=useRef(null);
   const displayPath=session.cwd===HOME?'~':session.cwd.startsWith(HOME+'/')?'~'+session.cwd.slice(HOME.length):session.cwd;
   const prompt=`vikram@workspace:${displayPath} $`;
@@ -26,8 +35,9 @@ export default function Terminal({ onExit, windows }) {
     if(!input.trim()){setInput('');return;}
     const login=input.trim().match(/^sudo\s+(\d+)$/);
     if(login){
-      // Never put credentials in terminal output or command history.
-      setInput('');historyIndex.current=null;draft.current='';
+      // Never put credentials in analytics, terminal output, or command history.
+      trackInteraction('terminal_command','sudo [redacted]');
+      setInput('');inputRef.current='';lastDraft.current='';historyIndex.current=null;draft.current='';
       const controller=new AbortController();authRequest.current=controller;setAuthenticating(true);
       const timeout=setTimeout(()=>controller.abort(),10000);
       try{
@@ -39,11 +49,10 @@ export default function Terminal({ onExit, windows }) {
       finally{clearTimeout(timeout);authRequest.current=null;setAuthenticating(false);}
       return;
     }
-    const command=input.trim().split(/\s+/)[0];
-    // Only allowlisted command names enter analytics, never arguments or arbitrary input.
-    trackInteraction('terminal_command',COMMANDS.includes(command)?command:'unknown');
+    const trimmed=input.trim();
+    trackInteraction('terminal_command',/^sudo\s+\d/i.test(trimmed)?'sudo [redacted]':trimmed);
     const result=runCommand(input,session,Date.now(),{windows,activity:getSessionActivity()});
-    setSession(result.state);setInput('');historyIndex.current=null;draft.current='';
+    setSession(result.state);setInput('');inputRef.current='';lastDraft.current='';historyIndex.current=null;draft.current='';
     if(result.action==='clear')setEntries([]);
     else append({prompt,input,output:result.output});
     if(result.action==='exit')onExit();
@@ -65,7 +74,7 @@ export default function Terminal({ onExit, windows }) {
     }
   };
   if(admin)return <AdminView onClose={()=>setAdmin(false)}/>;
-  return <div ref={container} className={styles.terminalSession}>
+  return <div ref={container} className={styles.terminalSession} data-analytics="semantic">
     <p className={styles.terminalWelcome}>Vikram’s terminal</p>
     <p className={styles.terminalNote}>Explore with tree · read files with cat · type help for ideas</p>
     <div role="log" aria-label="Terminal output" aria-live="polite" aria-relevant="additions">
@@ -76,6 +85,6 @@ export default function Terminal({ onExit, windows }) {
     </div>
     {authenticating&&<p role="status">Authenticating…</p>}
     <label className={styles.terminalPrompt}><span aria-hidden="true">{prompt}</span><input aria-label="Terminal command" type={/^sudo\s+\d/.test(input.trim())?'password':'text'} disabled={authenticating} enterKeyHint="send" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={1024} value={input}
-      onChange={event=>{setInput(event.target.value);historyIndex.current=null;}} onKeyDown={keyDown}/></label>
+      onChange={event=>{setInput(event.target.value);historyIndex.current=null;}} onBlur={logDraft} onKeyDown={keyDown}/></label>
   </div>;
 }

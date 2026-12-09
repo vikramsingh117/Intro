@@ -50,14 +50,14 @@ test('lamp pulse restores original state and respects reduced motion',()=>{
 test('mobile hoop sits right of the window and uses the same transformed scoring and backboard positions',()=>{
   const mobile=hoopForWidth(760);
   assert.deepEqual({x:mobile.x,y:mobile.y,z:mobile.z,rotation:mobile.rotation,size:mobile.size},
-    {x:-1.85,y:2.85,z:-1.473,rotation:-90,size:.75});
+    {x:-0.5,y:2.85,z:-1.86,rotation:-90,size:.75});
   assert.equal(hoopForWidth(761).x,-7.85);
   assert.equal(hoopForWidth(761).y,2.5);
   assert.equal(hoopForWidth(761).z,-2.02);
   assert.equal(hoopForWidth(761).rotation,-92);
   assert.equal(hoopForWidth(761).size,.69);
   const h=mobile;
-  assert.ok(h.x-h.boardWidth/2>-2.9);
+  assert.ok(h.x-Math.max(h.radius+h.tube,h.boardWidth/2)>-1.515);
   const board=new Vector3(HOOP.boardX-HOOP.x,HOOP.boardY-HOOP.y,0)
     .multiplyScalar(h.size).applyAxisAngle(new Vector3(0,1,0),-Math.PI/2).add(new Vector3(h.x,h.y,h.z));
   assert.ok(board.distanceTo(new Vector3(h.boardX,h.boardY,h.boardZ))<1e-8);

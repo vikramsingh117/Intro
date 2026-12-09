@@ -29,7 +29,7 @@ export default async function handler(req,res){
   bucket.count++;buckets.set(visitorId,bucket);
   const {visitId,landingPath,events,durationSeconds=0,activeSeconds=0}=req.body||{};
   if(!validId(visitId)||!paths.has(landingPath)||!Array.isArray(events)||events.length>25)return res.status(400).end();
-  if(events.some(e=>!e||!validId(e.id)||!paths.has(e.path)||typeof e.action!=='string'||! /^[a-z_]{1,48}$/.test(e.action)||typeof e.target!=='string'||e.target.length>100||typeof e.at!=='string'||!Number.isFinite(Date.parse(e.at))))return res.status(400).end();
+  if(events.some(e=>!e||!validId(e.id)||!paths.has(e.path)||typeof e.action!=='string'||! /^[a-z_]{1,48}$/.test(e.action)||typeof e.target!=='string'||e.target.length>240||typeof e.at!=='string'||!Number.isFinite(Date.parse(e.at))))return res.status(400).end();
   if(!Number.isSafeInteger(durationSeconds)||durationSeconds<0||durationSeconds>31536000||!Number.isSafeInteger(activeSeconds)||activeSeconds<0||activeSeconds>durationSeconds)return res.status(400).end();
   const clean=events.map(({id,action,target,path,at})=>({id,action,target,path,at,atIST:indianTime(new Date(at))}));
   const country=String(req.headers['x-vercel-ip-country']||'').slice(0,2);

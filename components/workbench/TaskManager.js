@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
 import { collectSystemInformation } from '../../lib/system-info';
 import { roomYearFor } from './roomYears.mjs';
+import { trackInteraction } from '../../lib/visitor-analytics';
 
 export default function TaskManager({ windows, activeTitle, onFocus, onClose, room = {} }) {
   const [tab,setTab]=useState('system');
@@ -67,12 +68,13 @@ export default function TaskManager({ windows, activeTitle, onFocus, onClose, ro
   },[tab,refresh]);
   const copyReport=async()=>{
     if(!system)return;
+    trackInteraction('task_manager_copy','system_report');
     const text=[`System information · ${system.capturedAt.toISOString()}`,...system.sections.flatMap(section=>[`\n${section.title}`,...section.rows.map(([label,value])=>`${label}: ${value}`)])].join('\n');
     try{await navigator.clipboard.writeText(text);setCopyState('Copied');}catch{setCopyState('Copy unavailable');}
   };
   const tabs=[['system','System information'],['apps',`Apps (${windows.length})`],['room',`Room (${roomItems.length})`]];
-  return <section className={styles.taskManager} aria-label="Task Manager">
-    <nav aria-label="Task Manager views">{tabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+  return <section className={styles.taskManager} aria-label="Task Manager" data-analytics="semantic">
+    <nav aria-label="Task Manager views">{tabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>{if(id!==tab)trackInteraction('task_manager_tab',id);setTab(id);}}>{label}</button>)}</nav>
     {tab==='apps'&&<><p>Open desktop apps. Ending a task closes its window and clears its unsaved state.</p><ul>{windows.map(app=><li key={app.title}>
       <div><strong>{app.title}</strong><span>{app.minimized?'Minimized':app.title===activeTitle?'Active':'Open'}</span></div>
       <div className={styles.taskActions}><button onClick={()=>onFocus(app.title)} disabled={app.title===activeTitle}>Switch to</button><button onClick={()=>onClose(app.title)}>End task</button></div>

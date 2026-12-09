@@ -1,5 +1,5 @@
-// Editable 2D scene layout. Every value is in the shared 480 × 240 SVG coordinate space.
-// Send or paste updated { x, y, width, height } entries to art-direct a year without changing SVG paths.
+// Editable 2D scene layout for About Me. Every value is in the shared 480 × 240 SVG coordinate space.
+// Open `/after-hours?pixel-editor=1` (or `/workbench?pixel-editor=1`) and launch About Me to adjust positions interactively, then paste the copied `{ x, y, width, height }` entries here.
 export const PIXEL_ITEM_BOUNDS = {
   window: { x: 49.6, y: 21, width: 116, height: 111 },
   'height-scale': { x: 464, y: 17, width: 10, height: 164 },

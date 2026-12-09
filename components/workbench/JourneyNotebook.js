@@ -20,7 +20,7 @@ function Doodle({ kind }) {
 export default function JourneyNotebook({ month, onBack, backRef }) {
   const early = month < 48;
   return <section className={styles.notebook} aria-label={`${early ? '2021' : '2025'} illustrated notebook`}>
-    <button ref={backRef} className={styles.back} onClick={onBack}>← Desk</button>
+    <button ref={backRef} data-analytics="semantic" className={styles.back} onClick={onBack}>← Desk</button>
     <div className={styles.book}>
       <div className={styles.cover} aria-hidden="true"><span>FIELD NOTES<small>VIKRAM / {early ? '2021' : '2025'}</small></span></div>
       <div className={styles.spread}>

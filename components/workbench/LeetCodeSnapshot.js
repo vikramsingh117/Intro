@@ -10,7 +10,7 @@ const DIFFICULTY = [
 ];
 export default function LeetCodeSnapshot({ onBack, backRef, desktop = false }) {
   return <section className={`${styles.leetcodeView} ${desktop ? styles.desktopProfile : ''}`} aria-label="LeetCode profile snapshot">
-    <header className={styles.closeupBar}>{!desktop && <button ref={backRef} onClick={onBack}>← Desk</button>}<span>LEETCODE / SAVED SNAPSHOT</span><a href="https://leetcode.com/u/vikramandanshu/" target="_blank" rel="noopener noreferrer">Live profile ↗</a></header>
+    <header className={styles.closeupBar}>{!desktop && <button ref={backRef} data-analytics="semantic" onClick={onBack}>← Desk</button>}<span>LEETCODE / SAVED SNAPSHOT</span><a href="https://leetcode.com/u/vikramandanshu/" target="_blank" rel="noopener noreferrer">Live profile ↗</a></header>
     <div className={styles.leetcodeContent}>
       <aside className={styles.leetcodeProfile}>
         <div className={styles.leetcodeAvatar} aria-hidden="true">🥹</div><h3>vikram singh</h3><p>vikramandanshu</p>

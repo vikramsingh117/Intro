@@ -1,5 +1,5 @@
 // Presents the About Me timeline and its zoomable year-specific desk details.
-// It drives PixelDeskScene and hands manifest-backed objects to the physical room.
+// It drives PixelDeskScene, hands manifest-backed objects to the physical room, and enables the 2D layout editor via `?pixel-editor=1` on `/after-hours` or `/workbench`.
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { contributions } from '../../lib/contributions';
 import { trackInteraction } from '../../lib/visitor-analytics';
@@ -136,13 +136,13 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
     <main className={styles.stage}>
       {selected && BOARD_ZOOMS[selected] && detailMotion !== 'view' ? <BoardZoom key={`${selected}-${detailMotion}`} id={selected} month={month} leaving={detailMotion === 'out'} lampOn={lampOn} radioPlaying={radioPlaying} ceilingOn={ceilingOn} projectorState={projectorState} onProjectorChange={onProjectorChange}/> : selected === 'leetcode' ? <LeetCodeSnapshot month={month} onBack={returnToRoom} backRef={back} radioPlaying={radioPlaying} ceilingOn={ceilingOn}/> : selected === 'computer' && archiveUrl ? <div className={styles.portfolioLayout}><PortfolioYearNotes year={STOPS[index].year} side="left"/><section className={`${styles.closeup} ${styles.archiveMonitor}`} aria-label={index === 2 ? 'Simple portfolio monitor' : 'Archived portfolio monitor'}>
         <div className={styles.closeupBar}>
-          <button ref={back} onClick={returnToRoom}>← Back to room</button>
+          <button ref={back} data-analytics="semantic" onClick={returnToRoom}>← Back to room</button>
           <span className={styles.portfolioYear}>Same portfolio, in {STOPS[index].year}.</span>
-          <a onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:portfolio`)} href={archiveUrl} target="_blank" rel="noopener noreferrer">Open full page ↗</a>
+          <a data-analytics="semantic" onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:portfolio`)} href={archiveUrl} target="_blank" rel="noopener noreferrer">Open full page ↗</a>
         </div>
         <iframe className={styles.archiveFrame} src={archiveUrl} key={archiveUrl} title={index === 2 ? 'Vikram’s portfolio · 2026 simple view' : `Vikram’s archived portfolio · ${STOPS[index].year} chapter`} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
       </section><PortfolioYearNotes year={STOPS[index].year} side="right"/></div> : selected === 'notebook' ? <JourneyNotebook month={month} onBack={returnToRoom} backRef={back}/> : detail ? <section className={`${styles.closeup} ${selected === 'notebook' || selected === 'diploma' ? styles.paper : ''}`} aria-label={detail.title}>
-        <div className={styles.closeupBar}><button ref={back} onClick={returnToRoom}>← Back to room</button><span>{selected === 'notebook' || selected === 'diploma' ? 'FIELD NOTES' : 'DESK / DETAIL'}</span></div>
+        <div className={styles.closeupBar}><button ref={back} data-analytics="semantic" onClick={returnToRoom}>← Back to room</button><span>{selected === 'notebook' || selected === 'diploma' ? 'FIELD NOTES' : 'DESK / DETAIL'}</span></div>
         <article className={styles.detail}>
           <span className={styles.eyebrow}>{detail.meta}</span><h3>{detail.title}</h3>
           {detail.paragraphs.map(text => <p key={text}>{text}</p>)}
@@ -157,14 +157,14 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
           {selected === 'github' && <section className={styles.contributions} aria-label="Open source contributions">
             <h4>Open source / pull requests</h4>
             <p>Selected contributions across my journey. Saved statuses, not live GitHub data or a year-specific snapshot.</p>
-            {contributions.map(contribution => <a key={contribution.url} href={contribution.url} target="_blank" rel="noopener noreferrer" onClick={() => trackInteraction('journey_link', `github:${contribution.project}`)}>
+            {contributions.map(contribution => <a key={contribution.url} data-analytics="semantic" href={contribution.url} target="_blank" rel="noopener noreferrer" onClick={() => trackInteraction('journey_link', `github:${contribution.project}`)}>
               <span><strong>{contribution.project}</strong><small>{contribution.title}</small></span>
               <b data-status={contribution.status}>{contribution.status}</b><span aria-hidden="true">↗</span>
               <span className={styles.srOnly}>Opens in a new tab</span>
             </a>)}
           </section>}
           {detail.stack && <p className={styles.stack}>{detail.stack}</p>}
-          {detail.href && <a onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:${selected}`)} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.link} ↗ <span className={styles.srOnly}>(opens in a new tab)</span></a>}
+          {detail.href && <a data-analytics="semantic" onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:${selected}`)} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.link} ↗ <span className={styles.srOnly}>(opens in a new tab)</span></a>}
         </article>
       </section> : <div className={styles.room}>
         <div className={styles.sceneViewport}><PixelDeskScene month={month} previousMonth={previousMonth} transitioning={transitioning} onSelect={selectObject} layoutEditor={layoutEditor} lampOn={lampOn} ceilingOn={ceilingOn} radioPlaying={radioPlaying} wallNotes={wallNotes} projectorState={projectorState} onProjectorChange={onProjectorChange} disabled={intro !== 'ready'} hasWindowAction={!!onOpenWindow} windowLoading={!!onOpenWindow && !cityReady} objectRefs={objectRefs}/></div>
@@ -175,7 +175,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
         event.preventDefault(); event.stopPropagation(); move(event.key === 'ArrowLeft' ? -1 : 1);
       }
     }}>
-      <button data-guide-target="timeline-prev" onClick={() => move(-1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Previous year">‹</button>
+      <button data-guide-target="timeline-prev" data-analytics="semantic" onClick={() => move(-1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Previous year">‹</button>
       <div className={styles.timelineCenter}>
         <div className={styles.yearReel} aria-hidden="true">
           {transitioning && <span key={`out-${timelineMotion.from}`} className={styles.yearLeaving}>{STOPS[timelineMotion.from].year}</span>}
@@ -187,7 +187,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
         </div>
         <span className={styles.srOnly} aria-live="polite" aria-atomic="true">{STOPS[index].year}</span>
       </div>
-      <button onClick={() => move(1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Next year">›</button>
+      <button data-analytics="semantic" onClick={() => move(1)} aria-disabled={transitioning || intro !== 'ready' || undefined} aria-label="Next year">›</button>
     </nav>
   </div>;
 }

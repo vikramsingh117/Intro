@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../styles/AboutChat.module.css";
 import { collectVisitorDeviceInfo } from "../lib/system-info";
-import { getSessionActivity } from "../lib/visitor-analytics";
+import { getSessionActivity, trackInteraction } from "../lib/visitor-analytics";
 import { isVisitorInfoQuestion } from "../lib/visitor-question.mjs";
 
 const suggestions = [
@@ -36,6 +36,15 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
   const busy = useRef(false);
   const commandHistory = useRef([]);
   const commandIndex = useRef(null);
+  const promptRef = useRef("");
+  const lastDraft = useRef("");
+  promptRef.current = prompt;
+  const logDraft = () => {
+    const trimmed = promptRef.current.trim();
+    if (trimmed.length < 2 || trimmed === lastDraft.current) return;
+    lastDraft.current = trimmed;
+    trackInteraction("assistant_draft", trimmed);
+  };
 
   const session = useMemo(() => messages.reduce((totals, message) => {
     if (!message.meta) return totals;
@@ -49,7 +58,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
   const sessionOutput = session.reported ? tokenValue(session.output) : session.requests ? "n/a" : "0";
 
   useEffect(() => { if (feed.current) feed.current.scrollTop = feed.current.scrollHeight; }, [messages, loading, error, masterOpen]);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => () => { request.current?.abort(); logDraft(); }, []);
   useEffect(() => {
     if (!embedded) return;
     let cancelled = false;
@@ -60,17 +69,19 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     return () => { cancelled = true; };
   }, [embedded]);
 
-  const resetConversation = () => {
+  const resetConversation = (track = true) => {
+    if (track) trackInteraction("assistant_clear", embedded ? "cli" : "card");
     request.current?.abort();
     setMessages(freshMessages());
-    setPrompt(""); setError(""); setMode(""); setLoading(false);
+    setPrompt(""); promptRef.current = ""; lastDraft.current = ""; setError(""); setMode(""); setLoading(false);
     busy.current = false; commandIndex.current = null;
     requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
   };
 
   const runLocalCommand = command => {
     const name = command.toLowerCase().split(/\s+/)[0];
-    if (name === "/clear") { resetConversation(); return true; }
+    trackInteraction("assistant_command", command);
+    if (name === "/clear") { resetConversation(false); return true; }
     let output;
     if (name === "/help") output = "commands: /help /prompt /model /stats /clear\nEnter sends · Shift+Enter adds a line · ↑/↓ recalls commands · the ^C button stops a request";
     else if (name === "/prompt") { setMasterOpen(true); output = "opened master_prompt.md in read-only mode"; }
@@ -78,7 +89,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     else if (name === "/stats") output = `${session.requests} request(s) · ${sessionInput} input tokens · ${sessionOutput} output tokens`;
     else output = `command not found: ${name}\nrun /help for available commands`;
     setMessages(previous => [...previous, { role: "user", text: command, local: true }, { role: "system", text: output, local: true }]);
-    setPrompt(""); setError("");
+    setPrompt(""); promptRef.current = ""; lastDraft.current = ""; setError("");
     return true;
   };
 
@@ -88,8 +99,9 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     commandHistory.current = [...commandHistory.current.filter(item => item !== question), question].slice(-30);
     commandIndex.current = null;
     if (embedded && question.startsWith("/") && runLocalCommand(question)) return;
+    trackInteraction("assistant_prompt", question);
     busy.current = true;
-    setLoading(true); setError(""); setPrompt("");
+    setLoading(true); setError(""); setPrompt(""); promptRef.current = ""; lastDraft.current = "";
     const history = messages.filter(message => ["user", "assistant"].includes(message.role) && message.mode !== "intro" && !message.incomplete && !message.local).slice(-8);
     const includeVisitorContext = isVisitorInfoQuestion(question) || history.some(message => message.role === "user" && isVisitorInfoQuestion(message.text));
     setMessages(previous => [...previous, { role: "user", text: question, createdAt: Date.now() }]);
@@ -184,15 +196,15 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     setPrompt(commandIndex.current === null ? "" : items[commandIndex.current]);
   };
 
-  if (embedded) return <div className={`${styles.chat} ${styles.dark} ${styles.embedded} ${styles.cli}`}>
+  if (embedded) return <div className={`${styles.chat} ${styles.dark} ${styles.embedded} ${styles.cli}`} data-analytics="semantic">
     <header className={styles.cliHeader}>
       <div><span className={styles.cliMark} aria-hidden="true">›_</span><strong>portfolio-ai</strong><small>grounded assistant CLI</small></div>
-      <button type="button" disabled={loading} onClick={resetConversation} aria-label="Clear assistant session">clear</button>
+      <button type="button" disabled={loading} onClick={() => resetConversation(true)} aria-label="Clear assistant session">clear</button>
     </header>
     <div className={styles.cliStatus} aria-label="Assistant runtime">
       <span data-active={loading}>{loading ? "● streaming" : runtime.providerConfigured === false ? "● fallback" : "● ready"}</span><span>model {runtime.providerConfigured === false ? "resume-fallback" : runtime.model}</span><span>{runtime.transport.toLowerCase()}</span><span>ctx {Math.min(messages.filter(item => ["user", "assistant"].includes(item.role) && item.mode !== "intro").length, runtime.historyLimit)}/{runtime.historyLimit}</span><span>session in/out {sessionInput}/{sessionOutput}</span>
     </div>
-    <details className={styles.cliMaster} open={masterOpen} onToggle={event => setMasterOpen(event.currentTarget.open)}>
+    <details className={styles.cliMaster} open={masterOpen} onToggle={event => { const next = event.currentTarget.open; if (next !== masterOpen) { setMasterOpen(next); trackInteraction("assistant_prompt_view", next ? "open" : "close"); } }}>
       <summary><span>master_prompt.md</span><em>read-only</em></summary>
       <pre tabIndex={0}>{runtime.masterPrompt}</pre>
     </details>
@@ -219,14 +231,14 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
       {error && <pre role="alert" className={styles.cliError}>error: {error}</pre>}
     </div>
     <form onSubmit={event => { event.preventDefault(); if (!loading) send(); }} className={styles.cliComposer}>
-      <label htmlFor="cli-about-prompt"><span>visitor@portfolio:~$</span><textarea id="cli-about-prompt" ref={input} value={prompt} maxLength={1000} rows={1} disabled={loading} placeholder={'ask "What is Vikram building?" or /help'} onChange={event => { setPrompt(event.target.value); commandIndex.current = null; }} onKeyDown={handleInputKey}/></label>
-      <button type={loading ? "button" : "submit"} onClick={loading ? () => request.current?.abort() : undefined} disabled={!loading && !prompt.trim()} aria-label={loading ? "Stop generation" : "Run command"}>{loading ? "^C" : "run"}</button>
+      <label htmlFor="cli-about-prompt"><span>visitor@portfolio:~$</span><textarea id="cli-about-prompt" ref={input} value={prompt} maxLength={1000} rows={1} disabled={loading} placeholder={'ask "What is Vikram building?" or /help'} onChange={event => { setPrompt(event.target.value); commandIndex.current = null; }} onBlur={logDraft} onKeyDown={handleInputKey}/></label>
+      <button type={loading ? "button" : "submit"} onClick={loading ? () => { trackInteraction("assistant_stop", "abort"); request.current?.abort(); } : undefined} disabled={!loading && !prompt.trim()} aria-label={loading ? "Stop generation" : "Run command"}>{loading ? "^C" : "run"}</button>
     </form>
     <footer className={styles.cliFooter}><span>/help · /prompt · /model · /stats · /clear</span><span>{prompt.length}/1000</span></footer>
   </div>;
 
-  return <div className={`${styles.chat} ${theme === "dark" ? styles.dark : ""}`}>
-    <div className={styles.header}><div className={styles.avatar}>v<span>✳</span></div><div><strong>Ask Vikram’s assistant</strong><small>{mode === "resume" ? "Résumé mode · saved profile answers" : mode === "ai" ? "AI mode · grounded in résumé + site context" : "Experience, projects & everything between"}</small></div><button aria-label="Start a new conversation" title="New conversation" disabled={loading} onClick={resetConversation}>↺</button></div>
+  return <div className={`${styles.chat} ${theme === "dark" ? styles.dark : ""}`} data-analytics="semantic">
+    <div className={styles.header}><div className={styles.avatar}>v<span>✳</span></div><div><strong>Ask Vikram’s assistant</strong><small>{mode === "resume" ? "Résumé mode · saved profile answers" : mode === "ai" ? "AI mode · grounded in résumé + site context" : "Experience, projects & everything between"}</small></div><button aria-label="Start a new conversation" title="New conversation" disabled={loading} onClick={() => resetConversation(true)}>↺</button></div>
     <div className={styles.feed} ref={feed} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text">
       {messages.map((message, index) => <div className={message.role === "user" ? styles.userMessage : styles.assistantMessage} key={index}><small>{message.role === "user" ? "YOU" : "VS / ASSISTANT"}{message.mode === "resume" ? " · RÉSUMÉ EXCERPT" : ""}</small><p>{message.text}</p></div>)}
       {messages.length === 1 && <div className={styles.suggestions}>{suggestions.map(question => <button disabled={loading} onClick={() => send(question)} key={question}>{question}<span>↗</span></button>)}</div>}
@@ -235,7 +247,7 @@ export default function AboutChat({ theme, embedded = false, active = true }) {
     </div>
     <form onSubmit={event => { event.preventDefault(); send(); }} className={styles.composer}>
       <label htmlFor="about-prompt" className={styles.srOnly}>Ask about Vikram</label>
-      <textarea id="about-prompt" ref={input} value={prompt} maxLength={1000} rows={1} disabled={loading} placeholder="What would you like to know?" onChange={event => setPrompt(event.target.value)} onKeyDown={handleInputKey}/>
+      <textarea id="about-prompt" ref={input} value={prompt} maxLength={1000} rows={1} disabled={loading} placeholder="What would you like to know?" onChange={event => setPrompt(event.target.value)} onBlur={logDraft} onKeyDown={handleInputKey}/>
       <button type="submit" disabled={loading || !prompt.trim()} aria-label="Send message">↑</button>
     </form>
     <div className={styles.note}><span>{mode === "resume" ? "Saved résumé answers · AI is currently unavailable" : "AI can make mistakes. Details come from my résumé."}</span><span>{prompt.length}/1000</span></div>

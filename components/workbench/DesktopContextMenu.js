@@ -32,7 +32,7 @@ export default function DesktopContextMenu({ point, width, iconsVisible, onClose
       items[next]?.focus();
     }
   };
-  return <div ref={menu} className={styles.desktopContextMenu} role="menu" aria-label="Desktop options"
+  return <div ref={menu} className={styles.desktopContextMenu} role="menu" aria-label="Desktop options" data-analytics="semantic"
     style={{left:position.x,top:position.y}} onKeyDown={keyDown} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}}>
     <button role="menuitemcheckbox" aria-checked={iconsVisible} onClick={()=>action(onToggleIcons)}><span>{iconsVisible?'✓':'○'}</span>Show desktop icons</button>
     <button role="menuitem" onClick={()=>action(onRefresh)}><span>↻</span>Refresh</button>

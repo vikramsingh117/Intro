@@ -54,7 +54,7 @@ export default function AdminView({ onClose }) {
   const applySearch = event => { event.preventDefault(); setPage(0); setQuery(queryInput.trim()); };
   const clearSearch = () => { setQueryInput(''); setQuery(''); setPage(0); };
   const sortOptions = collections[collection].sorts;
-  return <section className={styles.view} aria-label="MongoDB admin">
+  return <section className={styles.view} aria-label="MongoDB admin" data-analytics="semantic">
     <header><div><h2>MongoDB admin</h2><p>Read-only · IST fields alongside UTC dates · 15-minute session</p></div><button onClick={logout}>Sign out</button></header>
     <div className={styles.controls}>
       <label>Collection <select disabled={expired} value={collection} onChange={changeCollection}>{collectionNames.map(name => <option key={name} value={name}>{collections[name].label}</option>)}</select></label>

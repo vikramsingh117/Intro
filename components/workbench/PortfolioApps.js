@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { loadAboutJourney } from './loadAboutJourney';
 import { contributions } from '../../lib/contributions';
+import { trackInteraction } from '../../lib/visitor-analytics';
 import styles from '../../styles/Workbench.module.css';
 
 const AboutJourney = dynamic(loadAboutJourney, { ssr: false, loading: () => <p role="status">Opening About Me…</p> });
@@ -37,7 +38,7 @@ function Work({ onOpenUpliance }) {
       <p>Voice onboarding with WebSockets, backend maintenance for a platform serving 4,000+ daily active customers, GCP SQL triggers, and centralized SSH access with device-specific policies.</p>
       <div className={styles.portfolioAction}>
         <p>More details from my upliance work are available on the physical upliance display in this room.</p>
-        <button onClick={onOpenUpliance}>Explore the upliance display →</button>
+        <button data-analytics="semantic" onClick={()=>{trackInteraction('work_open_upliance','upliance');onOpenUpliance();}}>Explore the upliance display →</button>
       </div>
     </article>
     <article><small>MAR — JUN 2025 · BACKEND TRAINEE</small><h3>Office Solutions</h3>

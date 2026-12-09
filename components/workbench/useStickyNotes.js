@@ -1,6 +1,7 @@
 // Owns wall-note polling, anonymous edit identity, editor state, placement state, and API mutations.
 // Three.js notes and the DOM editor share this hook's API so interaction pauses refreshes and preserves optimistic scene state.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackInteraction } from '../../lib/visitor-analytics';
 
 export default function useStickyNotes() {
   const [dragging, setDragging] = useState(false);
@@ -59,15 +60,22 @@ export default function useStickyNotes() {
     } catch(err) {if(mounted.current)setError(err.name==='AbortError'?'The request timed out. Please try again.':err.message);}
     finally {working.current=false;if(mounted.current)setBusy(false);}
   };
-  const cancel = force => { if(!busy || force===true){setEditor(null);setPlacing(null);setError('');} };
+  const cancel = force => {
+    if(!busy || force===true){
+      const trimmed=draft.trim();
+      if(editor && trimmed.length>=2 && trimmed!==(editor.text || '').trim())trackInteraction('sticky_note_draft',trimmed);
+      setEditor(null);setPlacing(null);setError('');
+    }
+  };
   const edit = note => {if(busy)return;setEditor(note || {id:null,canEdit:true});setDraft(note?.text || '');setPlacing(null);setError('');};
   const save = event => {
     event.preventDefault();const text=draft.trim();if(!text || !editor?.canEdit || busy)return;
+    trackInteraction(editor.id?'sticky_note_edit':'sticky_note_peel',text);
     if(editor.id)mutate('PATCH',{...editor,text},()=>setEditor(null));
     else {setPlacing({id:crypto.randomUUID(),text});setEditor(null);}
   };
   const place = (x,y) => {if(placing && !busy)mutate('POST',{...placing,x,y},()=>setPlacing(null));};
   const move = (id,x,y) => {const note=notes.find(n=>n.id===id);if(note?.canEdit)mutate('PATCH',{...note,x,y});};
-  const remove = () => {if(editor?.canEdit)mutate('DELETE',{id:editor.id},()=>setEditor(null));};
+  const remove = () => {if(editor?.canEdit){trackInteraction('sticky_note_remove',editor.id);mutate('DELETE',{id:editor.id},()=>setEditor(null));}};
   return {dragging,setDragging,notes,ready,editor,draft,setDraft,placing,cancel,edit,save,place,move,remove,busy,error,refresh};
 }
