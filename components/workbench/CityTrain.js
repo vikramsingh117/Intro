@@ -185,8 +185,6 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   const backHeadlightMesh = useRef(null);
   const frontTaillightMesh = useRef(null);
   const backTaillightMesh = useRef(null);
-  const cabinLight = useRef(null);
-  const headlightPoint = useRef(null);
 
   const curvatureUniform = useMemo(() => ({ value: 0 }), []);
   const pillarExtendUniform = useMemo(() => ({ value: 0 }), []);
@@ -303,8 +301,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     if (backTaillightMesh.current) backTaillightMesh.current.visible = forward;
     if (backHeadlightMesh.current) backHeadlightMesh.current.visible = !forward;
     if (frontTaillightMesh.current) frontTaillightMesh.current.visible = !forward;
-    placeOnArc(headlightPoint.current, currentS.current + direction.current * 22.5, curvature, 2.2);
-  }, [curvature]);
+  }, []);
 
   useEffect(() => {
     curvatureUniform.value = curvature;
@@ -312,7 +309,6 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     placeOnArc(trainGroup.current, currentS.current, curvature);
     placeOnArc(frontNose.current, 18.85, curvature, 2.05);
     placeOnArc(backNose.current, -18.85, curvature, 2.05);
-    placeOnArc(cabinLight.current, 0, curvature, 2.7);
     syncDirectionNodes();
     invalidate();
   }, [curvature, curvatureUniform, trackHeight, pillarExtendUniform, syncDirectionNodes, invalidate]);
@@ -350,7 +346,6 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   if (segments <= 0) return null;
   const receiveShadow = !optimised;
   const coneLen = 13;
-  const showDynamicLights = !optimised;
 
   return <group name="city-train-system" position={[trainX, fogTop + trainY, trainZ]} rotation={[0, trainRotation, 0]} scale={trainScale}>
     {mergedTrackGeometries.map((geometry, partIndex) => <mesh key={partIndex} geometry={geometry} material={trackMaterials[partIndex]}
@@ -358,9 +353,6 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     <group ref={trainGroup}>
       {baseTrainParts.map((part, partIndex) => <mesh key={partIndex} geometry={part.geometry} material={trainMaterials[partIndex].material}
         receiveShadow={receiveShadow && part.role !== 'glass'} frustumCulled={false} raycast={() => null} />)}
-      {showDynamicLights && trainLight > 0 && (
-        <pointLight ref={cabinLight} color={trainGlowColor} intensity={trainLight * 1.4} distance={trainLightDistance + 2} decay={2} />
-      )}
       <group ref={frontNose}>
         <group ref={frontHeadlightMesh} visible={trainHeadlight > 0}>
           {[-1.1, 1.1].map(lx => <group key={lx} position={[lx, 0, 0]}>
@@ -396,7 +388,6 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
         </group>
       </group>
     </group>
-    {showDynamicLights && trainHeadlight > 0 && <pointLight ref={headlightPoint} color="#fff1d1" intensity={trainHeadlight * 3.5} distance={trainLightDistance + 2.5} decay={2} />}
   </group>;
 }
 

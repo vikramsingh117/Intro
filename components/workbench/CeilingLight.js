@@ -2,7 +2,7 @@
 // It responds to basket scoring, room controls, and Fireflies impact events from WorkbenchScene.
 import useBasketPulse from './useBasketPulse';
 import useTrackedState from './useTrackedState';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Box3, Object3D, Plane, Vector3 } from 'three';
 import { RoomGLTFLoader } from './gltfLoader';
@@ -16,11 +16,81 @@ const CEILING_HEIGHT = 24;
 const HANG_HEIGHT = 7.2;
 const NECK_OFFSET=2.96;
 const ROPE_LENGTH=CEILING_HEIGHT-HANG_HEIGHT+NECK_OFFSET;
+function CeilingFixtureModel({ on, basketScore, fireflyFlicker, reduced, onLightReady }) {
+  const { scene } = useLoader(RoomGLTFLoader, '/models/ceiling-light/optimized.gltf');
+  const { invalidate } = useThree();
+  const { model, lightPosition, materials, bulbMaterials, geometries } = useMemo(() => {
+    const model = scene.clone(true), materials = [], bulbMaterials = [], geometries = [];
+    const bounds = new Box3().setFromObject(model), center = bounds.getCenter(new Vector3());
+    const scale = 4 / bounds.getSize(new Vector3()).y;
+    const bulbBounds = new Box3();
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      const isBulb = node.name.includes('LightBulb');
+      if (isBulb) bulbBounds.union(new Box3().setFromObject(node));
+      if (!isBulb) {
+        // Replace the asset's baked-in straight cable with the simulated wire.
+        const geometry = node.geometry.clone(), positions = geometry.attributes.position;
+        const cutoff = bounds.max.y - NECK_OFFSET / scale, vertex = new Vector3();
+        const indices = [], index = geometry.index, count = index ? index.count : positions.count;
+        for (let i = 0; i < count; i += 3) {
+          const a = index ? index.getX(i) : i, b = index ? index.getX(i + 1) : i + 1, c = index ? index.getX(i + 2) : i + 2;
+          if (vertex.fromBufferAttribute(positions, a).applyMatrix4(node.matrixWorld).y <= cutoff + .00001 &&
+             vertex.fromBufferAttribute(positions, b).applyMatrix4(node.matrixWorld).y <= cutoff + .00001 &&
+             vertex.fromBufferAttribute(positions, c).applyMatrix4(node.matrixWorld).y <= cutoff + .00001) {
+            indices.push(a, b, c);
+          }
+        }
+        geometry.setIndex(indices);
+        geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+        node.geometry = geometry; geometries.push(geometry);
+      }
+      // Avoid magnifying the shade into wall-sized silhouettes from nearby lights.
+      node.castShadow = false; node.receiveShadow = !isBulb;
+      const copy = source => {
+        const material = source.clone(); materials.push(material);
+        if (isBulb) {
+          material.emissive.set('#ffd29a');
+          // Keep the bulb luminous without triggering Three.js's extra full-scene transmission pass.
+          material.transmission = 0; material.transparent = true; material.opacity = .92; material.roughness = .3;
+          bulbMaterials.push(material);
+        }
+        return material;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
+    });
+    const offset = new Vector3(-center.x, -bounds.max.y, -center.z);
+    const bulb = bulbBounds.getCenter(new Vector3()).add(offset).multiplyScalar(scale);
+    const lightPosition = bulb.clone();
+    lightPosition.y = (bulbBounds.min.y + offset.y) * scale - .08;
+    model.scale.multiplyScalar(scale); model.position.copy(offset.multiplyScalar(scale));
+    return { model, lightPosition, materials, bulbMaterials, geometries };
+  }, [scene]);
+  useEffect(() => { onLightReady?.(lightPosition); }, [lightPosition, onLightReady]);
+  useEffect(() => {
+    bulbMaterials.forEach(material => { material.emissiveIntensity = on ? 3.5 : 0; }); invalidate();
+  }, [on, bulbMaterials, invalidate]);
+  useEffect(() => () => materials.forEach(material => material.dispose()), [materials]);
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+  useBasketPulse(basketScore, reduced, gain => {
+    const intensity = gain === null ? (on ? 1 : 0) : gain;
+    bulbMaterials.forEach(material => { material.emissiveIntensity = 3.5 * intensity; });
+  });
+  useFrame(() => {
+    const hitTime = fireflyFlicker.current;
+    if (hitTime === null) return;
+    const t = (performance.now() - hitTime) / 1000;
+    const gain = t < .1 ? 1 : t < .42 ? .06 : t < .65 ? .86 : t < 1.3 ? .025 : t < 1.65 ? .64 + (t - 1.3) / .35 * .36 : 1;
+    const intensity = on ? gain : 0;
+    bulbMaterials.forEach(material => { material.emissiveIntensity = 3.5 * intensity; });
+  });
+  return <primitive object={model} />;
+}
+
 export default function CeilingLight({ optimised = false, basketScore, fireflyHit, keyboardFocused, registerRoomAction, onHover, reduced, interactive=true, onDragging, onPowerChange }) {
   const [on,setOn]=useState(true);
   useEffect(()=>{onPowerChange?.(on);},[on,onPowerChange]);
   const playSwitch=useSwitchSound();
-  const {scene}=useLoader(RoomGLTFLoader,'/models/ceiling-light/optimized.gltf');
   const {invalidate,camera}=useThree();
   const fixture=useRef(null),wire=useRef(null),gesture=useRef(null),suppressClick=useRef(false);
   const rope=useRef(null);
@@ -36,7 +106,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     ceilingLightBridge.api=api;window.addEventListener('blur',end);
     return ()=>{window.removeEventListener('blur',end);end();if(ceilingLightBridge.api===api){ceilingLightBridge.api=null;ceilingLightBridge.x=ceilingLightBridge.y=0;}};
   },[invalidate,onDragging]);
-  const spot=useRef(null), fill=useRef(null);
+  const spot=useRef(null);
   const segment=useMemo(()=>new Object3D(),[]);
   const direction=useMemo(()=>new Vector3(),[]);
   const up=useMemo(()=>new Vector3(0,1,0),[]);
@@ -120,68 +190,19 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     if(drag.destination.length()>ROPE_LENGTH)drag.destination.setLength(ROPE_LENGTH);
     rope.current.asleep=false;rope.current.quiet=0;invalidate();
   };
-  const {model,bulb,lightPosition,materials,bulbMaterials,geometries}=useMemo(()=>{
-    const model=scene.clone(true),materials=[],bulbMaterials=[],geometries=[];
-    const bounds=new Box3().setFromObject(model),center=bounds.getCenter(new Vector3());
-    const scale=4/bounds.getSize(new Vector3()).y;
-    const bulbBounds=new Box3();
-    model.traverse(node=>{
-      if(!node.isMesh)return;
-      const isBulb=node.name.includes('LightBulb');
-      if(isBulb)bulbBounds.union(new Box3().setFromObject(node));
-      if(!isBulb){
-        // Replace the asset's baked-in straight cable with the simulated wire.
-        const geometry=node.geometry.clone(),positions=geometry.attributes.position;
-        const cutoff=bounds.max.y-NECK_OFFSET/scale,vertex=new Vector3();
-        const indices=[],index=geometry.index,count=index?index.count:positions.count;
-        for(let i=0;i<count;i+=3){
-          const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
-          if(vertex.fromBufferAttribute(positions,a).applyMatrix4(node.matrixWorld).y<=cutoff+.00001&&
-             vertex.fromBufferAttribute(positions,b).applyMatrix4(node.matrixWorld).y<=cutoff+.00001&&
-             vertex.fromBufferAttribute(positions,c).applyMatrix4(node.matrixWorld).y<=cutoff+.00001){
-            indices.push(a,b,c);
-          }
-        }
-        geometry.setIndex(indices);
-        geometry.computeBoundingBox();geometry.computeBoundingSphere();
-        node.geometry=geometry;geometries.push(geometry);
-      }
-      // Avoid magnifying the shade into wall-sized silhouettes from nearby lights.
-      node.castShadow=false;node.receiveShadow=!isBulb;
-      const copy=source=>{
-        const material=source.clone();materials.push(material);
-        if(isBulb){
-          material.emissive.set('#ffd29a');
-          // Keep the bulb luminous without triggering Three.js's extra full-scene transmission pass.
-          material.transmission=0;material.transparent=true;material.opacity=.92;material.roughness=.3;
-          bulbMaterials.push(material);
-        }
-        return material;
-      };
-      node.material=Array.isArray(node.material)?node.material.map(copy):copy(node.material);
-    });
-    const offset=new Vector3(-center.x,-bounds.max.y,-center.z);
-    const bulb=bulbBounds.getCenter(new Vector3()).add(offset).multiplyScalar(scale);
-    const lightPosition=bulb.clone();
-    lightPosition.y=(bulbBounds.min.y+offset.y)*scale-.08;
-    model.scale.multiplyScalar(scale);model.position.copy(offset.multiplyScalar(scale));
-    return {model,bulb,lightPosition,materials,bulbMaterials,geometries};
-  },[scene]);
   const lightTarget=useMemo(()=>{
     const target=new Object3D();
-    target.position.set(lightPosition.x,lightPosition.y-8,lightPosition.z);
+    target.position.set(0,-11.5,0);
     return target;
-  },[lightPosition]);
-  useEffect(()=>{
-    bulbMaterials.forEach(material=>{material.emissiveIntensity=on?3.5:0;});invalidate();
-  },[on,bulbMaterials,invalidate]);
-  useEffect(()=>()=>materials.forEach(material=>material.dispose()),[materials]);
-  useEffect(()=>()=>geometries.forEach(geometry=>geometry.dispose()),[geometries]);
+  },[]);
+  const syncLightPosition=useCallback(lightPosition=>{
+    if(spot.current)spot.current.position.copy(lightPosition);
+    lightTarget.position.set(lightPosition.x,lightPosition.y-8,lightPosition.z);
+    invalidate();
+  },[lightTarget,invalidate]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
     if (spot.current) spot.current.intensity = 65 * intensity;
-    if (fill.current) fill.current.intensity = 3 * intensity;
-    bulbMaterials.forEach(material=>{material.emissiveIntensity=3.5*intensity;});
   });
   useFrame(()=>{
     if(fireflyFlicker.current===null)return;
@@ -195,8 +216,6 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     else{fireflyFlicker.current=null;gain=1;}
     const intensity=on?gain:0;
     if(spot.current)spot.current.intensity=65*intensity;
-    if(fill.current)fill.current.intensity=3*intensity;
-    bulbMaterials.forEach(material=>{material.emissiveIntensity=3.5*intensity;});
     if(fireflyFlicker.current!==null)invalidate();
   });
   const toggle=useCallback(()=>{playSwitch(!on);setOn(value=>!value);onHover(on?'Ceiling light · turn on':'Ceiling light · turn off');},[on,onHover,playSwitch]);
@@ -215,14 +234,13 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
         onPointerUp={event=>{if(gesture.current?.id===event.pointerId){event.stopPropagation();release();}}}
         onPointerCancel={release} onLostPointerCapture={release}
         onClick={event=>{event.stopPropagation();if(interactive&&!suppressClick.current&&event.delta<=5)toggle();}}>
-        <primitive object={model}/>
+        <Suspense fallback={null}><CeilingFixtureModel on={on} basketScore={basketScore} fireflyFlicker={fireflyFlicker} reduced={reduced} onLightReady={syncLightPosition}/></Suspense>
       </group>
     </InteractiveObject>
     <primitive object={lightTarget}/>
-    <spotLight userData={{cacheStationaryShadow:true}} ref={spot} position={lightPosition} target={lightTarget} color="#ffd09a" intensity={on?65:0} distance={14} decay={2}
+    <spotLight userData={{cacheStationaryShadow:true}} ref={spot} position={[0,-3.5,0]} target={lightTarget} color="#ffd09a" intensity={on?65:0} distance={14} decay={2}
       angle={Math.PI* .42} penumbra={1} castShadow shadow-mapSize={[512,512]}
       shadow-camera-near={.1} shadow-camera-far={14} shadow-normalBias={.025} shadow-bias={-.0001}/>
-    <pointLight ref={fill} position={bulb} color="#ffd09a" intensity={on?3:0} distance={5} decay={2}/>
     </group></group>
   </group>;
 }

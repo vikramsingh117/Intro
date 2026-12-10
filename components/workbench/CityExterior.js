@@ -402,7 +402,7 @@ function NightStars({ twinkle=false }) {
   </points>;
 }
 
-function CrescentMoon({ lighting=true }) {
+function CrescentMoon() {
   const textures=useMemo(()=>[
     crescentTexture(),
     radialTexture([[0,'#f4f7ffbb'],[.18,'#c8dbff80'],[.48,'#7ba5e236'],[1,'#5784c000']]),
@@ -415,21 +415,19 @@ function CrescentMoon({ lighting=true }) {
     <sprite position={MOON_POSITION} scale={[.78,.78,1]} raycast={()=>null}>
       <spriteMaterial map={textures[0]} color="#dbe8ff" transparent depthWrite={false} toneMapped={false} rotation={-.18}/>
     </sprite>
-    {lighting&&<pointLight position={MOON_POSITION} color="#9ebfff" intensity={12} distance={32} decay={2}/>}
   </group>;
 }
 
-function CelestialBody({ year, glareActive=false, twinkleActive=false, lighting=true }) {
+function CelestialBody({ year, glareActive=false, twinkleActive=false }) {
   if(year==='2021')return <>
     <group position={SUN_POSITION}>
       <mesh raycast={()=>null}><sphereGeometry args={[.5,32,20]}/><meshBasicMaterial color="#ffdc86" toneMapped={false}/></mesh>
-      {lighting&&<pointLight color="#ffd18a" intensity={68} distance={48} decay={2}/>}
     </group>
     {glareActive&&<SunGlare/>}
   </>;
   if(year==='2026')return <>
     <NightStars twinkle={twinkleActive}/>
-    <CrescentMoon lighting={lighting}/>
+    <CrescentMoon/>
   </>;
   return null;
 }
@@ -571,12 +569,11 @@ function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
           <spriteMaterial map={glowTexture} color="#ffb457" transparent opacity={Math.min(1,.34*mistScale*fogGlow)} depthWrite={false} toneMapped={false} blending={AdditiveBlending}/>
         </sprite>
       </>}
-      {lighting&&lightIntensity>0&&<pointLight position={[0,-.06,0]} color="#ffbe68" intensity={lightIntensity} distance={lightDistance} decay={2}/>}
     </group>
   </group>;
 }
 
-function CityStreetlights({ base, settings, year='2026', lighting=true }) {
+function CityStreetlights({ base, settings, year='2026' }) {
   const glowTexture=useMemo(
     ()=>radialTexture([[0,'#fff3d1ee'],[.18,'#ffd085aa'],[.5,'#ffab4842'],[1,'#ff963000']]),
     [],
@@ -589,15 +586,13 @@ function CityStreetlights({ base, settings, year='2026', lighting=true }) {
   const fogTop=base+(settings.fogHeight??2);
   const mistScale=Math.min(1.35,Math.max(.35,settings.fogDensity??.65));
   return <group name="city-streetlights" position={[0,fogTop,0]}>
-    {lights.map((config,index)=><StreetlightItem key={index} config={config} glowTexture={glowTexture} mistScale={mistScale} lighting={lighting}/>)}
+    {lights.map((config,index)=><StreetlightItem key={index} config={config} glowTexture={glowTexture} mistScale={mistScale}/>)}
   </group>;
 }
 
-export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false }) {
+function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=false, optimised=false, treatment }) {
   const { scene } = useLoader(CityGLTFLoader, CITY_MODEL_URL);
   const { invalidate } = useThree();
-  const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
-  const warmTarget = useMemo(() => new Object3D(), []);
   const model = useMemo(() => {
     const clone = scene.clone(true);
     const bounds = new Box3().setFromObject(clone);
@@ -642,19 +637,25 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
   }, [model,settings.emissive,treatment.emissive,invalidate]);
   const base = useMemo(() => new Box3().setFromObject(model).min.y, [model]);
   const heightScale=settings.heightScale??1;
+  return <group rotation={[(settings.tilt??0)*Math.PI/180,settings.rotation*Math.PI/180,0]}>
+    <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
+    <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady}/></Suspense></group>
+  </group>;
+}
+
+export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true }) {
+  const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
+  const warmTarget = useMemo(() => new Object3D(), []);
   return <>
   <group position={[settings.x,settings.y,settings.z]}>
-    <group rotation={[(settings.tilt??0)*Math.PI/180,settings.rotation*Math.PI/180,0]}>
-      <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
-      <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} lighting={!optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady}/></Suspense></group>
-    </group>
+    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />
       <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
       <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
     </>}
   </group>
-  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
+  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised}/>
   {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}
   {rain&&<CityRain reduced={reduced}/>}
   </>;

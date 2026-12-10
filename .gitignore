@@ -32,3 +32,6 @@ yarn-error.log*
 # vercel
 .vercel
 .env*
+
+# benchmark artifacts (videos and raw JSON traces)
+/benchmark-results/

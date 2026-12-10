@@ -73,8 +73,10 @@ This document records every verified bottleneck audited across the codebase, all
    - Replaced `CityExterior`'s 6-face cube `pointLight` shadow map with a single-frustum `spotLight` + target, and gated building `castShadow` to `!optimised && outside`.
    - Configured `<Canvas>` with `alpha: false`, `powerPreference: 'high-performance'`, and capped `dpr` at `[1, 1.5]` during `notebook || upliance || workBoard` (and `1` otherwise), avoiding 4× pixel jumps on high-DPI zoom transitions.
 
-6. **Reduced Train Point Light Shading Cost (`CityTrain.js`)**
-   - Reduced permanent `cabinLight` point lights from 2 per track to 1 (-2 point lights evaluated across all room/city PBR shaders).
+6. **Reduced Train Point Light Shading Cost (`CityTrain.js`) & Eliminated Triple Shader Recompilation Storm (`WorkbenchScene.js`, `DeskLamp.js`, `CeilingLight.js`, `Fireflies.js`, `CityExterior.js`)**
+   - Set `gl.debug.checkShaderErrors = false` in production on `<Canvas>` `onCreated` (`WorkbenchScene.js`), avoiding ~75 synchronous `gl.getProgramInfoLog` / `gl.getShaderInfoLog` ANGLE `D3D11` stalls.
+   - Hoisted permanent lights (`DeskLamp`, `CeilingLight`, `Fireflies` striker, `CityExterior` warm/cool lights) outside `<Suspense>` and `screensReady` gates so light counts stay fixed from frame 1 instead of triggering 3 full scene shader recompile waves as models stream in.
+   - Replaced `DeskLamp`'s 6-face cube `pointLight` shadow map with a downward `spotLight` (`castShadow`) and removed 7 distant exterior `pointLight`s across `CityTrain` (`cabinLight`, `headlightPoint`) and `CityExterior` (`CrescentMoon`, `CelestialBody`, `CityStreetlights`), keeping all volumetric beam shaders, bulbs, emissives, and glow sprites intact.
 
 ---
 
@@ -114,7 +116,22 @@ This document records every verified bottleneck audited across the codebase, all
 
 ---
 
-## 5. Verification Results (Latest Run)
+## 5. Live Headed-Chromium GPU Benchmark (`main` vs `perf/after-hours-optimization`)
+
+Measured with [benchmark-compare.mjs](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/scripts/benchmark-compare.mjs) & [benchmark-hud.js](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/scripts/benchmark-hud.js) (`1440×900`, fresh clean cache per run, `ANGLE AMD Radeon(TM) Graphics D3D11`):
+
+- **Total Network Transferred**: **20.85 MB -> 5.49 MB (-73.7%)**
+- **Average FPS / 1% Low FPS**: **14.5 / 2.0 -> 22.7 / 8.0 FPS** (**+56.6% avg · +300% 1% low**; Drag `CP2` 1% low **2.0 -> 12.0 FPS**)
+- **Avg Draw Calls / WebGL Frame**: **1,055.8 -> 343.2 (-67.5%)**
+- **Avg Triangles / WebGL Frame**: **1,355,463 -> 225,173 (-83.4%)**
+- **Texture Uploads (`texImage2D`)**: **74.97 MB -> 31.31 MB (-58.2%)**
+- **Runtime Long Tasks (>50 ms)**: **36,036 ms -> 2,016 ms (-94.4%)** (20s scripted exploration finished in **20,003 ms** vs **57,964 ms** on `main`)
+- **JS Heap at End**: **84.9 MB -> 40.0 MB (-52.9%)**
+- Full report & recorded side-by-side comparison artifacts: [BENCHMARK_COMPARISON.md](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/BENCHMARK_COMPARISON.md)
+
+---
+
+## 6. Verification Results (Latest Run)
 
 - **`node --test tests/*.test.mjs`**: **53 passed, 1 failed** (out of 54 total tests).
   - All 53 unit tests covering `city-shutter`, `artwork-loading`, `notebook-paper`, `paper-rendering`, `room-hover`, `shadow-motion`, `shadow-cursor-hover`, `window-zoom`, `upliance-artwork`, basketball physics, virtual terminal, and visitor info passed.

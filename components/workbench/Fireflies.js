@@ -1,6 +1,6 @@
 // Animates a three-firefly swarm through the plant, monitor, chair, lights, and radio.
 // Fireflies skip expensive shadow-map casting so stationary-light shadow caches stay valid while the swarm flies.
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { AnimationMixer, Box3, Quaternion, Vector3 } from 'three';
 import { RoomGLTFLoader } from './gltfLoader';
@@ -10,7 +10,7 @@ const MODEL_URL = '/models/firefly/optimized.gltf';
 import { LOOP_SECONDS, SWARM, choreography, liveFireflies } from './fireflyChoreography.mjs';
 const MODEL_FORWARD = new Vector3(0, -1, 0);
 const RECOIL_AXIS = new Vector3(0, 0, 1);
-function Firefly({ optimised, paused, source, animations, config, reduced, onLightHit }) {
+function Firefly({ optimised, paused, source, animations, config, reduced, onLightHit, strikerLight }) {
   const group = useRef(null);
   const elapsed = useRef(0);
   const impactCycle = useRef(-1);
@@ -78,6 +78,7 @@ function Firefly({ optimised, paused, source, animations, config, reduced, onLig
     }
     const resting = choreography(flightTime, config, point, tangent);
     group.current.position.copy(point);
+    if (config.striker && strikerLight?.current) strikerLight.current.position.copy(point);
     // The reusable position vector stays owned by this firefly; pixel consumers only read it.
     const sample = liveFireflies.get(config.seed);
     if (sample) sample.time = flightTime;
@@ -101,14 +102,23 @@ function Firefly({ optimised, paused, source, animations, config, reduced, onLig
       <sphereGeometry args={[.0192, 10, 7]}/>
       <meshStandardMaterial color="#fff6a8" emissive="#ceff45" emissiveIntensity={8} toneMapped={false}/>
     </mesh>
-    {!optimised && config.striker && <pointLight color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
   </group>;
 }
 
-export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit }) {
+function FireflySwarm({ optimised, paused, reduced, onLightHit, strikerLight }) {
   const { scene, animations } = useLoader(RoomGLTFLoader, MODEL_URL);
+  return <>
+    {SWARM.map(config => <Firefly optimised={optimised} paused={paused} key={config.seed} source={scene} animations={animations} config={config} reduced={reduced} onLightHit={onLightHit} strikerLight={strikerLight}/>)}
+  </>;
+}
+
+export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit }) {
+  const strikerLight = useRef(null);
   return <group name="Firefly swarm">
-    {SWARM.map(config => <Firefly optimised={optimised} paused={paused} key={config.seed} source={scene} animations={animations} config={config} reduced={reduced} onLightHit={onLightHit}/>)}
+    {!optimised && <pointLight ref={strikerLight} color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
+    <Suspense fallback={null}>
+      <FireflySwarm optimised={optimised} paused={paused} reduced={reduced} onLightHit={onLightHit} strikerLight={strikerLight}/>
+    </Suspense>
   </group>;
 }
 

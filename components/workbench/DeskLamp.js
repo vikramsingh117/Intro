@@ -1,17 +1,13 @@
 // Loads the interactive desk lamp, synchronizing its bulb material and real light with room state.
 // It registers a shared room action, plays switch feedback, and briefly pulses from basketball scores.
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import useBasketPulse from './useBasketPulse';
 import useSwitchSound from './useSwitchSound';
 import { useLoader, useThree } from '@react-three/fiber';
 import { RoomGLTFLoader } from './gltfLoader';
-import { Box3, Vector3 } from 'three';
+import { Box3, Object3D, Vector3 } from 'three';
 
-export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction }) {
-  const light = useRef(null);
-  const playSwitch=useSwitchSound();
-  const toggle=useCallback(()=>{playSwitch(!on);onToggle();},[on,onToggle,playSwitch]);
-  useEffect(()=>registerRoomAction?.('desk-lamp',toggle),[registerRoomAction,toggle]);
+function DeskLampModel({ on, basketScore, reduced, toggle, bulbRef, onBulbReady }) {
   const { scene } = useLoader(RoomGLTFLoader, '/models/desk-lamp.glb');
   const { invalidate, gl } = useThree();
   const { model, scale, offset, bulb, materials } = useMemo(() => {
@@ -33,19 +29,49 @@ export default function DeskLamp({ basketScore, reduced, on, onToggle, registerR
     return { model, scale, offset, bulb, materials };
   }, [scene]);
   useEffect(() => {
+    bulbRef.current = bulb;
+    onBulbReady?.(bulb);
+  }, [bulb, bulbRef, onBulbReady]);
+  useEffect(() => {
     materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = on ? 2.3 : 0; });
     invalidate();
   }, [on, materials, invalidate]);
   useEffect(() => () => { materials.forEach(material => material.dispose()); gl.domElement.style.cursor = ''; }, [materials, gl]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
-    if (light.current) light.current.intensity = 32 * intensity;
     materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = 2.3 * intensity; });
   });
+  return <group onClick={event => { event.stopPropagation(); if (event.delta <= 5) toggle(); }}>
+    <group scale={scale}><primitive object={model} position={offset} /></group>
+  </group>;
+}
+
+export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction }) {
+  const light = useRef(null);
+  const bulbRef = useRef(new Vector3(0, 2.35, 0));
+  const lightTarget = useMemo(() => {
+    const target = new Object3D();
+    target.position.set(0, -4, 0);
+    return target;
+  }, []);
+  const { invalidate } = useThree();
+  const playSwitch=useSwitchSound();
+  const toggle=useCallback(()=>{playSwitch(!on);onToggle();},[on,onToggle,playSwitch]);
+  useEffect(()=>registerRoomAction?.('desk-lamp',toggle),[registerRoomAction,toggle]);
+  const syncBulb = useCallback(bulb => {
+    if (light.current) light.current.position.copy(bulb);
+    lightTarget.position.set(bulb.x, bulb.y - 6, bulb.z);
+    invalidate();
+  }, [lightTarget, invalidate]);
+  useBasketPulse(basketScore, reduced, gain => {
+    const intensity = gain === null ? (on ? 1 : 0) : gain;
+    if (light.current) light.current.intensity = 45 * intensity;
+  });
   return <group position={[-3.35, -1.49, -.45]}>
-    <group onClick={event => { event.stopPropagation(); if (event.delta <= 5) toggle(); }}>
-      <group scale={scale}><primitive object={model} position={offset} /></group>
-    </group>
-    <pointLight ref={light} userData={{cacheStationaryShadow:true}} position={bulb} color="#ffc276" intensity={on ? 32 : 0} distance={8} decay={2} castShadow shadow-mapSize={[512,512]} shadow-normalBias={.03} />
+    <Suspense fallback={null}>
+      <DeskLampModel on={on} basketScore={basketScore} reduced={reduced} toggle={toggle} bulbRef={bulbRef} onBulbReady={syncBulb} />
+    </Suspense>
+    <primitive object={lightTarget} />
+    <spotLight ref={light} userData={{cacheStationaryShadow:true}} position={[0, 2.35, 0]} target={lightTarget} color="#ffc276" intensity={on ? 45 : 0} distance={9} angle={Math.PI * .48} penumbra={.92} decay={2} castShadow shadow-mapSize={[512,512]} shadow-bias={-.0004} shadow-normalBias={.03} />
   </group>;
 }
