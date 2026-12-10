@@ -1,0 +1,607 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0",
+    "extras": {
+      "author": "3DHaupt (https://sketchfab.com/dennish2010)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/superconductor-train-concept-wip-7ZA2tOVNoMbYbll27zJ0RWsMdxC",
+      "title": "superconductor train concept WIP"
+    }
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 15048,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 9483,
+      "max": [
+        5.942770004272461,
+        45.35602951049805,
+        0.5301200151443481
+      ],
+      "min": [
+        -5.942770004272461,
+        5.15185022354126,
+        -10.570759773254395
+      ],
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5120,
+      "count": 9483,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 9483,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 32730,
+      "normalized": false,
+      "byteOffset": 30096,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 19966,
+      "max": [
+        3.2811999320983887,
+        42.978599548339844,
+        4.468410015106201
+      ],
+      "min": [
+        -3.2811999320983887,
+        4.932300090789795,
+        -0.6725900173187256
+      ],
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5120,
+      "count": 19966,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 5
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 19966,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 6
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1740,
+      "normalized": false,
+      "byteOffset": 95556,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1324,
+      "max": [
+        2.3790600299835205,
+        42.87649917602539,
+        4.313930034637451
+      ],
+      "min": [
+        -2.3790600299835205,
+        6.8983001708984375,
+        1.8041000366210938
+      ],
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 7
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5120,
+      "count": 1324,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 8
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1788,
+      "normalized": false,
+      "byteOffset": 99036,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1273,
+      "max": [
+        0.879040002822876,
+        20.947540283203125,
+        2.764970064163208
+      ],
+      "min": [
+        -0.879040002822876,
+        20.60124969482422,
+        1.0171899795532227
+      ],
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 9
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5120,
+      "count": 1273,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 10
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1273,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 11
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 102612,
+      "target": 34963,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 0,
+          "byteLength": 29072,
+          "mode": "TRIANGLES",
+          "byteStride": 2,
+          "count": 51306
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 102612,
+      "byteLength": 113796,
+      "target": 34962,
+      "byteStride": 12,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 29072,
+          "byteLength": 83992,
+          "mode": "ATTRIBUTES",
+          "byteStride": 12,
+          "count": 9483
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 216408,
+      "byteLength": 37932,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 113064,
+          "byteLength": 19409,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 9483
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 254340,
+      "byteLength": 75864,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 132476,
+          "byteLength": 57860,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 9483
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 330204,
+      "byteLength": 239592,
+      "target": 34962,
+      "byteStride": 12,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 190336,
+          "byteLength": 176419,
+          "mode": "ATTRIBUTES",
+          "byteStride": 12,
+          "count": 19966
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 569796,
+      "byteLength": 79864,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 366756,
+          "byteLength": 38023,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 19966
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 649660,
+      "byteLength": 159728,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 404780,
+          "byteLength": 120941,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 19966
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 809388,
+      "byteLength": 15888,
+      "target": 34962,
+      "byteStride": 12,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 525724,
+          "byteLength": 11666,
+          "mode": "ATTRIBUTES",
+          "byteStride": 12,
+          "count": 1324
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 825276,
+      "byteLength": 5296,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 537392,
+          "byteLength": 1968,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 1324
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 830572,
+      "byteLength": 15276,
+      "target": 34962,
+      "byteStride": 12,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 539360,
+          "byteLength": 10340,
+          "mode": "ATTRIBUTES",
+          "byteStride": 12,
+          "count": 1273
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 845848,
+      "byteLength": 5092,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 549700,
+          "byteLength": 3657,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 1273
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 850940,
+      "byteLength": 10184,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 553360,
+          "byteLength": 7296,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 1273
+        }
+      }
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 0
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/material_baseColor.webp"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "optimized.bin",
+      "byteLength": 560656
+    },
+    {
+      "byteLength": 861124,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "fallback": true
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "material",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    },
+    {
+      "name": "material_1",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8,
+          0.8,
+          0.8,
+          1
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    },
+    {
+      "name": "material_2",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.47752800000000006,
+          0.571808,
+          0.6288576,
+          0.03
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0
+      }
+    },
+    {
+      "name": "Material",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8,
+          0.8,
+          0.8,
+          1
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Plane.016_0",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    },
+    {
+      "name": "Plane.016_1",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 5,
+            "NORMAL": 6,
+            "TEXCOORD_0": 7
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 4
+        }
+      ]
+    },
+    {
+      "name": "Plane.016_2",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 9,
+            "NORMAL": 10
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 8
+        }
+      ]
+    },
+    {
+      "name": "Plane.016_3",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 12,
+            "NORMAL": 13,
+            "TEXCOORD_0": 14
+          },
+          "mode": 4,
+          "material": 3,
+          "indices": 11
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Sketchfab_model",
+      "rotation": [
+        -0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "Root",
+      "children": [
+        2
+      ]
+    },
+    {
+      "name": "Plane.016",
+      "translation": [
+        0,
+        -23.79629,
+        6.989860000000001
+      ],
+      "children": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "Plane.016_0",
+      "mesh": 0
+    },
+    {
+      "name": "Plane.016_1",
+      "mesh": 1
+    },
+    {
+      "name": "Plane.016_2",
+      "mesh": 2
+    },
+    {
+      "name": "Plane.016_3",
+      "mesh": 3
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+  ],
+  "extensionsRequired": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+  ]
+}

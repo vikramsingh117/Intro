@@ -1,20 +1,20 @@
 // Tracks byte-level download progress and shutter kinematics for the sideloaded window city and trains.
 // Pure helpers here allow unit tests to verify asset extraction, monotonic progress, and shutter motion without WebGL.
 export const CITY_MODEL_URL = '/models/city/optimized.gltf';
-export const TRAIN_MODEL_URL = '/models/train/scene.gltf';
+export const TRAIN_MODEL_URL = '/models/train/optimized.gltf';
 export const CITY_DOWNLOAD_WEIGHT = 0.94;
 
 export const KNOWN_CITY_ASSET_BYTES = {
-  '/models/city/optimized.gltf': 4272,
-  '/models/city/scene.bin': 589152,
+  '/models/city/optimized.gltf': 7950,
+  '/models/city/optimized.bin': 87504,
   '/models/city/optimized/Background_Night_Buildings_baseColor.webp': 228856,
   '/models/city/optimized/Background_Night_Buildings_clearcoat.webp': 76432,
   '/models/city/optimized/Background_Night_Buildings_emissive.webp': 225198,
   '/models/city/optimized/Background_Night_Buildings_metallicRoughness.webp': 122974,
   '/models/city/optimized/Background_Night_Buildings_normal.webp': 220768,
-  '/models/train/scene.gltf': 9058,
-  '/models/train/scene.bin': 2582680,
-  '/models/train/textures/material_baseColor.jpeg': 2691423,
+  '/models/train/optimized.gltf': 12156,
+  '/models/train/optimized.bin': 560656,
+  '/models/train/optimized/material_baseColor.webp': 124092,
 };
 
 export const WINDOW_CENTER_X = -3.3;

@@ -10,14 +10,12 @@ import { preloadAboutJourney } from './loadAboutJourney';
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import useStickyNotes from './useStickyNotes';
 import StickyNotesUI from './StickyNotesUI';
-import GlassesOverlay from './GlassesOverlay';
 import { DEFAULT_LENS_SETTINGS } from './lensSettings';
 import { DEFAULT_PROP_PLACEMENT } from './propPlacement';
 import DesktopWorkspace from './DesktopWorkspace';
 import ShadowCursor from './ShadowCursor';
 import { CELEBRATION_MS } from './basketball.mjs';
 import { initialPaperInventory, consumePaper, refillPage, STARTING_PAPER_COUNT } from './paperInventoryState.mjs';
-import PaperFlick from './PaperFlick';
 import RoomHoverLabel, { useRoomHoverStore } from './RoomHoverLabel';
 import DesktopZoomControl from './DesktopZoomControl';
 import { NOTEBOOK_PAGES, notebookPagesForYear } from './notebookPages';
@@ -27,6 +25,8 @@ import { DEFAULT_ROOM_YEAR, roomYearFor } from './roomYears.mjs';
 import styles from '../../styles/Workbench.module.css';
 import transitionStyles from '../../styles/RoomYearTransition.module.css';
 const Scene = dynamic(() => import('./WorkbenchScene'), { ssr:false });
+const GlassesOverlay = dynamic(() => import('./GlassesOverlay'), { ssr:false });
+const PaperFlick = dynamic(() => import('./PaperFlick'), { ssr:false });
 class Boundary extends Component {
   state = { failed:false };
   static getDerivedStateFromError() { return {failed:true}; }

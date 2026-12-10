@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { LoadingManager } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   CITY_MODEL_URL,
   KNOWN_CITY_ASSET_BYTES,
@@ -131,6 +132,7 @@ export function useCityLoadProgress() {
 export class CityGLTFLoader extends GLTFLoader {
   constructor(manager) {
     super(manager || cityLoadingManager);
+    this.setMeshoptDecoder(MeshoptDecoder);
   }
 
   load(url, onLoad, onProgress, onError) {

@@ -9,16 +9,20 @@ const nextConfig = {
 
   // CDN & caching headers
   async headers() {
+    const assetCache = (value) => [{ key: 'Cache-Control', value }];
     return [
       {
         source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
+        headers: assetCache('public, max-age=31536000, immutable'),
       },
+      {
+        source: '/fonts/:path*',
+        headers: assetCache('public, max-age=31536000, immutable'),
+      },
+      ...['/models/:path*', '/images/:path*', '/audio/:path*'].map((source) => ({
+        source,
+        headers: assetCache('public, max-age=604800, stale-while-revalidate=2592000'),
+      })),
     ];
   },
 };

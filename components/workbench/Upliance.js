@@ -7,12 +7,12 @@ import { UPLIANCE_WORK } from './uplianceWork';
 import { DEFAULT_PROP_PLACEMENT } from './propPlacement';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Box3, BoxHelper, CanvasTexture, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 
 const noRaycast=()=>{};
 const LEDS=Array.from({length:56},(_,i)=>i*Math.PI*2/56);
 export default function Upliance({ celebrating=false, keyboardFocused=false, registerRoomAction, placement=DEFAULT_PROP_PLACEMENT.upliance, reduced=false, interactive=true, onHover=()=>{}, focused=false, zoomComplete=false, preloadArtwork=false, onReady, workPage=0, onSelect=()=>{}, controlsRef }) {
-  const {scene}=useLoader(GLTFLoader,'/models/upliance/interactive.glb');
+  const {scene}=useLoader(RoomGLTFLoader,'/models/upliance/interactive.glb');
   const display=useLoader(TextureLoader,'/images/upliance-display.svg');
   // Showcase artwork must never suspend the appliance itself.
   const [artworkImages,setArtworkImages]=useState({});
@@ -76,7 +76,7 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, reg
   },[workPage,pageImage,mobile,gl]);
   useEffect(()=>()=>workTexture.dispose(),[workTexture]);
   useEffect(()=>{invalidate();},[workTexture,invalidate]);
-  const progress=useRef(0),screenMaterial=useRef(null),leds=useRef(null),spill=useRef(null),hitArea=useRef(null);
+  const progress=useRef(0),screenMaterial=useRef(null),leds=useRef(null),spill=useRef(null),hitArea=useRef(null),lastClip=useRef('');
   const ledMaterial=useMemo(()=>new MeshStandardMaterial({color:'#b0d4ff',emissive:'#3878ff',emissiveIntensity:0,transparent:true,opacity:0,depthWrite:false}),[]);
   useEffect(()=>()=>ledMaterial.dispose(),[ledMaterial]);
   useLayoutEffect(()=>{const transform=new Object3D();LEDS.forEach((angle,i)=>{transform.position.set(Math.cos(angle)*9.95,0,Math.sin(angle)*9.95);transform.rotation.y=-angle;transform.updateMatrix();leds.current.setMatrixAt(i,transform.matrix);});leds.current.instanceMatrix.needsUpdate=true;invalidate();},[invalidate]);
@@ -138,13 +138,19 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, reg
       panel.current.updateWorldMatrix(true,false);camera.updateMatrixWorld();
       const corners=[[-8.64,5.34],[8.64,5.34],[8.64,-5.34],[-8.64,-5.34]].map(([x,y])=>{
         projectedEdge.set(x,y,.03).applyMatrix4(panel.current.matrixWorld).project(camera);
-        return `${(projectedEdge.x+1)*size.width/2}px ${(1-projectedEdge.y)*size.height/2}px`;
+        return `${((projectedEdge.x+1)*size.width/2).toFixed(1)}px ${((1-projectedEdge.y)*size.height/2).toFixed(1)}px`;
       });
-      const surface=controlsRef.current.querySelector('[data-display-surface]');
-      surface.style.clipPath=`polygon(${corners.join(',')})`;
-      projectedEdge.set(0,0,.03).applyMatrix4(panel.current.matrixWorld).project(camera);
-      surface.dataset.centerX=String((projectedEdge.x+1)*size.width/2);
-    }
+      const clip=`polygon(${corners.join(',')})`;
+      if(lastClip.current!==clip){
+        lastClip.current=clip;
+        const surface=controlsRef.current.querySelector('[data-display-surface]');
+        if(surface){
+          surface.style.clipPath=clip;
+          projectedEdge.set(0,0,.03).applyMatrix4(panel.current.matrixWorld).project(camera);
+          surface.dataset.centerX=String((projectedEdge.x+1)*size.width/2);
+        }
+      }
+    }else if(lastClip.current)lastClip.current='';
 
     const target=active?1:0;
     let value=reduced?target:MathUtils.damp(progress.current,target,5,Math.min(dt,.05));

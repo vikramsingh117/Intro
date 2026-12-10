@@ -29,7 +29,7 @@ function BoardZoom({ id, month, leaving, lampOn, radioPlaying, ceilingOn, projec
   </div></div>;
 }
 
-export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, cityReady=true, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, onGuideEvent }) {
+export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[], visible=true, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, cityReady=true, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, onGuideEvent }) {
   const setWindowBack = useContext(WindowBackContext);
   const [layoutEditor,setLayoutEditor]=useState(false);
   useEffect(()=>setLayoutEditor(new URLSearchParams(window.location.search).get('pixel-editor')==='1'),[]);
@@ -167,7 +167,7 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
           {detail.href && <a data-analytics="semantic" onClick={() => trackInteraction('journey_link', `${STOPS[index].year}:${selected}`)} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.link} ↗ <span className={styles.srOnly}>(opens in a new tab)</span></a>}
         </article>
       </section> : <div className={styles.room}>
-        <div className={styles.sceneViewport}><PixelDeskScene month={month} previousMonth={previousMonth} transitioning={transitioning} onSelect={selectObject} layoutEditor={layoutEditor} lampOn={lampOn} ceilingOn={ceilingOn} radioPlaying={radioPlaying} wallNotes={wallNotes} projectorState={projectorState} onProjectorChange={onProjectorChange} disabled={intro !== 'ready'} hasWindowAction={!!onOpenWindow} windowLoading={!!onOpenWindow && !cityReady} objectRefs={objectRefs}/></div>
+        <div className={styles.sceneViewport}><PixelDeskScene month={month} previousMonth={previousMonth} transitioning={transitioning} visible={visible} onSelect={selectObject} layoutEditor={layoutEditor} lampOn={lampOn} ceilingOn={ceilingOn} radioPlaying={radioPlaying} wallNotes={wallNotes} projectorState={projectorState} onProjectorChange={onProjectorChange} disabled={intro !== 'ready'} hasWindowAction={!!onOpenWindow} windowLoading={!!onOpenWindow && !cityReady} objectRefs={objectRefs}/></div>
       </div>}
     </main>
     <nav className={styles.timeline} style={{ '--time-direction': timelineMotion.direction, '--time-stop': index }} aria-label="Journey year" onKeyDown={event => {

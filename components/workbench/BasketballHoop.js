@@ -3,21 +3,22 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { HOOP, hoopForWidth } from './basketball.mjs';
 
 export default function BasketballHoop() {
   const width = useThree(state => state.size.width);
   const hoop = hoopForWidth(width);
   const projected = useRef(new Vector3());
+  const lastProjected = useRef({ x: null, y: null });
   useFrame(({ camera, size, gl }) => {
     projected.current.set(hoop.x, hoop.y, hoop.z).project(camera);
     const x = Math.round((projected.current.x * .5 + .5) * size.width);
     const y = Math.round((-projected.current.y * .5 + .5) * size.height);
-    if (gl.domElement.dataset.hoopX !== String(x)) gl.domElement.dataset.hoopX = String(x);
-    if (gl.domElement.dataset.hoopY !== String(y)) gl.domElement.dataset.hoopY = String(y);
+    if (lastProjected.current.x !== x) { lastProjected.current.x = x; gl.domElement.dataset.hoopX = String(x); }
+    if (lastProjected.current.y !== y) { lastProjected.current.y = y; gl.domElement.dataset.hoopY = String(y); }
   });
-  const { scene } = useLoader(GLTFLoader, '/models/basketball-hoop/scene.gltf');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/basketball-hoop/scene.gltf');
   const model = useMemo(() => {
     const copy = scene.clone(true);
     copy.traverse(node => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });

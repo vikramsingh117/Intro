@@ -2,11 +2,11 @@
 // Fireflies uses the chair's world placement for its landed walking sequence.
 import { useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { Box3, Vector3 } from 'three';
 
 export default function Chair() {
-  const { scene } = useLoader(GLTFLoader, '/models/chair/optimized.gltf');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/chair/optimized.gltf');
   const model = useMemo(() => {
     const clone = scene.clone(true);
     clone.traverse(node => { if(node.isMesh) { node.castShadow=true; node.receiveShadow=true; } });

@@ -1,6 +1,6 @@
 // Renders persistent wall notes, editable drag behavior, and the desk-to-wall placement animation.
 // The parent notes API owns storage and mutations while this module converts them into Three.js textures and gestures.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, DoubleSide, Plane, SRGBColorSpace, Vector3 } from 'three';
 import notePaper from './notePaper';
@@ -62,17 +62,19 @@ function WallNote({ note, api, onHover }) {
   const { invalidate } = useThree();
   const bounds = useThree(state=>noteBoundsForWidth(state.size.width));
   const drag = useRef(null);
+  const [dragging, setDragging] = useState(false);
   const mesh = useRef(null);
   const texture = useNoteTexture(note.text,note.createdAt,note.id);
   const wall = useMemo(()=>new Plane(new Vector3(0,0,1),3.075),[]);
   const point = useMemo(()=>new Vector3(),[]);
-  return <InteractiveObject moving label={note.canEdit ? "Your note · drag to move, tap to edit" : "Visitor note · tap to read"} onHover={onHover} onFocus={()=>api.edit(note)}>
+  return <InteractiveObject moving={dragging} label={note.canEdit ? "Your note · drag to move, tap to edit" : "Visitor note · tap to read"} onHover={onHover} onFocus={()=>api.edit(note)}>
     <mesh ref={mesh} position={[note.x,note.y,-3.075]}
       onPointerDown={event=>{
         if(api.placing || api.busy || event.button!==0)return;
         event.stopPropagation();
         if(!event.ray.intersectPlane(wall,point))return;
         drag.current={id:event.pointerId,dx:note.x-point.x,dy:note.y-point.y,x:event.clientX,y:event.clientY,moved:false};
+        if(note.canEdit)setDragging(true);
         api.setDragging(true);event.target.setPointerCapture(event.pointerId);
       }}
       onPointerMove={event=>{
@@ -92,9 +94,9 @@ function WallNote({ note, api, onHover }) {
           mesh.current.position.set(note.x,note.y,-3.075);invalidate();
           api.move(note.id,x,y);
         } else if(!gesture.moved)api.edit(note);
-        drag.current=null;api.setDragging(false);event.target.releasePointerCapture(event.pointerId);
+        drag.current=null;setDragging(false);api.setDragging(false);event.target.releasePointerCapture(event.pointerId);
       }}
-      onPointerCancel={event=>{drag.current=null;api.setDragging(false);mesh.current.position.set(note.x,note.y,-3.075);event.target.releasePointerCapture(event.pointerId);}}
+      onPointerCancel={event=>{drag.current=null;setDragging(false);api.setDragging(false);mesh.current.position.set(note.x,note.y,-3.075);event.target.releasePointerCapture(event.pointerId);}}
       onClick={event=>event.stopPropagation()}>
       <planeGeometry args={[.72,.72]}/><meshStandardMaterial map={texture} roughness={.95} polygonOffset polygonOffsetFactor={-1}/>
     </mesh>
@@ -155,7 +157,7 @@ function FlyingNote({ api, reduced, placement }) {
 }
 export default function StickyNotes({ api, onHover, reduced, placement=DEFAULT_PROP_PLACEMENT.stickyNote }) {
   return <group>
-    <InteractiveObject moving label="Sticky notes · leave a message" onHover={onHover} onFocus={()=>api.edit()}>
+    <InteractiveObject label="Sticky notes · leave a message" onHover={onHover} onFocus={()=>api.edit()}>
       <group position={[placement.x,placement.y,placement.z]} rotation={[0,placement.rotation*Math.PI/180,0]} scale={placement.scale} onClick={event=>{event.stopPropagation();if(event.delta<=5)api.edit();}}>
         <mesh castShadow><boxGeometry args={[.72,.1,.72]}/><meshStandardMaterial color="#efd67f" roughness={.95}/></mesh>
         <mesh position={[0,.052,-.22]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.72,.15]}/><meshStandardMaterial color="#d9ba61"/></mesh>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import useBasketPulse from './useBasketPulse';
 import useSwitchSound from './useSwitchSound';
 import { useLoader, useThree } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { Box3, Vector3 } from 'three';
 
 export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction }) {
@@ -12,7 +12,7 @@ export default function DeskLamp({ basketScore, reduced, on, onToggle, registerR
   const playSwitch=useSwitchSound();
   const toggle=useCallback(()=>{playSwitch(!on);onToggle();},[on,onToggle,playSwitch]);
   useEffect(()=>registerRoomAction?.('desk-lamp',toggle),[registerRoomAction,toggle]);
-  const { scene } = useLoader(GLTFLoader, '/models/desk-lamp.glb');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/desk-lamp.glb');
   const { invalidate, gl } = useThree();
   const { model, scale, offset, bulb, materials } = useMemo(() => {
     const model = scene.clone(true);

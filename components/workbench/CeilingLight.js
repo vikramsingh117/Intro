@@ -5,7 +5,7 @@ import useTrackedState from './useTrackedState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Box3, Object3D, Plane, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import InteractiveObject from './InteractiveObject';
 import useSwitchSound from './useSwitchSound';
 import { createLightRope, stepLightRope, kickLightRope } from './lightRope.mjs';
@@ -20,7 +20,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
   const [on,setOn]=useState(true);
   useEffect(()=>{onPowerChange?.(on);},[on,onPowerChange]);
   const playSwitch=useSwitchSound();
-  const {scene}=useLoader(GLTFLoader,'/models/ceiling-light/optimized.gltf');
+  const {scene}=useLoader(RoomGLTFLoader,'/models/ceiling-light/optimized.gltf');
   const {invalidate,camera}=useThree();
   const fixture=useRef(null),wire=useRef(null),gesture=useRef(null),suppressClick=useRef(false);
   const rope=useRef(null);
@@ -41,19 +41,22 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
   const direction=useMemo(()=>new Vector3(),[]);
   const up=useMemo(()=>new Vector3(0,1,0),[]);
   const hit=useMemo(()=>new Vector3(),[]);
+  const wireSettled=useRef(false);
   useEffect(()=>{
     rope.current=createLightRope(ROPE_LENGTH,!reduced);
     if(reduced){rope.current.points.forEach((p,i)=>p.set(0,-ROPE_LENGTH*i/32,0));rope.current.previous.forEach((p,i)=>p.copy(rope.current.points[i]));rope.current.asleep=true;}
+    wireSettled.current=false;
     invalidate();
   },[reduced,invalidate]);
   useEffect(()=>{
     if (!basketScore || reduced || gesture.current) return;
+    wireSettled.current=false;
     kickLightRope(rope.current); invalidate();
   },[basketScore,reduced,invalidate]);
   useEffect(()=>{
     if(!fireflyHit)return;
     fireflyFlicker.current=performance.now();
-    if(!reduced&&!gesture.current)kickLightRope(rope.current);
+    if(!reduced&&!gesture.current){wireSettled.current=false;kickLightRope(rope.current);}
     invalidate();
   },[fireflyHit,reduced,invalidate]);
   const release=useCallback(()=>{
@@ -70,7 +73,10 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
   useFrame((_,delta)=>{
     if(!fixture.current||!wire.current||!rope.current)return;
     const state=rope.current;
-    stepLightRope(state,delta,pixelDrag.current?.destination || (gesture.current?.moved?gesture.current.destination:null),optimised);
+    const dragTarget=pixelDrag.current?.destination || (gesture.current?.moved?gesture.current.destination:null);
+    if(state.asleep&&!dragTarget&&!gesture.current&&wireSettled.current)return;
+    wireSettled.current=false;
+    stepLightRope(state,delta,dragTarget,optimised);
     const points=state.points,end=points[32];
     fixture.current.position.copy(end);
     ceilingLightBridge.x=end.x*25;
@@ -89,7 +95,9 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
       wire.current.setMatrixAt(i,segment.matrix);
     }
     wire.current.instanceMatrix.needsUpdate=true;
-    if(!state.asleep||gesture.current||Math.abs(fixture.current.rotation.x)+Math.abs(fixture.current.rotation.z)>.0001)invalidate();
+    const rotating=Math.abs(fixture.current.rotation.x)+Math.abs(fixture.current.rotation.z)>.0001;
+    if(!state.asleep||gesture.current||rotating)invalidate();
+    else wireSettled.current=true;
   });
   const startDrag=event=>{
     if(!interactive||event.button!==0||gesture.current)return;
@@ -127,13 +135,16 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
         const cutoff=bounds.max.y-NECK_OFFSET/scale,vertex=new Vector3();
         const indices=[],index=geometry.index,count=index?index.count:positions.count;
         for(let i=0;i<count;i+=3){
-          const triangle=[0,1,2].map(j=>index?index.getX(i+j):i+j);
-          if(triangle.every(j=>vertex.fromBufferAttribute(positions,j).applyMatrix4(node.matrixWorld).y<=cutoff+.00001))indices.push(...triangle);
+          const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+          if(vertex.fromBufferAttribute(positions,a).applyMatrix4(node.matrixWorld).y<=cutoff+.00001&&
+             vertex.fromBufferAttribute(positions,b).applyMatrix4(node.matrixWorld).y<=cutoff+.00001&&
+             vertex.fromBufferAttribute(positions,c).applyMatrix4(node.matrixWorld).y<=cutoff+.00001){
+            indices.push(a,b,c);
+          }
         }
         geometry.setIndex(indices);
-        const trimmed=geometry.toNonIndexed();geometry.dispose();
-        trimmed.computeBoundingBox();trimmed.computeBoundingSphere();
-        node.geometry=trimmed;geometries.push(trimmed);
+        geometry.computeBoundingBox();geometry.computeBoundingSphere();
+        node.geometry=geometry;geometries.push(geometry);
       }
       // Avoid magnifying the shade into wall-sized silhouettes from nearby lights.
       node.castShadow=false;node.receiveShadow=!isBulb;
@@ -141,8 +152,8 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
         const material=source.clone();materials.push(material);
         if(isBulb){
           material.emissive.set('#ffd29a');
-          // A luminous frosted bulb remains visible instead of disappearing through transmission.
-          material.transmission=.12;material.roughness=.3;
+          // Keep the bulb luminous without triggering Three.js's extra full-scene transmission pass.
+          material.transmission=0;material.transparent=true;material.opacity=.92;material.roughness=.3;
           bulbMaterials.push(material);
         }
         return material;

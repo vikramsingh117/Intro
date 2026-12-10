@@ -3,11 +3,11 @@
 import { useEffect, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { Box3, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { DEFAULT_PROP_PLACEMENT } from './propPlacement';
 
 export default function Stool({ placement=DEFAULT_PROP_PLACEMENT.stool }) {
-  const {scene}=useLoader(GLTFLoader,'/models/stool/optimized.gltf');
+  const {scene}=useLoader(RoomGLTFLoader,'/models/stool/optimized.gltf');
   const model=useMemo(()=>{
     const clone=scene.clone(true),bounds=new Box3().setFromObject(clone);
     const size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3()),scale=2.4/size.y;

@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import CityFog from './CityFog';
 import CityTrain from './CityTrain';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, HalfFloatType, Object3D, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import { CITY_MODEL_URL, CityGLTFLoader, markCityBundleReady } from './cityLoader';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
@@ -22,6 +22,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   const dpr = useThree(state => state.viewport.dpr);
   const pipeline = useRef(null);
   const bloomPass = useRef(null);
+  const outputPass = useRef(null);
   const pixelPass = useRef(null);
   const crayonPass = useRef(null);
   const sketchPass = useRef(null);
@@ -29,61 +30,59 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   const nonBlurLens = pixelLens || crayonLens || sketchLens;
   useEffect(() => {
     if(optimised)return;
-    const size = get().size;
-    const composer = new EffectComposer(gl);
+    const currentSize = get().size;
+    const currentDpr = get().viewport.dpr;
+    const maxSamples = gl.capabilities.maxSamples || 0;
+    const samples = maxSamples > 0 ? Math.min(4, maxSamples) : 0;
+    const rt = new WebGLRenderTarget(
+      Math.max(1, Math.floor(currentSize.width * currentDpr)),
+      Math.max(1, Math.floor(currentSize.height * currentDpr)),
+      { type: HalfFloatType, samples },
+    );
+    const composer = new EffectComposer(gl, rt);
     const render = new RenderPass(scene, camera);
     // Only HDR highlights bloom, keeping dark surfaces and lettering readable.
-    const bloom = new UnrealBloomPass(new Vector2(size.width, size.height), .55, .45, 1.05);
+    const bloom = new UnrealBloomPass(new Vector2(currentSize.width, currentSize.height), .55, .45, 1.05);
     bloomPass.current = bloom;
-    const pixel = new LensPixelatedPass(7, scene, camera, { normalEdgeStrength: .35, depthEdgeStrength: .45 });
-    pixel.enabled = false;
-    pixel.setLensLayout(size.width, size.height, size.width <= 760);
-    pixelPass.current = pixel;
-    const crayon = new LensCrayonPass(scene, camera, { normalEdgeStrength: .68, depthEdgeStrength: .76 });
-    crayon.enabled = false;
-    crayon.setLensLayout(size.width, size.height, size.width <= 760);
-    crayonPass.current = crayon;
-    const sketch = new LensSketchPass(scene, camera, { normalEdgeStrength: .82, depthEdgeStrength: .92 });
-    sketch.enabled = false;
-    sketch.setLensLayout(size.width, size.height, size.width <= 760);
-    sketchPass.current = sketch;
     const output = new OutputPass();
-    const smaa = new SMAAPass(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
-    // SMAA operates on the final display colors, after bloom and tone mapping.
-    // Its embedded lookup images load asynchronously; wake the demand renderer when ready.
-    smaa.enabled = false;
-    const lookupImages = [smaa.areaTexture.image, smaa.searchTexture.image];
+    outputPass.current = output;
+    let smaa = null;
+    let lookupImages = [];
     const enableSmaa = () => {
-      if (lookupImages.every(image => image.complete && image.naturalWidth > 0)) {
+      if (smaa && lookupImages.every(image => image.complete && image.naturalWidth > 0)) {
         smaa.enabled = true;
         invalidate();
       }
     };
-    lookupImages.forEach(image => image.addEventListener('load', enableSmaa));
-    enableSmaa();
     composer.addPass(render);
     composer.addPass(bloom);
-    composer.addPass(pixel);
-    composer.addPass(crayon);
-    composer.addPass(sketch);
     composer.addPass(output);
-    composer.addPass(smaa);
-    composer.setSize(size.width, size.height);
+    // Use native WebGL2 MSAA on the composer target; only fall back to multi-pass SMAA if MSAA is unavailable.
+    if (samples === 0) {
+      smaa = new SMAAPass(currentSize.width * currentDpr, currentSize.height * currentDpr);
+      smaa.enabled = false;
+      lookupImages = [smaa.areaTexture.image, smaa.searchTexture.image];
+      lookupImages.forEach(image => image.addEventListener('load', enableSmaa));
+      enableSmaa();
+      composer.addPass(smaa);
+    }
+    composer.setPixelRatio(currentDpr);
+    composer.setSize(currentSize.width, currentSize.height);
     pipeline.current = composer;
     invalidate();
     return () => {
       pipeline.current = null;
       bloomPass.current = null;
-      pixelPass.current = null;
-      crayonPass.current = null;
-      sketchPass.current = null;
+      outputPass.current = null;
+      const p = pixelPass.current; pixelPass.current = null;
+      const c = crayonPass.current; crayonPass.current = null;
+      const s = sketchPass.current; sketchPass.current = null;
       lookupImages.forEach(image => image.removeEventListener('load', enableSmaa));
-      render.dispose(); bloom.dispose(); pixel.dispose(); crayon.dispose(); sketch.dispose(); output.dispose(); smaa.dispose(); composer.dispose();
+      render.dispose(); bloom.dispose(); p?.dispose(); c?.dispose(); s?.dispose(); output.dispose(); smaa?.dispose(); composer.dispose();
     };
   }, [gl, scene, camera, get, invalidate, optimised]);
   useEffect(() => {
-    // Resize existing render targets instead of rebuilding shaders and SMAA textures.
-    // Keep the postprocessing targets at the renderer resolution when a close-up changes DPR.
+    // Resize existing render targets instead of rebuilding shaders.
     pipeline.current?.setPixelRatio(dpr);
     pipeline.current?.setSize(size.width, size.height);
     pixelPass.current?.setLensLayout(size.width, size.height, size.width <= 760);
@@ -91,18 +90,45 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
     sketchPass.current?.setLensLayout(size.width, size.height, size.width <= 760);
     invalidate();
   }, [size.width, size.height, dpr, invalidate, optimised]);
+  // Lazily construct non-blur lens passes only when the visitor wears those glasses.
   useEffect(() => {
+    if (optimised || !pipeline.current) return;
+    if (pixelLens && !pixelPass.current) {
+      const pass = new LensPixelatedPass(7, scene, camera, { normalEdgeStrength: .35, depthEdgeStrength: .45 });
+      pass.setLensLayout(size.width, size.height, size.width <= 760);
+      const outIdx = pipeline.current.passes.indexOf(outputPass.current);
+      pipeline.current.insertPass(pass, outIdx >= 0 ? outIdx : pipeline.current.passes.length);
+      pixelPass.current = pass;
+    }
     if (pixelPass.current) pixelPass.current.enabled = pixelLens;
     invalidate();
-  }, [pixelLens, invalidate, optimised]);
+  }, [pixelLens, scene, camera, size.width, size.height, invalidate, optimised]);
   useEffect(() => {
+    if (optimised || !pipeline.current) return;
+    if (crayonLens && !crayonPass.current) {
+      const pass = new LensCrayonPass(scene, camera, { normalEdgeStrength: .68, depthEdgeStrength: .76 });
+      pass.setLensLayout(size.width, size.height, size.width <= 760);
+      pass.updateSettings(lensSettings?.crayon);
+      const outIdx = pipeline.current.passes.indexOf(outputPass.current);
+      pipeline.current.insertPass(pass, outIdx >= 0 ? outIdx : pipeline.current.passes.length);
+      crayonPass.current = pass;
+    }
     if (crayonPass.current) crayonPass.current.enabled = crayonLens;
     invalidate();
-  }, [crayonLens, invalidate, optimised]);
+  }, [crayonLens, scene, camera, size.width, size.height, lensSettings, invalidate, optimised]);
   useEffect(() => {
+    if (optimised || !pipeline.current) return;
+    if (sketchLens && !sketchPass.current) {
+      const pass = new LensSketchPass(scene, camera, { normalEdgeStrength: .82, depthEdgeStrength: .92 });
+      pass.setLensLayout(size.width, size.height, size.width <= 760);
+      pass.updateSettings(lensSettings?.sketch);
+      const outIdx = pipeline.current.passes.indexOf(outputPass.current);
+      pipeline.current.insertPass(pass, outIdx >= 0 ? outIdx : pipeline.current.passes.length);
+      sketchPass.current = pass;
+    }
     if (sketchPass.current) sketchPass.current.enabled = sketchLens;
     invalidate();
-  }, [sketchLens, invalidate, optimised]);
+  }, [sketchLens, scene, camera, size.width, size.height, lensSettings, invalidate, optimised]);
   useEffect(() => {
     const passes=[pixelPass.current,crayonPass.current,sketchPass.current];
     if(glassesLeaving){
@@ -423,7 +449,7 @@ const CLOUD_LAYERS=[
 
 function RainClouds({ reduced }) {
   const clouds=useRef([]),invalidate=useThree(state=>state.invalidate);
-  const textures=useLoader(TextureLoader,['/images/rain-cloud-bank.png','/images/rain-cloud-wisp.png']);
+  const textures=useLoader(TextureLoader,['/images/rain-cloud-bank.webp','/images/rain-cloud-wisp.webp']);
   const gl=useThree(state=>state.gl);
   useEffect(()=>{
     const anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());
@@ -571,6 +597,7 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
   const { scene } = useLoader(CityGLTFLoader, CITY_MODEL_URL);
   const { invalidate } = useThree();
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
+  const warmTarget = useMemo(() => new Object3D(), []);
   const model = useMemo(() => {
     const clone = scene.clone(true);
     const bounds = new Box3().setFromObject(clone);
@@ -581,7 +608,7 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
     clone.position.sub(center.multiplyScalar(scale));
     clone.traverse(node => {
       if (!node.isMesh) return;
-      node.castShadow = !optimised;
+      node.castShadow = !optimised && outside;
       node.receiveShadow = !optimised;
       const tune = source => {
         const material = source.clone();
@@ -591,7 +618,7 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
       node.material = Array.isArray(node.material) ? node.material.map(tune) : tune(node.material);
     });
     return clone;
-  }, [scene,optimised]);
+  }, [scene,optimised,outside]);
   const [modelReady, setModelReady] = useState(false);
   const [trainReady, setTrainReady] = useState(false);
   const needsTrain = year === '2026' && !!(settings.tracks?.length);
@@ -621,8 +648,11 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
       <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
       <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} lighting={!optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady}/></Suspense></group>
     </group>
-    {!optimised&&<><pointLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={40} decay={2}/>
-    <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/></>}
+    {!optimised&&<>
+      <primitive object={warmTarget} />
+      <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
+      <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
+    </>}
   </group>
   <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
   {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}

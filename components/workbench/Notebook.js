@@ -40,14 +40,19 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
     return geometry;
   }), [pages]);
   useEffect(() => () => tornEdges.forEach(geometry => geometry.dispose()), [tornEdges]);
-  const textures = useMemo(() => pages.map((entry, page) => {
-    const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 840;
-    drawNotebook(canvas, entry, page, pages.length);
-    const map = new CanvasTexture(canvas); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
-    const left = map.clone(), right = map.clone();
-    left.repeat.x = right.repeat.x = .5; right.offset.x = .5;
-    return { map, left, right };
-  }), [pages]);
+  const textures = useMemo(() => {
+    const spread = document.createElement('canvas'); spread.width = 1200; spread.height = 840;
+    const makeHalfTexture = (sx) => {
+      const half = document.createElement('canvas'); half.width = 600; half.height = 840;
+      half.getContext('2d').drawImage(spread, sx, 0, 600, 840, 0, 0, 600, 840);
+      const texture = new CanvasTexture(half); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 4;
+      return texture;
+    };
+    return pages.map((entry, page) => {
+      drawNotebook(spread, entry, page, pages.length);
+      return { left: makeHalfTexture(0), right: makeHalfTexture(600) };
+    });
+  }, [pages]);
   useEffect(() => {
     let cancelled = false;
     const entries = pages.filter(entry => entry.image);
@@ -60,9 +65,9 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
         if (cancelled) return;
         const index = pages.indexOf(entry);
         const paint = (pageIndex, side) => {
-          const texture = textures[pageIndex];
-          drawNotebookDoodle(texture.map.image, image, entry.crop, side);
-          texture.map.needsUpdate = texture.left.needsUpdate = texture.right.needsUpdate = true;
+          const texture = side === 0 ? textures[pageIndex].left : textures[pageIndex].right;
+          drawNotebookDoodle(texture.image, image, entry.crop, side);
+          texture.needsUpdate = true;
         };
         paint(index, 1);
         // The reverse of this leaf appears on the following spread's left side.
@@ -76,7 +81,7 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
     });
     return () => { cancelled = true; images.forEach(image => { image.onload = image.onerror = null; }); };
   }, [pages, textures, invalidate, onImagesReady]);
-  useEffect(() => () => textures.forEach(({map,left,right}) => {map.dispose();left.dispose();right.dispose();}), [textures]);
+  useEffect(() => () => textures.forEach(({left,right}) => {left.dispose();right.dispose();}), [textures]);
   useEffect(() => {
     if(page === shownPage) return;
     if(reduced || !open || (page > shownPage && tornPages.includes(shownPage))) { setShownPage(page); setFlip(null); turn.current=null; return; }

@@ -1,16 +1,16 @@
 // Animates a three-firefly swarm through the plant, monitor, chair, lights, and radio.
-// Fireflies cast throttled, low-priority shadows but never receive them; lamp impacts also drive CeilingLight.
+// Fireflies skip expensive shadow-map casting so stationary-light shadow caches stay valid while the swarm flies.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { AnimationMixer, Box3, Quaternion, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils';
 
-const MODEL_URL = '/models/firefly/scene.gltf';
+const MODEL_URL = '/models/firefly/optimized.gltf';
 import { LOOP_SECONDS, SWARM, choreography, liveFireflies } from './fireflyChoreography.mjs';
 const MODEL_FORWARD = new Vector3(0, -1, 0);
 const RECOIL_AXIS = new Vector3(0, 0, 1);
-function Firefly({ optimised, source, animations, config, reduced, onLightHit }) {
+function Firefly({ optimised, paused, source, animations, config, reduced, onLightHit }) {
   const group = useRef(null);
   const elapsed = useRef(0);
   const impactCycle = useRef(-1);
@@ -25,10 +25,8 @@ function Firefly({ optimised, source, animations, config, reduced, onLightHit })
     const materials = [];
     clone.traverse(node => {
       if (!node.isMesh) return;
-      node.castShadow = true;
+      node.castShadow = false;
       node.receiveShadow = false;
-      // Their parent moves continuously, so refresh shared shadow maps less often than larger interactions.
-      node.userData.shadowMotionInterval = 1 / 15;
       const tune = material => {
         const copy = material.clone();
         if (copy.name === 'M_Firefly') copy.emissiveIntensity = 7;
@@ -45,7 +43,6 @@ function Firefly({ optimised, source, animations, config, reduced, onLightHit })
     clone.position.sub(center.multiplyScalar(scale));
     return { model: clone, mixer: new AnimationMixer(clone), materials };
   }, [source]);
-  useEffect(()=>{model.traverse(node=>{if(node.isMesh)node.castShadow=!optimised;});invalidate();},[model,optimised,invalidate]);
   useEffect(() => {
     const flyClip = animations.find(animation => animation.name.includes('Landed_Fly')) || animations[0];
     const idleClip = animations.find(animation => animation.name.includes('Landed_Idol'));
@@ -63,12 +60,14 @@ function Firefly({ optimised, source, animations, config, reduced, onLightHit })
       materials.forEach(material => material.dispose());
     };
   }, [animations, config.seed, config.wingSpeed, invalidate, materials, mixer, model]);
+  useEffect(() => { if (!paused && !reduced && !optimised) invalidate(); }, [paused, reduced, optimised, invalidate]);
   useFrame((_, delta) => {
     if (!group.current) return;
     if (reduced || optimised) {
       group.current.position.set(-6.2 + config.offset[0], -.2 + config.offset[1], .2 + config.offset[2]);
       return;
     }
+    if (paused) return;
     elapsed.current += Math.min(delta, .05);
     const flightTime = elapsed.current;
     const cycleNumber = Math.floor(flightTime / LOOP_SECONDS);
@@ -102,15 +101,15 @@ function Firefly({ optimised, source, animations, config, reduced, onLightHit })
       <sphereGeometry args={[.0192, 10, 7]}/>
       <meshStandardMaterial color="#fff6a8" emissive="#ceff45" emissiveIntensity={8} toneMapped={false}/>
     </mesh>
-    {!optimised&&<pointLight color="#d9ff72" intensity={2.1} distance={1.45} decay={2}/>}
+    {!optimised && config.striker && <pointLight color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
   </group>;
 }
 
-export default function Fireflies({ optimised = false, reduced = false, onLightHit }) {
-  const { scene, animations } = useLoader(GLTFLoader, MODEL_URL);
+export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit }) {
+  const { scene, animations } = useLoader(RoomGLTFLoader, MODEL_URL);
   return <group name="Firefly swarm">
-    {SWARM.map(config => <Firefly optimised={optimised} key={config.seed} source={scene} animations={animations} config={config} reduced={reduced} onLightHit={onLightHit}/>)}
+    {SWARM.map(config => <Firefly optimised={optimised} paused={paused} key={config.seed} source={scene} animations={animations} config={config} reduced={reduced} onLightHit={onLightHit}/>)}
   </group>;
 }
 
-useLoader.preload(GLTFLoader, MODEL_URL);
+useLoader.preload(RoomGLTFLoader, MODEL_URL);

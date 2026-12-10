@@ -26,39 +26,42 @@ function Photo({ revealed, reduced }) {
     if (progress < 1) state.invalidate();
     else transition.current = null;
   });
-  const texture = useLoader(TextureLoader, '/images/workbench-framed-photo.png');
+  const texture = useLoader(TextureLoader, '/images/workbench-framed-photo.webp');
   texture.colorSpace = SRGBColorSpace;
   const outline = useMemo(() => {
     const canvas = document.createElement('canvas');
-    const size = 512;
+    const size = 384;
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(texture.image, 0, 0, size, size);
-    const source = ctx.getImageData(0, 0, size, size);
-    const luminance = new Float32Array(size * size);
-    for (let i = 0; i < luminance.length; i++) {
-      const offset = i * 4;
-      luminance[i] = source.data[offset] * .2126 + source.data[offset + 1] * .7152 + source.data[offset + 2] * .0722;
+    const src = ctx.getImageData(0, 0, size, size).data;
+    const lum = new Float32Array(size * size);
+    for (let i = 0, o = 0; i < lum.length; i++, o += 4) {
+      lum[i] = src[o] * .2126 + src[o + 1] * .7152 + src[o + 2] * .0722;
     }
     const result = ctx.createImageData(size, size);
+    const out = result.data;
     for (let y = 0; y < size; y++) {
+      const row = y * size;
+      const innerY = y > 0 && y < size - 1;
       for (let x = 0; x < size; x++) {
-        const i = y * size + x;
+        const i = row + x;
         let edge = 0;
-        if (x > 0 && x < size - 1 && y > 0 && y < size - 1) {
+        if (innerY && x > 0 && x < size - 1) {
           // Sobel edges retain the subject and mountain contours without photo color.
-          const a = luminance[i - size - 1], b = luminance[i - size], c = luminance[i - size + 1];
-          const d = luminance[i - 1], f = luminance[i + 1];
-          const g = luminance[i + size - 1], h = luminance[i + size], j = luminance[i + size + 1];
+          const a = lum[i - size - 1], b = lum[i - size], c = lum[i - size + 1];
+          const d = lum[i - 1], f = lum[i + 1];
+          const g = lum[i + size - 1], h = lum[i + size], j = lum[i + size + 1];
           const horizontal = -a + c - 2 * d + 2 * f - g + j;
           const vertical = -a - 2 * b - c + g + 2 * h + j;
           edge = Math.min(1, Math.max(0, (Math.hypot(horizontal, vertical) - 35) / 110));
         }
         // Dark charcoal with muted warm contours fits the room at rest.
-        result.data[i * 4] = 23 + edge * 104;
-        result.data[i * 4 + 1] = 31 + edge * 94;
-        result.data[i * 4 + 2] = 32 + edge * 77;
-        result.data[i * 4 + 3] = 255;
+        const o = i * 4;
+        out[o] = 23 + edge * 104;
+        out[o + 1] = 31 + edge * 94;
+        out[o + 2] = 32 + edge * 77;
+        out[o + 3] = 255;
       }
     }
     ctx.putImageData(result, 0, 0);

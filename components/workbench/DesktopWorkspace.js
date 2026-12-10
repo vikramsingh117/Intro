@@ -1,19 +1,28 @@
 // Implements the projected monitor desktop, shortcuts, windows, taskbar, and app focus state.
 // It connects portfolio apps to physical room actions supplied by ProductWorkbench.
 import { trackInteraction } from '../../lib/visitor-analytics';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DesktopContextMenu from './DesktopContextMenu';
 import localPoint from './desktopPoint';
 import PortfolioApps, { PROFILE_LINKS } from './PortfolioApps';
-import Terminal from './Terminal';
-import TaskManager from './TaskManager';
-import AssetCredits, { FireflyCredit } from './AssetCredits';
-import AboutChat from '../AboutChat';
 import DesktopWindow from './DesktopWindow';
 import DesktopMascot from './DesktopMascot';
-import GitHubSnapshot from './GitHubSnapshot';
-import LeetCodeSnapshot from './LeetCodeSnapshot';
 import styles from '../../styles/Workbench.module.css';
+
+const Terminal = dynamic(() => import('./Terminal'), { ssr: false });
+const TaskManager = dynamic(() => import('./TaskManager'), { ssr: false });
+const AssetCreditsPanel = dynamic(
+  () => import('./AssetCredits').then(mod => {
+    const AssetCredits = mod.default;
+    const { FireflyCredit } = mod;
+    return function CreditsPanel() { return <><AssetCredits /><FireflyCredit /></>; };
+  }),
+  { ssr: false }
+);
+const AboutChat = dynamic(() => import('../AboutChat'), { ssr: false });
+const GitHubSnapshot = dynamic(() => import('./GitHubSnapshot'), { ssr: false });
+const LeetCodeSnapshot = dynamic(() => import('./LeetCodeSnapshot'), { ssr: false });
 
 const apps=[['My Work','▰'],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥']];
 function AboutIcon() {
@@ -84,8 +93,8 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} musicPlaying={musicPlaying}/>
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
-      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<><AssetCredits/><FireflyCredit/></>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
-        title={window.title} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
+      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
+        title={window.title} visible={visible && !window.minimized} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={room?.cityReady!==false}
         onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn}

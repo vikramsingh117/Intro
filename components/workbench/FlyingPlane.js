@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Box3, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 
 const PLANE_SIZE = 1.5;
 const FLIGHT_SPEED = .18;
@@ -14,7 +14,7 @@ const PLANE_LIGHT={
 };
 
 export default function FlyingPlane({ active, reduced, settings, year='2026' }) {
-  const { scene } = useLoader(GLTFLoader, '/models/plane/scene.gltf');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/plane/optimized.gltf');
   const { gl, invalidate } = useThree();
   const aircraft = useRef(null), elapsed = useRef(22);
   const [visible,setVisible] = useState(true);

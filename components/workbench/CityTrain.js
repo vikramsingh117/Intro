@@ -185,8 +185,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   const backHeadlightMesh = useRef(null);
   const frontTaillightMesh = useRef(null);
   const backTaillightMesh = useRef(null);
-  const cabinLightA = useRef(null);
-  const cabinLightB = useRef(null);
+  const cabinLight = useRef(null);
   const headlightPoint = useRef(null);
 
   const curvatureUniform = useMemo(() => ({ value: 0 }), []);
@@ -313,8 +312,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     placeOnArc(trainGroup.current, currentS.current, curvature);
     placeOnArc(frontNose.current, 18.85, curvature, 2.05);
     placeOnArc(backNose.current, -18.85, curvature, 2.05);
-    placeOnArc(cabinLightA.current, -8.5, curvature, 2.7);
-    placeOnArc(cabinLightB.current, 8.5, curvature, 2.7);
+    placeOnArc(cabinLight.current, 0, curvature, 2.7);
     syncDirectionNodes();
     invalidate();
   }, [curvature, curvatureUniform, trackHeight, pillarExtendUniform, syncDirectionNodes, invalidate]);
@@ -360,10 +358,9 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     <group ref={trainGroup}>
       {baseTrainParts.map((part, partIndex) => <mesh key={partIndex} geometry={part.geometry} material={trainMaterials[partIndex].material}
         receiveShadow={receiveShadow && part.role !== 'glass'} frustumCulled={false} raycast={() => null} />)}
-      {showDynamicLights && trainLight > 0 && <>
-        <pointLight ref={cabinLightA} color={trainGlowColor} intensity={trainLight} distance={trainLightDistance} decay={2} />
-        <pointLight ref={cabinLightB} color={trainGlowColor} intensity={trainLight} distance={trainLightDistance} decay={2} />
-      </>}
+      {showDynamicLights && trainLight > 0 && (
+        <pointLight ref={cabinLight} color={trainGlowColor} intensity={trainLight * 1.4} distance={trainLightDistance + 2} decay={2} />
+      )}
       <group ref={frontNose}>
         <group ref={frontHeadlightMesh} visible={trainHeadlight > 0}>
           {[-1.1, 1.1].map(lx => <group key={lx} position={[lx, 0, 0]}>

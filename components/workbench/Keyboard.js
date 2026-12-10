@@ -2,11 +2,11 @@
 // This is a static prop: it participates in room lighting and shadows but intentionally has no input handlers.
 import { useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { Box3, Vector3 } from 'three';
 
 export default function Keyboard() {
-  const { scene } = useLoader(GLTFLoader, '/models/keyboard/optimized.gltf');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/keyboard/optimized.gltf');
   const { model, scale, offset } = useMemo(() => {
     const model = scene.clone(true);
     model.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });

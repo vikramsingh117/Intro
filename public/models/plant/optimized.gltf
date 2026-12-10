@@ -1,1 +1,437 @@
-{"accessors":[{"bufferView":2,"componentType":5126,"count":333,"max":[20,50,20.000001907348633],"min":[-20.000003814697266,0,-20.000009536743164],"type":"VEC3"},{"bufferView":2,"byteOffset":3996,"componentType":5126,"count":333,"max":[0.9999986886978149,1,0.9999987483024597],"min":[-0.9999986886978149,-1,-0.9999986886978149],"type":"VEC3"},{"bufferView":1,"componentType":5126,"count":333,"max":[0.9883723855018616,0.965205192565918],"min":[0.037354469299316406,0.03439900651574135],"type":"VEC2"},{"bufferView":1,"byteOffset":2664,"componentType":5126,"count":333,"max":[0.9883723855018616,0.965205192565918],"min":[0.037354469299316406,0.03439900651574135],"type":"VEC2"},{"bufferView":0,"componentType":5125,"count":1680,"type":"SCALAR"},{"bufferView":2,"byteOffset":7992,"componentType":5126,"count":8358,"max":[45.191810607910156,181.39337158203125,57.12501525878906],"min":[-52.37874984741211,45.72132873535156,-42.71507263183594],"type":"VEC3"},{"bufferView":2,"byteOffset":108288,"componentType":5126,"count":8358,"max":[0.9999323487281799,0.9998573064804077,1],"min":[-1,-0.2973170280456543,-1],"type":"VEC3"},{"bufferView":1,"byteOffset":5328,"componentType":5126,"count":8358,"max":[0.8945209383964539,0.9980079531669617],"min":[0.0003175628953613341,0.0019920319318771362],"type":"VEC2"},{"bufferView":0,"byteOffset":6720,"componentType":5125,"count":45024,"type":"SCALAR"}],"asset":{"extras":{"author":"Blizzy (https://sketchfab.com/jeffbas)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/rhyzome-plant-7191a1b935ac452987866573713e4da5","title":"Rhyzome Plant"},"generator":"Sketchfab-15.1.0","version":"2.0"},"bufferViews":[{"buffer":0,"byteLength":186816,"name":"floatBufferViews","target":34963},{"buffer":0,"byteLength":72192,"byteOffset":186816,"byteStride":8,"name":"floatBufferViews","target":34962},{"buffer":0,"byteLength":208584,"byteOffset":259008,"byteStride":12,"name":"floatBufferViews","target":34962}],"buffers":[{"byteLength":467592,"uri":"scene.bin"}],"extensionsUsed":["KHR_materials_specular","EXT_texture_webp"],"images":[{"uri":"optimized/lambert3_baseColor.webp"},{"uri":"optimized/lambert2_baseColor.webp"}],"materials":[{"doubleSided":true,"extensions":{"KHR_materials_specular":{"specularColorFactor":[1,1,1],"specularFactor":1}},"name":"lambert3","pbrMetallicRoughness":{"baseColorFactor":[0.8700978898221403,0.8700978898221403,0.8700978898221403,1],"baseColorTexture":{"index":0},"metallicFactor":0,"roughnessFactor":0.5287635162316685}},{"doubleSided":true,"name":"lambert2","pbrMetallicRoughness":{"baseColorTexture":{"index":1},"metallicFactor":0,"roughnessFactor":0.3946678694639831}}],"meshes":[{"name":"concrete_pot_lambert3_0","primitives":[{"attributes":{"NORMAL":1,"POSITION":0,"TEXCOORD_0":2,"TEXCOORD_1":3},"indices":4,"material":0,"mode":4}]},{"name":"plant_lambert2_0","primitives":[{"attributes":{"NORMAL":6,"POSITION":5,"TEXCOORD_0":7},"indices":8,"material":1,"mode":4}]}],"nodes":[{"children":[1],"matrix":[1,0,0,0,0,2.220446049250313e-16,-1,0,0,1,2.220446049250313e-16,0,0,0,0,1],"name":"Sketchfab_model"},{"children":[2],"matrix":[1,0,0,0,0,0,1,0,0,-1,0,0,0,0,0,1],"name":"ecbad94c5a7e48f582eb5188a2bdcc64.fbx"},{"children":[3],"name":"RootNode"},{"children":[4,6],"matrix":[0.009999999776482582,0,0,0,0,0.009999999776482582,0,0,0,0,0.009999999776482582,0,0,0,0,1],"name":"group1"},{"children":[5],"name":"concrete_pot"},{"mesh":0,"name":"concrete_pot_lambert3_0"},{"children":[7],"name":"plant"},{"mesh":1,"name":"plant_lambert2_0"}],"samplers":[{"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}],"scene":0,"scenes":[{"name":"Sketchfab_Scene","nodes":[0]}],"textures":[{"sampler":0,"extensions":{"EXT_texture_webp":{"source":0}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":1}}}],"extensionsRequired":["EXT_texture_webp"]}
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0",
+    "extras": {
+      "author": "Blizzy (https://sketchfab.com/jeffbas)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/rhyzome-plant-7191a1b935ac452987866573713e4da5",
+      "title": "Rhyzome Plant"
+    }
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 606,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 15753,
+      "normalized": false,
+      "byteOffset": 1212,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 147,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 147,
+      "max": [
+        26271,
+        32767,
+        26271
+      ],
+      "min": [
+        -26271,
+        -32767,
+        -26271
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 147,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 3162,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 3162,
+      "max": [
+        23562,
+        32767,
+        24106
+      ],
+      "min": [
+        -23562,
+        -32767,
+        -24106
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 5
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 3162,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 6
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 32718,
+      "target": 34963,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 0,
+          "byteLength": 8034,
+          "mode": "TRIANGLES",
+          "byteStride": 2,
+          "count": 16359
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 32720,
+      "byteLength": 1176,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 8036,
+          "byteLength": 768,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 147
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 33896,
+      "byteLength": 1176,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 8804,
+          "byteLength": 819,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 147
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 35072,
+      "byteLength": 588,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 9624,
+          "byteLength": 623,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 147
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 35660,
+      "byteLength": 25296,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 10248,
+          "byteLength": 18363,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 3162
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 60956,
+      "byteLength": 25296,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 28612,
+          "byteLength": 15587,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 3162
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 86252,
+      "byteLength": 12648,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 44200,
+          "byteLength": 10985,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 3162
+        }
+      }
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 0
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 1
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/lambert3_baseColor.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/lambert2_baseColor.webp"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "optimized.bin",
+      "byteLength": 55188
+    },
+    {
+      "byteLength": 98900,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "fallback": true
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "lambert3",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8700978898221403,
+          0.8700978898221403,
+          0.8700978898221403,
+          1
+        ],
+        "roughnessFactor": 0.5287635162316685,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {}
+      }
+    },
+    {
+      "name": "lambert2",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.3946678694639831,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 1
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "concrete_pot_lambert3_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 2,
+            "POSITION": 3,
+            "TEXCOORD_0": 4
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    },
+    {
+      "name": "plant_lambert2_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 5,
+            "POSITION": 6,
+            "TEXCOORD_0": 7
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 1
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Sketchfab_model",
+      "rotation": [
+        -0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "ecbad94c5a7e48f582eb5188a2bdcc64.fbx",
+      "rotation": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "children": [
+        2
+      ]
+    },
+    {
+      "name": "RootNode",
+      "children": [
+        3
+      ]
+    },
+    {
+      "name": "group1",
+      "scale": [
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582
+      ],
+      "children": [
+        4,
+        6
+      ]
+    },
+    {
+      "name": "concrete_pot",
+      "children": [
+        5
+      ]
+    },
+    {
+      "name": "concrete_pot_lambert3_0",
+      "translation": [
+        -0.0000019073486328125,
+        25.150352478027344,
+        -0.000003814697265625
+      ],
+      "scale": [
+        24.849647521972656,
+        24.849647521972656,
+        24.849647521972656
+      ],
+      "mesh": 0
+    },
+    {
+      "name": "plant",
+      "children": [
+        7
+      ]
+    },
+    {
+      "name": "plant_lambert2_0",
+      "translation": [
+        -3.601766586303711,
+        113.5573501586914,
+        7.219997406005859
+      ],
+      "scale": [
+        67.83602142333984,
+        67.83602142333984,
+        67.83602142333984
+      ],
+      "mesh": 1
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_materials_specular",
+    "KHR_mesh_quantization"
+  ],
+  "extensionsRequired": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+  ]
+}

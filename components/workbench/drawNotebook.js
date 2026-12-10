@@ -1,4 +1,21 @@
 // Deterministic pen marks: the pages do not change whenever React renders.
+let paperGrainTile = null;
+function getPaperGrainTile() {
+  if (paperGrainTile) return paperGrainTile;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 256;
+  const ctx = tile.getContext('2d');
+  let seed = 1337;
+  const next = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // Pre-rendered tile replaces 6,500 per-page fillRect calls with a single pattern fill.
+  for (let i = 0; i < 650; i++) {
+    ctx.fillStyle = `rgba(98,79,45,${(next() * .055).toFixed(4)})`;
+    ctx.fillRect(next() * 256, next() * 256, next() * 2 + .3, .6);
+  }
+  paperGrainTile = tile;
+  return tile;
+}
+
 export function drawNotebook(canvas, entry, page, pageCount) {
   const c=canvas.getContext('2d');
   let seed=734+page*91;
@@ -26,7 +43,8 @@ export function drawNotebook(canvas, entry, page, pageCount) {
   const star=(x,y,size=12)=>{line([[x-size,y],[x+size,y]],rust);line([[x,y-size],[x,y+size]],rust);line([[x-size*.6,y-size*.6],[x+size*.6,y+size*.6]],rust);};
   const paper=c.createLinearGradient(0,0,1200,0);paper.addColorStop(0,'#e7d9b7');paper.addColorStop(.25,'#f2e8cf');paper.addColorStop(.49,'#e7d9b8');paper.addColorStop(.51,'#e4d4b1');paper.addColorStop(.75,'#f1e5cb');paper.addColorStop(1,'#e7d8b8');
   c.fillStyle=paper;c.fillRect(0,0,1200,840);
-  for(let i=0;i<6500;i++){c.fillStyle=`rgba(98,79,45,${random()*.055})`;c.fillRect(random()*1200,random()*840,random()*2+.3,.6);}
+  const grain=c.createPattern(getPaperGrainTile(),'repeat');
+  if(grain){c.fillStyle=grain;c.fillRect(0,0,1200,840);}
   for(let y=110;y<795;y+=36){line([[35,y],[565,y+1]],'#849caa25',.7);line([[630,y],[1165,y-1]],'#849caa25',.7);}
   line([[58,65],[61,785]],'#b46b5c38',1);line([[642,65],[645,785]],'#b46b5c38',1);
   // Small physical details keep the procedural pages from feeling like a flat, clean canvas.
@@ -281,8 +299,9 @@ export function drawNotebook(canvas, entry, page, pageCount) {
 
 // Use the photographed paper as the entire leaf, including its own ruling and
 // colour. Filling the leaf removes the synthetic notebook border and footer.
-export function drawNotebookDoodle(canvas, image, crop, side) {
+export function drawNotebookDoodle(canvas, image, crop, side = 0) {
   const c = canvas.getContext('2d');
   const [sx, sy, sw, sh] = crop;
-  c.drawImage(image, sx, sy, sw, sh, side * 600, 0, 600, 840);
+  const dx = canvas.width > 600 ? side * 600 : 0;
+  c.drawImage(image, sx, sy, sw, sh, dx, 0, 600, 840);
 }

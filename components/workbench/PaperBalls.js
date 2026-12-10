@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { collideHoop, crossedHoop, hoopForWidth } from './basketball.mjs';
 import { createPaperModel } from './paperRendering.mjs';
 import { PAPER_AIM_DISTANCE, paperAimOffsetY, paperPickupProgress, rotatePaperCamera } from './paperAim.mjs';
@@ -65,7 +65,7 @@ function Paper({ body, asset, aiming = false, onScore, reduced, hoop }) {
 }
 
 export default function PaperBalls({ heldPaper, aiming, controls, onThrown, canThrow, onMotionChange, onScore, reduced, orbitControls }) {
-  const { scene: asset } = useLoader(GLTFLoader, '/models/paper-ball/scene.gltf');
+  const { scene: asset } = useLoader(RoomGLTFLoader, '/models/paper-ball/scene.gltf');
   const [bodies, setBodies] = useState([]);
   const { camera, size, invalidate } = useThree();
   const hoop = hoopForWidth(size.width);

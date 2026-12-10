@@ -1,1 +1,694 @@
-{"accessors":[{"bufferView":2,"componentType":5126,"count":6617,"max":[0.5164746642112732,0.43995389342308044,0.9967746138572693],"min":[-0.5160161256790161,-0.4396670460700989,-0.9968122839927673],"type":"VEC3"},{"bufferView":2,"byteOffset":79404,"componentType":5126,"count":6617,"max":[0.9992884993553162,0.9997435212135315,0.999809205532074],"min":[-0.9998239278793335,-0.999966561794281,-0.9894896149635315],"type":"VEC3"},{"bufferView":3,"componentType":5126,"count":6617,"max":[0.998918354511261,0.9995682835578918,0.9999192357063293,1],"min":[-0.9999266862869263,-0.9998192191123962,-0.9993951916694641,1],"type":"VEC4"},{"bufferView":1,"componentType":5126,"count":6617,"max":[0.9886598587036133,0.998046875],"min":[0.0019531190628185868,0.0019531190628185868],"type":"VEC2"},{"bufferView":1,"byteOffset":52936,"componentType":5126,"count":6617,"max":[0.9886598587036133,0.998046875],"min":[0.0019531190628185868,0.0019531190628185868],"type":"VEC2"},{"bufferView":0,"componentType":5125,"count":36234,"type":"SCALAR"},{"bufferView":2,"byteOffset":158808,"componentType":5126,"count":211,"max":[0.2527143359184265,0.26825404167175293,0.9109234809875488],"min":[0.06022770702838898,0.047445133328437805,0.7403483986854553],"type":"VEC3"},{"bufferView":2,"byteOffset":161340,"componentType":5126,"count":211,"max":[0.9997281432151794,0.999126136302948,0.999013364315033],"min":[-0.6513223648071289,-0.9640173316001892,-0.43534451723098755],"type":"VEC3"},{"bufferView":3,"byteOffset":105872,"componentType":5126,"count":211,"max":[0.9508036971092224,0.21530082821846008,0.7898252606391907,1],"min":[-0.5317825078964233,-0.9329250454902649,-0.9572356939315796,1],"type":"VEC4"},{"bufferView":1,"byteOffset":105872,"componentType":5126,"count":211,"max":[0.998046875,0.9752809405326843],"min":[0.00195313966833055,0.00195313966833055],"type":"VEC2"},{"bufferView":1,"byteOffset":107560,"componentType":5126,"count":211,"max":[0.998046875,0.9752809405326843],"min":[0.00195313966833055,0.00195313966833055],"type":"VEC2"},{"bufferView":0,"byteOffset":144936,"componentType":5125,"count":1140,"type":"SCALAR"},{"bufferView":2,"byteOffset":163872,"componentType":5126,"count":211,"max":[-0.06610289216041565,0.2678881287574768,0.908725917339325],"min":[-0.2505262494087219,0.048376407474279404,0.747169017791748],"type":"VEC3"},{"bufferView":2,"byteOffset":166404,"componentType":5126,"count":211,"max":[0.5933738350868225,0.9996896386146545,0.9990668892860413],"min":[-0.9997942447662354,-0.9600164890289307,-0.36743101477622986],"type":"VEC3"},{"bufferView":3,"byteOffset":109248,"componentType":5126,"count":211,"max":[0.5072977542877197,0.21498019993305206,0.7770905494689941,-1],"min":[-0.9649078249931335,-0.9497113823890686,-0.9623922109603882,-1],"type":"VEC4"},{"bufferView":1,"byteOffset":109248,"componentType":5126,"count":211,"max":[0.998046875,0.9752809405326843],"min":[0.00195313966833055,0.00195313966833055],"type":"VEC2"},{"bufferView":1,"byteOffset":110936,"componentType":5126,"count":211,"max":[0.998046875,0.9752809405326843],"min":[0.00195313966833055,0.00195313966833055],"type":"VEC2"},{"bufferView":0,"byteOffset":149496,"componentType":5125,"count":1140,"type":"SCALAR"}],"asset":{"extras":{"author":"Nordban (https://sketchfab.com/Nordban)","license":"CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)","source":"https://sketchfab.com/3d-models/pascal-bc8582ae72e24ae6a30816ea452f50a0","title":"Pascal"},"generator":"Sketchfab-12.65.0","version":"2.0"},"bufferViews":[{"buffer":0,"byteLength":154056,"name":"floatBufferViews","target":34963},{"buffer":0,"byteLength":112624,"byteOffset":154056,"byteStride":8,"name":"floatBufferViews","target":34962},{"buffer":0,"byteLength":168936,"byteOffset":266680,"byteStride":12,"name":"floatBufferViews","target":34962},{"buffer":0,"byteLength":112624,"byteOffset":435616,"byteStride":16,"name":"floatBufferViews","target":34962}],"buffers":[{"byteLength":548240,"uri":"scene.bin"}],"images":[{"uri":"optimized/Pascal_3_baseColor.webp"},{"uri":"optimized/Pascal_3_metallicRoughness.webp"},{"uri":"optimized/Pascal_3_normal.webp"},{"uri":"optimized/LeftEye_baseColor.webp"},{"uri":"optimized/LeftEye_metallicRoughness.webp"},{"uri":"optimized/LeftEye_normal.webp"},{"uri":"optimized/LeftEye1_baseColor.webp"},{"uri":"optimized/LeftEye1_metallicRoughness.webp"},{"uri":"optimized/LeftEye1_normal.webp"}],"materials":[{"doubleSided":true,"name":"Pascal_3","normalTexture":{"index":2},"pbrMetallicRoughness":{"baseColorTexture":{"index":0},"metallicRoughnessTexture":{"index":1}}},{"doubleSided":true,"name":"LeftEye","normalTexture":{"index":5},"pbrMetallicRoughness":{"baseColorTexture":{"index":3},"metallicRoughnessTexture":{"index":4}}},{"doubleSided":true,"name":"LeftEye1","normalTexture":{"index":8},"pbrMetallicRoughness":{"baseColorTexture":{"index":6},"metallicRoughnessTexture":{"index":7}}}],"meshes":[{"name":"Pascal_3_Pascal_3_0","primitives":[{"attributes":{"NORMAL":1,"POSITION":0,"TANGENT":2,"TEXCOORD_0":3,"TEXCOORD_1":4},"indices":5,"material":0,"mode":4}]},{"name":"LeftEye_LeftEye_0","primitives":[{"attributes":{"NORMAL":7,"POSITION":6,"TANGENT":8,"TEXCOORD_0":9,"TEXCOORD_1":10},"indices":11,"material":1,"mode":4}]},{"name":"LeftEye1_LeftEye1_0","primitives":[{"attributes":{"NORMAL":13,"POSITION":12,"TANGENT":14,"TEXCOORD_0":15,"TEXCOORD_1":16},"indices":17,"material":2,"mode":4}]}],"nodes":[{"children":[1],"matrix":[8.121591567993164,0,0,0,0,1.8033555910775077e-15,-8.121591567993164,0,0,8.121591567993164,1.8033555910775077e-15,0,0,0,0,1],"name":"Sketchfab_model"},{"children":[2],"matrix":[1,0,0,0,0,0,1,0,0,-1,0,0,0,0,0,1],"name":"ad1500e053464d318c0134d9308ad9a9.fbx"},{"children":[3,5,7],"name":"RootNode"},{"children":[4],"name":"Pascal_3"},{"mesh":0,"name":"Pascal_3_Pascal_3_0"},{"children":[6],"name":"LeftEye"},{"mesh":1,"name":"LeftEye_LeftEye_0"},{"children":[8],"name":"LeftEye1"},{"mesh":2,"name":"LeftEye1_LeftEye1_0"}],"samplers":[{"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}],"scene":0,"scenes":[{"name":"Sketchfab_Scene","nodes":[0]}],"textures":[{"sampler":0,"extensions":{"EXT_texture_webp":{"source":0}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":1}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":2}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":3}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":4}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":5}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":6}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":7}}},{"sampler":0,"extensions":{"EXT_texture_webp":{"source":8}}}],"extensionsUsed":["EXT_texture_webp"],"extensionsRequired":["EXT_texture_webp"]}
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0",
+    "extras": {
+      "author": "Nordban (https://sketchfab.com/Nordban)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/pascal-bc8582ae72e24ae6a30816ea452f50a0",
+      "title": "Pascal"
+    }
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 12678,
+      "normalized": false,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 870,
+      "normalized": false,
+      "byteOffset": 25356,
+      "bufferView": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 810,
+      "normalized": false,
+      "byteOffset": 27096,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 2506,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 2506,
+      "max": [
+        16970,
+        14457,
+        32767
+      ],
+      "min": [
+        -16970,
+        -14457,
+        -32767
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5122,
+      "count": 2506,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 2506,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 164,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 5
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 164,
+      "max": [
+        28627,
+        32767,
+        25367
+      ],
+      "min": [
+        -28627,
+        -32767,
+        -25367
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 6
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5122,
+      "count": 164,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 7
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 164,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 8
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 154,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 9
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 154,
+      "max": [
+        27671,
+        32767,
+        24242
+      ],
+      "min": [
+        -27671,
+        -32767,
+        -24242
+      ],
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 10
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5122,
+      "count": 154,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 11
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 154,
+      "normalized": true,
+      "byteOffset": 0,
+      "bufferView": 12
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 28716,
+      "target": 34963,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 0,
+          "byteLength": 9565,
+          "mode": "TRIANGLES",
+          "byteStride": 2,
+          "count": 14358
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 28716,
+      "byteLength": 20048,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 9568,
+          "byteLength": 15359,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 2506
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 48764,
+      "byteLength": 20048,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 24928,
+          "byteLength": 12449,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 2506
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 68812,
+      "byteLength": 20048,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 37380,
+          "byteLength": 15241,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 2506
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 88860,
+      "byteLength": 10024,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 52624,
+          "byteLength": 8644,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 2506
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 98884,
+      "byteLength": 1312,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 61268,
+          "byteLength": 1011,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 164
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 100196,
+      "byteLength": 1312,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 62280,
+          "byteLength": 1015,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 164
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 101508,
+      "byteLength": 1312,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 63296,
+          "byteLength": 1014,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 164
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 102820,
+      "byteLength": 656,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 64312,
+          "byteLength": 716,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 164
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 103476,
+      "byteLength": 1232,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 65028,
+          "byteLength": 929,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 154
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 104708,
+      "byteLength": 1232,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 65960,
+          "byteLength": 942,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 154
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 105940,
+      "byteLength": 1232,
+      "target": 34962,
+      "byteStride": 8,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 66904,
+          "byteLength": 946,
+          "mode": "ATTRIBUTES",
+          "byteStride": 8,
+          "count": 154
+        }
+      }
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 107172,
+      "byteLength": 616,
+      "target": 34962,
+      "byteStride": 4,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "buffer": 0,
+          "byteOffset": 67852,
+          "byteLength": 674,
+          "mode": "ATTRIBUTES",
+          "byteStride": 4,
+          "count": 154
+        }
+      }
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 0
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 2
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 1
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 3
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 4
+        }
+      }
+    },
+    {
+      "sampler": 0,
+      "extensions": {
+        "EXT_texture_webp": {
+          "source": 5
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/Pascal_3_baseColor.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/Pascal_3_metallicRoughness.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/Pascal_3_normal.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/LeftEye_baseColor.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/LeftEye_normal.webp"
+    },
+    {
+      "mimeType": "image/webp",
+      "uri": "optimized/LeftEye1_baseColor.webp"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "optimized.bin",
+      "byteLength": 68528
+    },
+    {
+      "byteLength": 107788,
+      "extensions": {
+        "EXT_meshopt_compression": {
+          "fallback": true
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "Pascal_3",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    },
+    {
+      "name": "LeftEye",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.050980392156862744,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 3
+        }
+      },
+      "normalTexture": {
+        "index": 4
+      }
+    },
+    {
+      "name": "LeftEye1",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.050980392156862744,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 5
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Pascal_3_Pascal_3_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 3,
+            "POSITION": 4,
+            "TANGENT": 5,
+            "TEXCOORD_0": 6
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    },
+    {
+      "name": "LeftEye_LeftEye_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 7,
+            "POSITION": 8,
+            "TANGENT": 9,
+            "TEXCOORD_0": 10
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 1
+        }
+      ]
+    },
+    {
+      "name": "LeftEye1_LeftEye1_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 11,
+            "POSITION": 12,
+            "TANGENT": 13,
+            "TEXCOORD_0": 14
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 2
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Sketchfab_model",
+      "rotation": [
+        -0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "scale": [
+        8.121591567993164,
+        8.121591567993164,
+        8.121591567993164
+      ],
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "ad1500e053464d318c0134d9308ad9a9.fbx",
+      "rotation": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "children": [
+        2
+      ]
+    },
+    {
+      "name": "RootNode",
+      "children": [
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "name": "Pascal_3",
+      "children": [
+        4
+      ]
+    },
+    {
+      "name": "Pascal_3_Pascal_3_0",
+      "translation": [
+        0.00022926926612854004,
+        0.0001434236764907837,
+        -0.000018835067749023438
+      ],
+      "scale": [
+        0.9967934489250183,
+        0.9967934489250183,
+        0.9967934489250183
+      ],
+      "mesh": 0
+    },
+    {
+      "name": "LeftEye",
+      "children": [
+        6
+      ]
+    },
+    {
+      "name": "LeftEye_LeftEye_0",
+      "translation": [
+        0.15647102147340775,
+        0.15761522203683853,
+        0.8256359398365021
+      ],
+      "scale": [
+        0.11017008870840073,
+        0.11017008870840073,
+        0.11017008870840073
+      ],
+      "mesh": 1
+    },
+    {
+      "name": "LeftEye1",
+      "children": [
+        8
+      ]
+    },
+    {
+      "name": "LeftEye1_LeftEye1_0",
+      "translation": [
+        -0.1583145707845688,
+        0.1575659941881895,
+        0.8279474675655365
+      ],
+      "scale": [
+        0.1091895867139101,
+        0.1091895867139101,
+        0.1091895867139101
+      ],
+      "mesh": 2
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+  ],
+  "extensionsRequired": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+  ]
+}

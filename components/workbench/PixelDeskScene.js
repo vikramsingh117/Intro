@@ -228,7 +228,7 @@ function PixelWindowShutter({ active = false, ready = true }) {
   );
 }
 
-export default function PixelDeskScene({ month, previousMonth = month, transitioning = false, disabled = false, layoutEditor = false, lampOn = true, radioPlaying = false, ceilingOn = true, wallNotes = [], projectorState=CENTERED_PROJECTOR, onProjectorChange, onSelect, objectRefs, hasWindowAction = false, windowLoading = false }) {
+export default function PixelDeskScene({ month, previousMonth = month, transitioning = false, disabled = false, visible = true, layoutEditor = false, lampOn = true, radioPlaying = false, ceilingOn = true, wallNotes = [], projectorState=CENTERED_PROJECTOR, onProjectorChange, onSelect, objectRefs, hasWindowAction = false, windowLoading = false }) {
   const [draftLayouts,setDraftLayouts]=useState(cloneLayouts);
   const pixelProjectorOn=projectorState.powered,pixelPull=projectorState.pull||CENTERED_PROJECTOR.pull;
   const pixelProjectorOffset={x:pixelPull.x*55,y:-pixelPull.y*28};
@@ -288,7 +288,7 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
   const activeLayout=layouts[year],previousLayout=layouts[pixelRoomYear(previousMonth)];
   const layout=transitioning ? {...previousLayout,...activeLayout} : activeLayout;
   const season = month >= 60 ? 'Night' : seasonAt(month), current = month >= 60, graduationRoom = year === '2025', radioVisible = month >= 56;
-  const swarmRef = usePixelFireflies(current);
+  const swarmRef = usePixelFireflies(current && visible, ceilingOn);
   const ceilingDrag = usePixelCeilingDrag(current && !disabled && !transitioning, swarmRef);
   return <div ref={swarmRef} className={styles.sceneFrame}>
     <svg className={styles.art} viewBox="0 0 480 240" shapeRendering="crispEdges" role="img" onPointerDown={event=>{if(!layoutEditor)return;const item=event.target.closest?.('[data-pixel-item]')?.dataset.pixelItem;if(item&&activeLayout[item])setSelectedItem(item);}} aria-label={`${season} outside a pixel desk room. ${current ? 'The shared monitor, chair, keyboard and drawer desk sit beside the upliance. Height: 5 feet 6 inches.' : graduationRoom ? 'A desk projector displays the Work and Build archive on the wall. Height: 5 feet 4 inches.' : 'The shared monitor, chair, keyboard and drawer desk fill the workspace. Height: 5 feet 2 inches.'}`}>

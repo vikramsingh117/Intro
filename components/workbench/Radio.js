@@ -3,7 +3,7 @@
 import useTrackedState from './useTrackedState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import { Box3, Vector3 } from 'three';
 import InteractiveObject from './InteractiveObject';
 
@@ -163,7 +163,7 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
   },[failed,onHover,playStatic]);
   useEffect(()=>visible ? registerRoomAction?.('radio',()=>toggle()) : undefined,[visible,registerRoomAction,toggle]);
   useTrackedState({radio:on});
-  const { scene } = useLoader(GLTFLoader, '/models/radio/optimized.gltf');
+  const { scene } = useLoader(RoomGLTFLoader, '/models/radio/optimized.gltf');
   const model = useMemo(() => {
     const clone = scene.clone(true);
     // The antenna shares the body mesh; its long wall shadow resembles a stray pole.

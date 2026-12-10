@@ -44,13 +44,13 @@ export default function InteractiveObject({ label, onHover, onFocus, focused = f
   }, [scene]);
   useLayoutEffect(() => {
     if (boundsRef.current?.update()) invalidate();
-  });
+  }, [children, focused, moving, invalidate]);
   useEffect(() => {
     const outline = outlineRef.current;
     if (!outline) return;
     const visible = hovered || focused;
     if (outline.visible !== visible) { outline.visible = visible; invalidate(); }
-  }, [hovered, focused, moving, invalidate]);
+  }, [hovered, focused, invalidate]);
   useEffect(() => {
     if (hoverRef.current) onHover?.(label);
   }, [label, onHover]);

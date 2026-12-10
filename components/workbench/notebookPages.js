@@ -107,7 +107,7 @@ const DOODLE_PAGES=[
   {caption:'A bird, figures and expressive faces on ruled paper.',paperColor:'#c9c9c9',crop:[0,138,738,1240]},
 ].map((drawing,index)=>({
   title:`My doodles / ${index+1}`,subtitle:'SKETCHBOOK',doodle:'photo',
-  image:`/images/notebook/doodles-${index+1}.png`,...drawing,
+  image:`/images/notebook/doodles-${index+1}.webp`,...drawing,
   text:drawing.caption,question:'',notes:[],
 }));
 

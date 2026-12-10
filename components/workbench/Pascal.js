@@ -4,10 +4,10 @@ import { useMemo } from 'react';
 import { DEFAULT_PROP_PLACEMENT } from './propPlacement';
 import { useLoader } from '@react-three/fiber';
 import { Box3, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 
 export default function Pascal({ placement=DEFAULT_PROP_PLACEMENT.pascal }) {
-  const {scene}=useLoader(GLTFLoader,'/models/pascal/optimized.gltf');
+  const {scene}=useLoader(RoomGLTFLoader,'/models/pascal/optimized.gltf');
   const model=useMemo(()=>{
     const clone=scene.clone(true);
     const bounds=new Box3().setFromObject(clone);

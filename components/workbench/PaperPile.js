@@ -2,7 +2,7 @@
 // The held ball is removed during aiming, while the shared interactive wrapper supplies hover and keyboard focus feedback.
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { RoomGLTFLoader } from './gltfLoader';
 import InteractiveObject from './InteractiveObject';
 import { createPaperModel } from './paperRendering.mjs';
 import { PAPER_PILE_ORIGIN, pilePosition } from './paperInventoryState.mjs';
@@ -15,7 +15,7 @@ function PiledBall({ asset, index, id }) {
 }
 
 export default function PaperPile({ inventory, aiming, onPickUp, interactive, keyboardFocused, onHover, registerRoomAction }) {
-  const { scene: asset } = useLoader(GLTFLoader, '/models/paper-ball/scene.gltf');
+  const { scene: asset } = useLoader(RoomGLTFLoader, '/models/paper-ball/scene.gltf');
   // The ball in your hand is already out of the physical pile; cancelling returns it.
   const balls = aiming ? inventory.slice(1) : inventory;
   const pickUp = useCallback(() => { if (interactive && inventory.length) onPickUp(); }, [interactive, inventory.length, onPickUp]);
