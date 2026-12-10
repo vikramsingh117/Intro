@@ -6,6 +6,42 @@ This document records every verified bottleneck audited across the codebase, all
 
 ---
 
+## Major Bottlenecks Found & How Each Was Fixed
+
+Before the detailed asset and subsystem metrics below, these are the **7 highest-impact root causes** discovered during code inspection, profiling, and Chromium WebGL tracing:
+
+1. **Triple Shader Recompilation Storm + Sync `getProgramInfoLog` Stalls (~28–36 s Main-Thread Freezes)**
+   - **What broke:** Three.js enables `gl.debug.checkShaderErrors = true` by default even in production, forcing synchronous `ANGLE D3D11` shader compiles on every `getProgramInfoLog` / `getProgramParameter` call. Worse, lights were mounted inside async `<Suspense>` / `screensReady` gates (`DeskLamp`, `CeilingLight`, `Fireflies`, `CityExterior`, `CityStreetlights`, `CityTrain`), changing scene light counts in 3 separate waves and forcing every material in the room to recompile **3 times** (up to 13 `pointLight`s + 6-face `DeskLamp` cube shadows per 103 KB shader).
+   - **Fix:** Disabled `gl.debug.checkShaderErrors` in production (`WorkbenchScene.js`), hoisted permanent lights synchronously before `<Suspense>` so light counts stay constant from frame 1, converted `DeskLamp`'s 6-face cube shadow to a downward `spotLight`, and removed 7 distant exterior `pointLight`s whose visuals already use emissives and volumetric cones.
+   - **Impact:** Cut load-phase Long Tasks (`>50 ms`) from **44,951 ms → 10,552 ms (-76.5%)** (cutting time until interactive camera drag from **49.7 s → 18.0 s**), cut runtime Long Tasks during drag/notebook by **-77.9% (`1,032 ms → 228 ms`)**, and eliminated mid-drag freezes completely.
+
+2. **Per-Frame Full-Scene Transmission Double Render (`DeskGlasses.js`, `CeilingLight.js`)**
+   - **What broke:** `transmission > 0` on desk glasses lenses and ceiling light bulbs forced Three.js `WebGLRenderer` to re-render the entire opaque scene + mipmaps into an offscreen transmission buffer on every frame.
+   - **Fix:** Removed `transmission` / `KHR_materials_transmission`, replacing glass with glossy transparent `clearcoat` physical materials.
+
+3. **Unintended 60 FPS Shadow Invalidations (`Fireflies.js`, `shadowCache.mjs`)**
+   - **What broke:** 3 moving `SkinnedMesh` fireflies ran `AnimationMixer` continuously (even behind focused overlays) with `castShadow = true` and 3 `pointLight`s, invalidating all 4 stationary shadow caches (`14` shadow passes) **15 times per second**.
+   - **Fix:** Disabled `castShadow` on fireflies, kept 1 striker `pointLight`, and paused fireflies whenever focused on overlays (`Monitor`, `Notebook`, `Photo`, `Upliance`, `Window`, `WorkBoard`).
+
+4. **Bloated 3D CAD Hero Asset, High-Res PNGs & 50.5 MB Dead Assets (`public/`)**
+   - **What broke:** `upliance/interactive.glb` weighed `4.49 MB` (`186,504` tris, `65` separate draw calls for 60 flat-color material splits); `train` shipped a `4096×4096` JPEG (`2.69 MB`) + `38,682` tris; desk/room GLTFs shipped `1024–2048px` textures; notebook doodles/photo/clouds used large PNGs; and `public/models/subway/` + `upliance/model.glb` + old PNGs added **50.5 MB** of unreferenced dead weight.
+   - **Fix:** Consolidated `interactive.glb` to vertex colors + 2 PBR materials (`616 KB`, `32,728` tris, `6` draws), compressed all GLTFs with Meshopt (`EXT_meshopt_compression`) + resized `.webp` maps (`RoomGLTFLoader` / `CityGLTFLoader`), converted 2D PNGs to `.webp`, and deleted `50.5 MB` of dead assets.
+   - **Impact:** Runtime downloaded payload fell from **20.85 MB → 5.49 MB (-73.7%)**; avg scene draw calls dropped **960.8 → 286.1 (-70.2%)**; avg triangles/frame dropped **1,290,455 → 198,802 (-84.6%)**.
+
+5. **Heavy Post-Processing & 18×12-Sine Fog Overdraw (`CityExterior.js`, `CityFog.js`, `WorkbenchScene.js`)**
+   - **What broke:** `NightEffects` eagerly allocated 6 unused full-res lens pass render targets + `SMAAPass` buffers; `CityFog` overdrew 18 overlapping planes each computing 12 procedural `sin()` noise ops/pixel; `<Canvas>` jumped to `dpr={[1, 2]}` during zoom and used `alpha: true`.
+   - **Fix:** Switched to native WebGL2 MSAA, lazily initialized lens passes only when active, replaced 18 procedural fog planes with 7 cached `128×128` `DataTexture` planes, used `alpha: false`, and capped `dpr` at `[1, 1.5]`.
+
+6. **Synchronous Notebook Canvas Loops, Double Textures & Per-Frame DOM/Bounds Churn (`Notebook.js`, `drawNotebook.js`, `InteractiveObject.js`, `pixelFireflies.js`)**
+   - **What broke:** Mounting `Notebook` ran `9 × 6,500 = 58,500` Canvas2D `fillRect` calls and uploaded duplicate `1200×840` GPU textures (`74.97 MB` `texImage2D` total); `InteractiveObject` ran a dependency-less `useLayoutEffect` traversing prop subtrees every render; `pixelFireflies.js` ran 7 `querySelector` lookups every frame even when minimized/hidden.
+   - **Fix:** Replaced grain loops with a cached `256×256` tile `CanvasPattern`, split notebook spreads into half-width `600×840` textures (cutting texture uploads **74.97 MB → 31.31 MB (-58.2%)**), scoped `InteractiveObject` effects cleanly, cached refs in `NoteProjection.js` / `CeilingLight.js` / `BasketballHoop.js` / `Upliance.js`, and paused/cached `usePixelFireflies`.
+
+7. **Entry Preload Waterfalls & Oversized JS Bundle (`PreloadAssets.js`, `ProductWorkbench.js`, `DesktopWorkspace.js`, `next.config.js`)**
+   - **What broke:** Room preloading serialized behind `upliance/interactive.glb` and blocked on the `3.88 MB` audio file; unused desktop apps/overlays were bundled eagerly into `/after-hours` (`333 kB` First Load JS); static `/models/*` and `/images/*` lacked long-lived `Cache-Control` headers.
+   - **Fix:** Removed preloading waterfalls, lazily code-split secondary desktop apps/overlays via `next/dynamic` (**First Load JS: 333 kB → 131 kB, -60.7%**), and added asset cache headers.
+
+---
+
 ## Executive Summary of Measured Impact
 
 | Metric | Baseline (`main`) | Optimized (`perf/after-hours-optimization`) | Change |
@@ -119,14 +155,17 @@ This document records every verified bottleneck audited across the codebase, all
 ## 5. Live Headed-Chromium GPU Benchmark (`main` vs `perf/after-hours-optimization`)
 
 Measured with [benchmark-compare.mjs](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/scripts/benchmark-compare.mjs) & [benchmark-hud.js](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/scripts/benchmark-hud.js) (`1440×900`, fresh clean cache per run, `ANGLE AMD Radeon(TM) Graphics D3D11`):
+Path: `/` Preload → Enter `/after-hours` → Continuous Camera Drag (`CP1` 12s) → Open Notebook & Flip (`CP2` 8s).
 
 - **Total Network Transferred**: **20.85 MB -> 5.49 MB (-73.7%)**
-- **Average FPS / 1% Low FPS**: **14.5 / 2.0 -> 22.7 / 8.0 FPS** (**+56.6% avg · +300% 1% low**; Drag `CP2` 1% low **2.0 -> 12.0 FPS**)
-- **Avg Draw Calls / WebGL Frame**: **1,055.8 -> 343.2 (-67.5%)**
-- **Avg Triangles / WebGL Frame**: **1,355,463 -> 225,173 (-83.4%)**
+- **Load-Phase Long Tasks (`>50 ms`) / Time to Interactive Camera Drag**: **44,951 ms (49.7 s) -> 10,552 ms (18.0 s) (-76.5% load stalls)**
+- **Average FPS / 1% Low FPS**: **16.6 / 8.2 -> 24.8 / 12.9 FPS** (**+49.4% avg · +57.3% 1% low**; Drag `15.1/6.9 -> 21.8/12.0`; Notebook `19.4/8.8 -> 29.7/13.9`)
+- **Max Frame Spike**: **172.2 ms -> 88.9 ms (-48.4%)**
+- **Avg Draw Calls / WebGL Frame**: **960.8 -> 286.1 (-70.2%)**
+- **Avg Triangles / WebGL Frame**: **1,290,455 -> 198,802 (-84.6%)**
 - **Texture Uploads (`texImage2D`)**: **74.97 MB -> 31.31 MB (-58.2%)**
-- **Runtime Long Tasks (>50 ms)**: **36,036 ms -> 2,016 ms (-94.4%)** (20s scripted exploration finished in **20,003 ms** vs **57,964 ms** on `main`)
-- **JS Heap at End**: **84.9 MB -> 40.0 MB (-52.9%)**
+- **Runtime Long Tasks (`>50 ms`)**: **1,032 ms -> 228 ms (-77.9%)**
+- **JS Heap at End**: **65.7 MB -> 50.9 MB (-22.5%)**
 - Full report & recorded side-by-side comparison artifacts: [BENCHMARK_COMPARISON.md](file:///c:/Users/Aditya/OneDrive/Desktop/Intro/BENCHMARK_COMPARISON.md)
 
 ---

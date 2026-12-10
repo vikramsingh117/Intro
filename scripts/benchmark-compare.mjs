@@ -23,6 +23,7 @@ function parseArgs(argv) {
     skipBuild: false,
     keepWorktree: false,
     noVideo: false,
+    rawHud: false,
     outDir: path.join(REPO_ROOT, 'benchmark-results'),
     reportPath: path.join(REPO_ROOT, 'BENCHMARK_COMPARISON.md'),
   };
@@ -37,6 +38,7 @@ function parseArgs(argv) {
     else if (arg === '--skip-build') opts.skipBuild = true;
     else if (arg === '--keep-worktree') opts.keepWorktree = true;
     else if (arg === '--no-video') opts.noVideo = true;
+    else if (arg === '--raw-hud') opts.rawHud = true;
   }
   return opts;
 }
@@ -248,7 +250,7 @@ async function smoothDrag(page, x0, y0, x1, y1, durationMs) {
   }
 }
 
-async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudCode, outDir, videoFileName, noVideo }) {
+async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudCode, outDir, videoFileName, noVideo, rawHud }) {
   console.log(`\n[bench] Running 20s benchmark for ${label} at ${baseUrl}...`);
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -256,7 +258,8 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
     ...(noVideo ? {} : { recordVideo: { dir: outDir, size: { width: 1440, height: 900 } } }),
   });
 
-  await context.addInitScript(`window.__BENCH_CONFIG__ = ${JSON.stringify({ label, accent })};\n${hudCode}`);
+  await context.addInitScript(`window.__BENCH_CONFIG__ = ${JSON.stringify({ label, accent, showHud: rawHud })};\n${hudCode}`);
+  const videoStartEpochMs = Date.now();
   const page = await context.newPage();
 
   const network = {
@@ -309,9 +312,13 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   const preloadReadyMs = Number((performance.now() - navStartMs).toFixed(0));
   console.log(`  [${name}] Preload ready in ${preloadReadyMs} ms -> entering /after-hours`);
 
-  // Click into After Hours & record scene mount / first WebGL draw time.
+  // Click into After Hours & wait for entrance pan to unlock OrbitControls so dragging moves the camera.
   const enterClickMs = performance.now();
-  await page.evaluate(() => window.__BENCH_MARK_AFTER_HOURS__?.());
+  const clickSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
+  await page.evaluate(() => {
+    window.__BENCH_MARK_AFTER_HOURS__?.();
+    window.__BENCH_SET_CP__?.('Entering Room', false);
+  });
   await afterHoursLink.click();
   await page.waitForURL(/\/after-hours/, { timeout: 20000 });
   await page.locator('[role="group"][aria-label*="Interactive room"]').waitFor({ state: 'visible', timeout: 20000 });
@@ -319,35 +326,50 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   await page.waitForFunction(() => window.__BENCH__?.firstWebglDrawPerf !== null, null, { timeout: 20000 });
 
   const entryToFirstDrawMs = Number((performance.now() - enterClickMs).toFixed(0));
-  console.log(`  [${name}] Scene mounted & first WebGL draw in ${entryToFirstDrawMs} ms`);
+  console.log(`  [${name}] Scene mounted & first WebGL draw in ${entryToFirstDrawMs} ms (waiting for camera pan unlock)`);
 
-  // --- 20.0s Active Exploration Begins ---
+  // Wait for Camera's 2.75s (~55-frame) entrance transition to finish so OrbitControls is enabled before dragging.
+  try {
+    await page.waitForFunction(() => (window.__BENCH__?.totals?.renderedFrames || 0) >= 60, null, { timeout: 30000 });
+  } catch {
+    // Proceed cleanly if entrance timed out.
+  }
+  await page.waitForTimeout(250);
+
+  // --- 20.0s Active Exploration Begins (Immediate Camera Drag -> Notebook) ---
   const exploreStart = performance.now();
+  const dragStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
 
-  // CP1 (0.0s - 4.0s): Enter scene & initial room render settle.
-  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP1: Scene Entry Settle', true));
-  console.log(`  [${name}] CP1: Scene Entry Settle (4s)`);
-  await page.waitForTimeout(4000);
-
-  // CP2 (4.0s - 12.0s): Look around by dragging canvas (right-up, left-down, center).
-  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP2: Look Around (Drag)', true));
-  console.log(`  [${name}] CP2: Look Around (Drag) (8s)`);
+  // CP1 (0.0s - 12.0s): Continuous multi-sweep camera orbit drag across the room.
+  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP1: Camera Drag Look', true));
+  console.log(`  [${name}] CP1: Camera Drag Look (12s) at video t=${dragStartSec}s`);
   const canvasBox = await page.locator('canvas').first().boundingBox();
   const cx = canvasBox ? canvasBox.x + canvasBox.width * 0.5 : 720;
   const cy = canvasBox ? canvasBox.y + canvasBox.height * 0.5 : 450;
 
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  await smoothDrag(page, cx, cy, cx + 250, cy - 65, 2200);
-  await smoothDrag(page, cx + 250, cy - 65, cx - 270, cy + 55, 3200);
-  await smoothDrag(page, cx - 270, cy + 55, cx + 10, cy - 10, 1700);
+  await smoothDrag(page, cx, cy, cx + 280, cy - 75, 3400);
   await page.mouse.up();
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(180);
 
-  // CP3 (12.0s - 20.0s): Open Notebook and flip pages.
-  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP3: Open Notebook & Flip', true));
+  await page.mouse.move(cx + 120, cy - 30);
+  await page.mouse.down();
+  await smoothDrag(page, cx + 120, cy - 30, cx - 310, cy + 65, 4200);
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  await page.mouse.move(cx - 180, cy + 40);
+  await page.mouse.down();
+  await smoothDrag(page, cx - 180, cy + 40, cx + 140, cy - 20, 3400);
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+
+  // CP2 (12.0s - 20.0s): Open Notebook and flip pages.
+  const notebookStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
+  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP2: Open Notebook & Flip', true));
   const nbResult = await openNotebookViaKeyboard(page);
-  console.log(`  [${name}] CP3: Open Notebook & Flip (opened=${nbResult.opened})`);
+  console.log(`  [${name}] CP2: Open Notebook & Flip (opened=${nbResult.opened}) at video t=${notebookStartSec}s`);
   await page.waitForTimeout(2400);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(1900);
@@ -356,14 +378,16 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   const remainingMs = Math.max(0, 20000 - (performance.now() - exploreStart));
   if (remainingMs > 0) await page.waitForTimeout(remainingMs);
   const actualExploreMs = Number((performance.now() - exploreStart).toFixed(0));
+  const endSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
 
   await page.evaluate(() => window.__BENCH_SET_CP__?.('Complete', false));
-  console.log(`  [${name}] Finished 20s capture (${actualExploreMs} ms), flushing video...`);
+  console.log(`  [${name}] Finished 20s capture (${actualExploreMs} ms, video ${endSec}s), flushing video...`);
 
   const benchSnapshot = await page.evaluate(() => ({
     renderer: window.__BENCH__.renderer,
     totals: window.__BENCH__.totals,
     samples: window.__BENCH__.samples,
+    timeline: window.__BENCH__.timeline,
     longTasks: window.__BENCH__.longTasks,
     firstWebglDrawAfterClickMs:
       window.__BENCH__.firstWebglDrawPerf && window.__BENCH__.afterHoursEnteredPerf
@@ -384,13 +408,24 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   }
 
   const samples = benchSnapshot.samples;
+  const timeline = benchSnapshot.timeline.map((entry) => ({
+    tSec: Number(Math.max(0, (entry.epochMs - videoStartEpochMs) / 1000).toFixed(3)),
+    dt: entry.dt,
+    fps: entry.fps,
+    low1Fps: entry.low1Fps,
+    draws: entry.draws,
+    tris: entry.tris,
+    texMb: entry.texMb,
+    heapMb: entry.heapMb,
+    cp: entry.cp,
+  }));
   const activeLongTasks = benchSnapshot.longTasks.filter((t) => t.active);
   const loadLongTasks = benchSnapshot.longTasks.filter((t) => !t.active);
   const topRequests = [...network.urls].sort((a, b) => b.bytes - a.bytes).slice(0, 20);
   delete network.urls;
 
   const byCheckpoint = {};
-  for (const cpName of ['CP1: Scene Entry Settle', 'CP2: Look Around (Drag)', 'CP3: Open Notebook & Flip']) {
+  for (const cpName of ['CP1: Camera Drag Look', 'CP2: Open Notebook & Flip']) {
     const cpSamples = samples.filter((s) => s.checkpoint === cpName);
     const cpTasks = activeLongTasks.filter((t) => t.checkpoint === cpName);
     byCheckpoint[cpName] = summarizeSamples(cpSamples, cpTasks);
@@ -402,6 +437,7 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
     baseUrl,
     renderer: benchSnapshot.renderer,
     videoPath: finalVideoPath,
+    videoMarkers: { clickSec, dragStartSec, notebookStartSec, endSec },
     notebookCheck: nbResult,
     load: {
       preloadReadyMs,
@@ -413,6 +449,7 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
     },
     exploreDurationMs: actualExploreMs,
     longTasks: benchSnapshot.longTasks,
+    timeline,
     overall: {
       ...summarizeSamples(samples, activeLongTasks),
       texUploads: benchSnapshot.totals.texUploads,
@@ -447,7 +484,7 @@ function buildMarkdownReport(mainRes, optRes) {
     `Generated: ${new Date().toISOString()}`,
     'Environment: Local Next.js production builds (`next start`), headed Chromium (`1440×900`, `deviceScaleFactor=1`), fresh clean cache per run.',
     `GPU Renderer: \`${optRes.renderer || mainRes.renderer || 'unknown'}\``,
-    `Path (~${Math.round(optRes.exploreDurationMs / 1000)}s active exploration): \`/\` Preload -> Enter \`/after-hours\` (\`CP1\` 4s Settle) -> Look Around by Drag (\`CP2\` 8s) -> Open Notebook & Flip Spreads (\`CP3\` 8s).`,
+    `Path (~${Math.round(optRes.exploreDurationMs / 1000)}s active exploration): \`/\` Preload -> Enter \`/after-hours\` -> Continuous Camera Drag (\`CP1\` 12s) -> Open Notebook & Flip (\`CP2\` 8s).`,
     '',
     '## Recorded Comparison Videos (With Live FPS / Draw HUD)',
     ...(mainRes.videoPath && optRes.videoPath ? [
@@ -491,7 +528,7 @@ function buildMarkdownReport(mainRes, optRes) {
     '',
   ];
 
-  for (const cp of ['CP1: Scene Entry Settle', 'CP2: Look Around (Drag)', 'CP3: Open Notebook & Flip']) {
+  for (const cp of ['CP1: Camera Drag Look', 'CP2: Open Notebook & Flip']) {
     const mc = mainRes.byCheckpoint[cp];
     const oc = optRes.byCheckpoint[cp];
     lines.push(
@@ -514,10 +551,17 @@ function buildMarkdownReport(mainRes, optRes) {
 function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
   const mSrc = isFileMode ? './main-exploration.webm' : '/main-exploration.webm';
   const oSrc = isFileMode ? './optimized-exploration.webm' : '/optimized-exploration.webm';
-  const mLoad = mainRes.load;
-  const oLoad = optRes.load;
-  const mAll = mainRes.overall;
-  const oAll = optRes.overall;
+  const mData = {
+    label: 'BASELINE · MAIN',
+    dragStartSec: mainRes.videoMarkers?.dragStartSec ?? 0,
+    timeline: mainRes.timeline || [],
+  };
+  const oData = {
+    label: 'OPTIMIZED · PERF',
+    dragStartSec: optRes.videoMarkers?.dragStartSec ?? 0,
+    timeline: optRes.timeline || [],
+  };
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -525,54 +569,269 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
 <title>After Hours Benchmark — main vs perf</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #090d0c; color: #ebf3ee; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: #101715; border-bottom: 1px solid #22302b; font-size: 12px; }
-  .pill { padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px; }
-  .main-pill { background: #f59e0b; color: #0c0e0d; }
-  .opt-pill { background: #34d399; color: #07120d; }
-  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; align-items: center; background: #070a09; }
-  .panel { display: flex; flex-direction: column; gap: 6px; height: 100%; justify-content: center; }
-  .panel-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #c7d6ce; padding: 0 4px; }
-  video { width: 100%; max-height: calc(100vh - 118px); background: #000; border-radius: 8px; border: 1px solid #23302b; object-fit: contain; }
-  footer { display: flex; justify-content: space-around; align-items: center; padding: 8px 16px; background: #101715; border-top: 1px solid #22302b; font-size: 11px; color: #cbe0d5; }
-  footer b { color: #34d399; }
+  body { background: #050807; color: #f2f7f4; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; width: 100vw; height: 100vh; overflow: hidden; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; width: 100%; height: 100%; }
+  .panel { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 6px; background: #000; }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.25s ease; }
+  .panel.fastforward video { filter: saturate(0.85) brightness(0.9); }
+
+  /* BIG high-contrast dynamic HUD overlay (zero static clutter) */
+  .hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 10;
+    pointer-events: none;
+    background: rgba(7, 11, 10, 0.80);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-main { border-color: rgba(245, 158, 11, 0.55); }
+  .hud-opt { border-color: rgba(52, 211, 153, 0.55); }
+
+  .tag-col { display: flex; flex-direction: column; gap: 5px; min-width: 142px; }
+  .badge {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+  .badge-main { background: #f59e0b; color: #0b0e0d; }
+  .badge-opt { background: #34d399; color: #06130d; }
+  .phase { font-size: 12px; font-weight: 600; color: #cfe0d6; white-space: nowrap; }
+
+  .stats-row { display: flex; align-items: center; gap: 18px; flex: 1; justify-content: center; }
+  .metric { display: flex; flex-direction: column; line-height: 1.1; }
+  .metric-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .metric-sub { font-size: 11px; font-weight: 700; color: #9db4a8; letter-spacing: 0.05em; margin-top: 3px; text-transform: uppercase; }
+  .fps-good { color: #34d399; }
+  .fps-mid { color: #fbbf24; }
+  .fps-bad { color: #f87171; }
+
+  .spark-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .spark { background: rgba(0, 0, 0, 0.45); border-radius: 5px; display: block; }
+  .dt-label { font-size: 11px; font-weight: 700; color: #cfe0d6; font-family: ui-monospace, monospace; }
+
+  /* Fast-forward speedup animation shown ONLY on main during pre-drag catch-up */
+  .speedup {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(245, 158, 11, 0.06),
+      rgba(245, 158, 11, 0.06) 14px,
+      rgba(0, 0, 0, 0.14) 14px,
+      rgba(0, 0, 0, 0.14) 28px
+    );
+    background-size: 40px 40px;
+    animation: stripes 0.45s linear infinite;
+  }
+  .panel.fastforward .speedup { display: flex; }
+  @keyframes stripes {
+    from { background-position: 0 0; }
+    to { background-position: 40px 0; }
+  }
+  .speed-pill {
+    background: rgba(10, 14, 13, 0.90);
+    border: 2px solid #f59e0b;
+    color: #fde68a;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: pulseGlow 0.6s ease-in-out infinite alternate;
+  }
+  .speed-sub {
+    background: rgba(10, 14, 13, 0.85);
+    color: #f3f6f4;
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @keyframes pulseGlow {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+
+  .sync-pill {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9;
+    display: none;
+    background: rgba(6, 19, 13, 0.88);
+    border: 1.5px solid #34d399;
+    color: #a7f3d0;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .panel.waiting .sync-pill { display: block; }
 </style>
 </head>
 <body>
-  <header>
-    <div><strong>AFTER HOURS SIDE-BY-SIDE BENCHMARK</strong> · 1440×900 · ${optRes.renderer || 'Hardware GPU'}</div>
-    <div id="clock">t = 0.0s</div>
-  </header>
-  <main>
-    <div class="panel">
-      <div class="panel-head"><span class="pill main-pill">BASELINE (main)</span><span>Transfer ${fmtMb(mLoad.network.totalBytes)} · Entry ${mLoad.entryToFirstDrawMs} ms · Avg ${mAll.avgFps} / 1% Low ${mAll.low1Fps} FPS</span></div>
-      <video id="vMain" src="${mSrc}" muted playsinline ${isFileMode ? 'controls loop' : ''}></video>
+  <div class="grid">
+    <div id="pMain" class="panel">
+      <video id="vMain" src="${mSrc}" muted playsinline ${isFileMode ? 'controls' : ''}></video>
+      <div class="hud hud-main" id="hudMain"></div>
+      <div class="speedup">
+        <div class="speed-pill" id="speedPill">⏩ 6× FAST-FORWARD</div>
+        <div class="speed-sub" id="speedClock">Loading & compiling shaders…</div>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><span class="pill opt-pill">OPTIMIZED (perf)</span><span>Transfer ${fmtMb(oLoad.network.totalBytes)} · Entry ${oLoad.entryToFirstDrawMs} ms · Avg ${oAll.avgFps} / 1% Low ${oAll.low1Fps} FPS</span></div>
-      <video id="vOpt" src="${oSrc}" muted playsinline ${isFileMode ? 'controls loop' : ''}></video>
+    <div id="pOpt" class="panel">
+      <video id="vOpt" src="${oSrc}" muted playsinline ${isFileMode ? 'controls' : ''}></video>
+      <div class="hud hud-opt" id="hudOpt"></div>
+      <div class="sync-pill">READY · SYNCING CAMERA DRAG WITH MAIN…</div>
     </div>
-  </main>
-  <footer>
-    <span>Transfer: ${fmtMb(mLoad.network.totalBytes)} → <b>${fmtMb(oLoad.network.totalBytes)} (${pctDiff(mLoad.network.totalBytes, oLoad.network.totalBytes)})</b></span>
-    <span>Draws/Frame: ${mAll.avgDrawsPerRender} → <b>${oAll.avgDrawsPerRender} (${pctDiff(mAll.avgDrawsPerRender, oAll.avgDrawsPerRender)})</b></span>
-    <span>Tris/Frame: ${mAll.avgTrisPerRender.toLocaleString('en-US')} → <b>${oAll.avgTrisPerRender.toLocaleString('en-US')} (${pctDiff(mAll.avgTrisPerRender, oAll.avgTrisPerRender)})</b></span>
-    <span>1% Low FPS: ${mAll.low1Fps} → <b>${oAll.low1Fps} (${pctDiff(mAll.low1Fps, oAll.low1Fps, false)})</b></span>
-    <span>Long Tasks: ${mAll.longTaskMs}ms → <b>${oAll.longTaskMs}ms (${pctDiff(mAll.longTaskMs, oAll.longTaskMs)})</b></span>
-  </footer>
+  </div>
   <script>
+    const DATA = ${JSON.stringify({ main: mData, opt: oData })};
     const v1 = document.getElementById('vMain');
     const v2 = document.getElementById('vOpt');
-    const clock = document.getElementById('clock');
+    const pMain = document.getElementById('pMain');
+    const pOpt = document.getElementById('pOpt');
+    const speedPill = document.getElementById('speedPill');
+    const speedClock = document.getElementById('speedClock');
+
+    function mountHud(el, isOpt) {
+      el.innerHTML = \`
+        <div class="tag-col">
+          <span class="badge \${isOpt ? 'badge-opt' : 'badge-main'}">\${isOpt ? 'OPTIMIZED' : 'MAIN'}</span>
+          <span class="phase" data-role="phase">Boot</span>
+        </div>
+        <div class="stats-row">
+          <div class="metric"><span class="metric-val" data-role="fps">-- FPS</span><span class="metric-sub" data-role="low">1% LOW --</span></div>
+          <div class="metric"><span class="metric-val" data-role="tris">--</span><span class="metric-sub" data-role="draws">DRAWS --</span></div>
+          <div class="metric"><span class="metric-val" data-role="heap">-- MB</span><span class="metric-sub" data-role="vram">VRAM -- MB</span></div>
+        </div>
+        <div class="spark-wrap">
+          <canvas class="spark" width="160" height="38"></canvas>
+          <span class="dt-label" data-role="dt">-- ms · t=0.0s</span>
+        </div>
+      \`;
+      return {
+        phase: el.querySelector('[data-role="phase"]'),
+        fps: el.querySelector('[data-role="fps"]'),
+        low: el.querySelector('[data-role="low"]'),
+        tris: el.querySelector('[data-role="tris"]'),
+        draws: el.querySelector('[data-role="draws"]'),
+        heap: el.querySelector('[data-role="heap"]'),
+        vram: el.querySelector('[data-role="vram"]'),
+        dt: el.querySelector('[data-role="dt"]'),
+        ctx: el.querySelector('canvas').getContext('2d'),
+      };
+    }
+
+    const h1 = mountHud(document.getElementById('hudMain'), false);
+    const h2 = mountHud(document.getElementById('hudOpt'), true);
+
+    function findSampleIdx(timeline, tSec) {
+      if (!timeline.length) return -1;
+      let lo = 0, hi = timeline.length - 1, ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (timeline[mid].tSec <= tSec) { ans = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      return ans;
+    }
+
+    function fmtTris(n) {
+      if (!n) return '--';
+      if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+      if (n >= 1000) return Math.round(n / 1000) + 'K';
+      return String(n);
+    }
+
+    function updatePanelHud(hud, data, tSec) {
+      const idx = findSampleIdx(data.timeline, tSec);
+      if (idx < 0) return;
+      const s = data.timeline[idx];
+      hud.phase.textContent = (s.cp || '').replace(/^CP\\d+:\\s*/, '');
+      hud.fps.textContent = s.fps + ' FPS';
+      hud.fps.className = 'metric-val ' + (s.fps >= 22 ? 'fps-good' : s.fps >= 12 ? 'fps-mid' : 'fps-bad');
+      hud.low.textContent = '1% LOW ' + s.low1Fps;
+      hud.tris.textContent = fmtTris(s.tris);
+      hud.draws.textContent = 'DRAWS ' + (s.draws || 0);
+      hud.heap.textContent = (s.heapMb != null ? Math.round(s.heapMb) + ' MB' : '--');
+      hud.vram.textContent = 'VRAM ' + (s.texMb != null ? s.texMb.toFixed(0) + ' MB' : '--');
+      hud.dt.textContent = s.dt.toFixed(1) + 'ms · ' + tSec.toFixed(1) + 's';
+
+      const ctx = hud.ctx;
+      ctx.clearRect(0, 0, 160, 38);
+      const start = Math.max(0, idx - 52);
+      const count = idx - start + 1;
+      for (let i = 0; i < count; i++) {
+        const ms = data.timeline[start + i].dt;
+        const h = Math.max(3, Math.min(38, (ms / 60) * 38));
+        ctx.fillStyle = ms <= 20 ? '#34d399' : ms <= 40 ? '#fbbf24' : '#f87171';
+        ctx.fillRect(i * 3, 38 - h, 2.2, h);
+      }
+    }
+
     window.__START_BOTH__ = async () => {
       v1.currentTime = 0; v2.currentTime = 0;
+      v1.playbackRate = 1.0; v2.playbackRate = 1.0;
+      let syncPhase = 'initial';
+      const catchupNeeded = DATA.main.dragStartSec > DATA.opt.dragStartSec + 0.35;
+      const rate = catchupNeeded ? Math.min(8, Math.max(3, Math.ceil((DATA.main.dragStartSec - DATA.opt.dragStartSec) / 3.2))) : 1;
+      speedPill.textContent = \`⏩ \${rate}× FAST-FORWARD\`;
+
       await Promise.all([v1.play(), v2.play()]);
-      const tick = () => {
-        const t = Math.max(v1.currentTime, v2.currentTime);
-        clock.textContent = 't = ' + t.toFixed(1) + 's';
-        if (!v1.ended || !v2.ended) requestAnimationFrame(tick);
+
+      const frame = () => {
+        if (catchupNeeded && syncPhase === 'initial' && v2.currentTime >= DATA.opt.dragStartSec && v1.currentTime < DATA.main.dragStartSec - 0.15) {
+          syncPhase = 'catchup';
+          v2.pause();
+          v1.playbackRate = rate;
+          pMain.classList.add('fastforward');
+          pOpt.classList.add('waiting');
+        }
+        if (syncPhase === 'catchup') {
+          speedClock.textContent = \`Main still loading/compiling… \${v1.currentTime.toFixed(1)}s / \${DATA.main.dragStartSec.toFixed(1)}s\`;
+          if (v1.currentTime >= DATA.main.dragStartSec || v1.ended) {
+            syncPhase = 'synced';
+            v1.playbackRate = 1.0;
+            pMain.classList.remove('fastforward');
+            pOpt.classList.remove('waiting');
+            v2.play();
+          }
+        }
+        updatePanelHud(h1, DATA.main, v1.currentTime);
+        updatePanelHud(h2, DATA.opt, v2.currentTime);
+        if (!v1.ended || !v2.ended) requestAnimationFrame(frame);
       };
-      requestAnimationFrame(tick);
+      requestAnimationFrame(frame);
     };
   </script>
 </body>
@@ -616,9 +875,9 @@ async function generateSideBySideVideo(browser, outDir, mainRes, optRes) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
   const ctx = await browser.newContext({
-    viewport: { width: 1600, height: 680 },
+    viewport: { width: 1600, height: 520 },
     deviceScaleFactor: 1,
-    recordVideo: { dir: outDir, size: { width: 1600, height: 680 } },
+    recordVideo: { dir: outDir, size: { width: 1600, height: 520 } },
   });
   try {
     const page = await ctx.newPage();
@@ -633,7 +892,7 @@ async function generateSideBySideVideo(browser, outDir, mainRes, optRes) {
       const v1 = document.getElementById('vMain');
       const v2 = document.getElementById('vOpt');
       return v1 && v2 && v1.ended && v2.ended;
-    }, null, { timeout: 90000 });
+    }, null, { timeout: 120000 });
     await page.waitForTimeout(800);
     const vid = page.video();
     await ctx.close();
@@ -703,6 +962,7 @@ async function main() {
       outDir: opts.outDir,
       videoFileName: 'main-exploration.webm',
       noVideo: opts.noVideo,
+      rawHud: opts.rawHud,
     });
     if (mainServer) {
       await mainServer.stop();
@@ -725,6 +985,7 @@ async function main() {
       outDir: opts.outDir,
       videoFileName: 'optimized-exploration.webm',
       noVideo: opts.noVideo,
+      rawHud: opts.rawHud,
     });
     if (optServer) {
       await optServer.stop();

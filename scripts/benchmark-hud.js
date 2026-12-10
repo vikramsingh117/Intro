@@ -3,11 +3,12 @@
 (() => {
   if (window.__BENCH__) return;
 
-  const config = window.__BENCH_CONFIG__ || { label: 'BUILD', accent: '#34d399' };
+  const config = window.__BENCH_CONFIG__ || { label: 'BUILD', accent: '#34d399', showHud: false };
   const state = {
     label: config.label,
     accent: config.accent,
-    checkpoint: 'CP0: Boot & Preload',
+    showHud: config.showHud !== false,
+    checkpoint: 'Boot & Preload',
     active: false,
     benchStartedPerf: null,
     activeStartedPerf: null,
@@ -30,6 +31,7 @@
     },
     lastFbo: null,
     samples: [],
+    timeline: [],
     longTasks: [],
     checkpoints: {},
     renderer: null,
@@ -171,7 +173,7 @@
   const MAX_SPARK = 72;
 
   function ensureHud() {
-    if (hudRoot || !document.documentElement) return;
+    if (!state.showHud || hudRoot || !document.documentElement) return;
     hudRoot = document.createElement('div');
     hudRoot.id = '__bench-hud__';
     Object.assign(hudRoot.style, {
@@ -248,6 +250,7 @@
 
   let lastFramePerf = null;
   let lastHudPaintPerf = 0;
+  let lastTimelinePush = 0;
   let rollingFps = 0;
   let rollingLowFps = 0;
   let lastDraws = 0;
@@ -288,31 +291,50 @@
       sparkHistory.push(clampedDt);
       if (sparkHistory.length > MAX_SPARK) sparkHistory.shift();
 
-      if (now - lastHudPaintPerf >= 120 && hudStatsEl && hudCpEl) {
-        lastHudPaintPerf = now;
+      const shouldSample = now - lastTimelinePush >= 85 || clampedDt > 45;
+      if (shouldSample || (now - lastHudPaintPerf >= 120 && hudStatsEl && hudCpEl)) {
         const avgDt = recentDts.reduce((a, b) => a + b, 0) / Math.max(1, recentDts.length);
         const sorted = [...recentDts].sort((a, b) => a - b);
         const p99Dt = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] || avgDt;
         rollingFps = Math.round(1000 / Math.max(1, avgDt));
         rollingLowFps = Math.round(1000 / Math.max(1, p99Dt));
-        const elapsedSec = state.active && state.activeStartedPerf
-          ? ((now - state.activeStartedPerf) / 1000).toFixed(1)
-          : '0.0';
-        const vramMb = (state.totals.texBytes / (1024 * 1024)).toFixed(1);
+        const texMb = Number((state.totals.texBytes / (1024 * 1024)).toFixed(1));
         const heapMb = performance.memory
-          ? (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(0)
-          : '--';
-        hudCpEl.textContent = `${state.checkpoint} · ${elapsedSec}s`;
-        hudStatsEl.textContent =
-          `FPS ${rollingFps} | 1% Low ${rollingLowFps} | ${avgDt.toFixed(1)}ms | Draws ${lastDraws} | Tris ${lastTris.toLocaleString()} | Tex ${vramMb}MB | Heap ${heapMb}MB`;
+          ? Number((performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1))
+          : null;
 
-        if (hudCanvasCtx) {
-          hudCanvasCtx.clearRect(0, 0, MAX_SPARK * 2, 28);
-          for (let i = 0; i < sparkHistory.length; i++) {
-            const ms = sparkHistory[i];
-            const h = Math.max(2, Math.min(28, (ms / 50) * 28));
-            hudCanvasCtx.fillStyle = ms <= 18 ? '#34d399' : ms <= 34 ? '#fbbf24' : '#f87171';
-            hudCanvasCtx.fillRect(i * 2, 28 - h, 1.5, h);
+        if (shouldSample) {
+          lastTimelinePush = now;
+          state.timeline.push({
+            epochMs: Date.now(),
+            dt: Number(clampedDt.toFixed(1)),
+            fps: rollingFps,
+            low1Fps: rollingLowFps,
+            draws: lastDraws,
+            tris: lastTris,
+            texMb,
+            heapMb,
+            cp: state.checkpoint,
+          });
+        }
+
+        if (state.showHud && now - lastHudPaintPerf >= 120 && hudStatsEl && hudCpEl) {
+          lastHudPaintPerf = now;
+          const elapsedSec = state.active && state.activeStartedPerf
+            ? ((now - state.activeStartedPerf) / 1000).toFixed(1)
+            : '0.0';
+          hudCpEl.textContent = `${state.checkpoint} · ${elapsedSec}s`;
+          hudStatsEl.textContent =
+            `FPS ${rollingFps} | 1% Low ${rollingLowFps} | ${avgDt.toFixed(1)}ms | Draws ${lastDraws} | Tris ${lastTris.toLocaleString()} | Tex ${texMb.toFixed(1)}MB | Heap ${heapMb ?? '--'}MB`;
+
+          if (hudCanvasCtx) {
+            hudCanvasCtx.clearRect(0, 0, MAX_SPARK * 2, 28);
+            for (let i = 0; i < sparkHistory.length; i++) {
+              const ms = sparkHistory[i];
+              const h = Math.max(2, Math.min(28, (ms / 50) * 28));
+              hudCanvasCtx.fillStyle = ms <= 18 ? '#34d399' : ms <= 34 ? '#fbbf24' : '#f87171';
+              hudCanvasCtx.fillRect(i * 2, 28 - h, 1.5, h);
+            }
           }
         }
       }
