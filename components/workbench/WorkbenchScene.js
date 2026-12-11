@@ -481,7 +481,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     };
     const move=event=>{
       if(!look.drag || look.drag.id!==event.pointerId)return;
-      const sign = look.drag.touch ? 1 : -1;
+      const sign = -1;
       const wide = (camera.aspect || 1) > 1.1;
       const minYaw = wide ? -.09 : -.21;
       const maxYaw = wide ? .11 : .21;

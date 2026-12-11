@@ -37,7 +37,7 @@ function AboutIcon() {
   </svg>;
 }
 export default function DesktopWorkspace({ desktopRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
-  const [windows,setWindows]=useState([{title:'About Me',minimized:false}]);
+  const [windows,setWindows]=useState([]);
   const [menu,setMenu]=useState(null);
   const [iconsVisible,setIconsVisible]=useState(true);
   const [refreshTick,setRefreshTick]=useState(0);
@@ -90,7 +90,7 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
       {PROFILE_LINKS.map(link=>link.title==='GitHub'||link.title==='LeetCode'?<button key={link.title} ref={node=>{shortcuts.current[link.title]=node;}} data-analytics="semantic" onClick={()=>open(link.title)} aria-label={`Open ${link.title}`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}</button>:<a key={link.title} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} profile (opens in a new tab)`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}<small className={styles.externalAppArrow} aria-hidden="true">↗</small></a>)}
       <a href="mailto:vikramandanshu@gmail.com" aria-label="Email Vikram"><span className={styles.appIcon} data-app="Email">@</span>Email</a>
     </div>
-    <button key={`about-${refreshTick}`} className={`${styles.desktopShortcut} ${styles.aboutShortcut} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}} ref={node=>{shortcuts.current['About Me']=node;}} data-analytics="semantic" onClick={()=>open('About Me')}><span className={styles.appIcon} data-app="About Me"><AboutIcon/></span>About Me</button>
+    <button key={`about-${refreshTick}`} data-guide-target="about-me" className={`${styles.desktopShortcut} ${styles.aboutShortcut} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}} ref={node=>{shortcuts.current['About Me']=node;}} data-analytics="semantic" onClick={()=>open('About Me')}><span className={styles.appIcon} data-app="About Me"><AboutIcon/></span>About Me</button>
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} musicPlaying={musicPlaying}/>
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>

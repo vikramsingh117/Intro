@@ -416,10 +416,9 @@ export default function ProductWorkbench() {
     return()=>window.removeEventListener('pointermove',trackMouse);
   },[]);
   const monitorGuideReady=guideStep==='monitor'&&!focused&&!aimingPaper&&!sceneRestarting&&roomYear==='2026';
-  const windowGuideReady=guideStep==='window_2026'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance&&roomYear==='2026';
+  const aboutGuideReady=guideStep==='about_me'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance&&roomYear==='2026';
   const timelineGuideReady=guideStep==='timeline_2025'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance&&roomYear==='2026';
-  const minimizeGuideReady=guideStep==='minimize_window'&&entered&&desktop&&!photo&&!outside&&!notebook&&!upliance;
-  const currentGuideReady=monitorGuideReady||windowGuideReady||timelineGuideReady||minimizeGuideReady;
+  const currentGuideReady=monitorGuideReady||aboutGuideReady||timelineGuideReady;
   useEffect(()=>{
     setGuideDelayDone(false);
     setGuideOrigin(null);
@@ -448,7 +447,7 @@ export default function ProductWorkbench() {
     if(guideStep!=='monitor')return;
     if(entered){
       if(guideStepShown.current==='monitor')trackInteraction('guide_followed','monitor');
-      setGuideStep('window_2026');
+      setGuideStep('about_me');
       return;
     }
     const ignored=photo?'photo':workBoard?'work_board':outside?'window':notebook?'notebook':upliance?'upliance':stickyNotes.editor||stickyNotes.placing?'sticky_note':wearingGlasses?'glasses':roomYear!=='2026'?`room_${roomYear}`:null;
@@ -458,52 +457,36 @@ export default function ProductWorkbench() {
     }
   },[guideStep,entered,photo,workBoard,outside,notebook,upliance,stickyNotes.editor,stickyNotes.placing,wearingGlasses,roomYear]);
   useEffect(()=>{
-    if((guideStep==='window_2026'||guideStep==='timeline_2025'||guideStep==='minimize_window')&&!entered&&!outside&&guideStepShown.current===guideStep){
+    if((guideStep==='about_me'||guideStep==='timeline_2025')&&!entered&&!outside&&guideStepShown.current===guideStep){
       trackInteraction('guide_ignored','exit_monitor');
       setGuideStep('done');
     }
   },[guideStep,entered,outside]);
   const handleDesktopGuideAction=useCallback((action,title)=>{
-    if(guideStep==='window_2026'||guideStep==='timeline_2025'){
-      if(action==='focus'&&title==='About Me')return;
-      if(guideStepShown.current===guideStep)trackInteraction('guide_ignored',title);
-      setGuideStep('done');
-      return;
-    }
-    if(guideStep==='minimize_window'){
-      if(action==='focus'&&title==='About Me')return;
-      if(action==='minimize'&&title==='About Me'){
-        if(guideStepShown.current==='minimize_window')trackInteraction('guide_followed','minimize_window');
-        setGuideStep('done');
-        return;
-      }
-      if(guideStepShown.current==='minimize_window')trackInteraction('guide_ignored',title);
-      setGuideStep('done');
-    }
-  },[guideStep]);
-  const handleJourneyGuideEvent=useCallback((kind,value)=>{
-    if(guideStep==='window_2026'){
-      if(kind==='object'&&value==='window'){
-        if(guideStepShown.current==='window_2026')trackInteraction('guide_followed','window_2026');
+    if(guideStep==='about_me'){
+      if(action==='open'&&title==='About Me'){
+        if(guideStepShown.current==='about_me')trackInteraction('guide_followed','about_me');
         setGuideStep('timeline_2025');
         return;
       }
-      if(guideStepShown.current==='window_2026')trackInteraction('guide_ignored',kind==='year'?`timeline_${value}`:`about_${value}`);
+      if(guideStepShown.current==='about_me')trackInteraction('guide_ignored',title);
       setGuideStep('done');
       return;
     }
     if(guideStep==='timeline_2025'){
-      if(kind==='year'&&value==='2025'){
-        if(guideStepShown.current==='timeline_2025')trackInteraction('guide_followed','timeline_2025');
-        setGuideStep('minimize_window');
+      if((action==='focus'||action==='open')&&title==='About Me')return;
+      if(guideStepShown.current==='timeline_2025')trackInteraction('guide_ignored',title);
+      setGuideStep('done');
+    }
+  },[guideStep]);
+  const handleJourneyGuideEvent=useCallback((kind,value)=>{
+    if(guideStep==='timeline_2025'){
+      if(kind==='year'){
+        if(guideStepShown.current==='timeline_2025')trackInteraction('guide_followed',`timeline_${value}`);
+        setGuideStep('done');
         return;
       }
-      if(guideStepShown.current==='timeline_2025')trackInteraction('guide_ignored',kind==='year'?`timeline_${value}`:`about_${value}`);
-      setGuideStep('done');
-      return;
-    }
-    if(guideStep==='minimize_window'){
-      if(guideStepShown.current==='minimize_window')trackInteraction('guide_ignored',kind==='year'?`timeline_${value}`:`about_${value}`);
+      if(guideStepShown.current==='timeline_2025')trackInteraction('guide_ignored',`about_${value}`);
       setGuideStep('done');
     }
   },[guideStep]);
@@ -515,8 +498,8 @@ export default function ProductWorkbench() {
       const sy=Number(desktopRef.current?.dataset.screenY);
       return rect&&Number.isFinite(sx)&&Number.isFinite(sy)?{x:rect.left+sx,y:rect.top+sy}:null;
     }
-    if(guideStep==='window_2026'){
-      const el=desktopRef.current?.querySelector('[data-guide-target="pixel-window"]');
+    if(guideStep==='about_me'){
+      const el=desktopRef.current?.querySelector('[data-guide-target="about-me"]');
       const rect=el?.getBoundingClientRect();
       return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,element:el}:null;
     }
@@ -524,11 +507,6 @@ export default function ProductWorkbench() {
       const el=desktopRef.current?.querySelector('[data-guide-target="timeline-prev"]');
       const rect=el?.getBoundingClientRect();
       return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,element:el}:null;
-    }
-    if(guideStep==='minimize_window'){
-      const el=desktopRef.current?.querySelector('[data-guide-target="minimize-about"]');
-      const rect=el?.getBoundingClientRect();
-      return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
     }
     return null;
   },[guideStep]);

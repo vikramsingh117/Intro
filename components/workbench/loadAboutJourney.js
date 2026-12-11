@@ -2,6 +2,7 @@
 // WorkbenchScene starts it in the background, while PortfolioApps reuses the cached module.
 let journeyModule;
 let journeyAssets;
+let monitorAppsPreloaded;
 const JOURNEY_ASSETS = [
   '/images/journey/github.svg',
   '/images/journey/leetcode.svg',
@@ -23,6 +24,18 @@ function preloadJourneyAssets() {
   return journeyAssets;
 }
 
+export function preloadMonitorApps() {
+  if (typeof window === 'undefined' || monitorAppsPreloaded) return;
+  monitorAppsPreloaded = true;
+  void import('./Terminal').catch(() => {});
+  void import('./TaskManager').catch(() => {});
+  void import('./AssetCredits').catch(() => {});
+  void import('../AboutChat').catch(() => {});
+  void import('./GitHubSnapshot').catch(() => {});
+  void import('./LeetCodeSnapshot').catch(() => {});
+  void import('./History').catch(() => {});
+}
+
 // Share the monitor-entry prefetch with the app's dynamic import.
 export function loadAboutJourney() {
   if (!journeyModule) {
@@ -38,4 +51,5 @@ export function preloadAboutJourney() {
   // A failed background request must not interrupt entry into the desktop.
   void loadAboutJourney().catch(() => {});
   void preloadJourneyAssets();
+  preloadMonitorApps();
 }
