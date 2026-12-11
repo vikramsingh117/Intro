@@ -15,15 +15,15 @@ export const WORK_BOARD_TILES = [
     [7,6,2,2,'#242923'],[5,8,2,5,'#242923'],[6,13,2,3,'#242923'],[8,15,3,2,'#242923'],
     [10,10,12,3,'#a8aaad'],[11,9,10,1,'#c4c5c7'],
   ]},
-  { id:'cribble', title:'CRIBBLE', detail:'PRODUCT BUILD', summary:'TELEGRAM MINIAPP  /  REACT + FIREBASE', color:'#a6b494', ink:'#213127', worldOffset:[-1.246,-.464], icon:[
-    [3,3,10,2],[2,5,3,7],[4,12,9,2],[10,9,3,3],[7,6,6,2],[6,5,2,5],
+  { id:'upliance', title:'UPLIANCE', detail:'AI PRODUCT ENG', summary:'UPLIANCE.AI  /  JAN 2026 – PRESENT', color:'#a6b494', ink:'#213127', worldOffset:[-1.246,-.464], icon:[
+    [4,1,8,2],[3,3,10,2],[3,5,6,6],[9,5,4,6,'#172e32'],[4,11,8,3],[2,14,12,1],
   ]},
-  { id:'office', title:'OFFICE', detail:'INTERNSHIP', summary:'POWER BI BENCHMARKING  /  SPRING BOOT', color:'#bb957d', ink:'#30251f', worldOffset:[1.138,-.464], icon:[
+  { id:'office', title:'OFFICE SOLUTIONS', detail:'BACKEND TRAINEE', summary:'POWER BI BENCHMARKING  /  SPRING BOOT', color:'#bb957d', ink:'#30251f', worldOffset:[1.138,-.464], icon:[
     [3,2,10,12],[1,13,14,2],[5,4,2,2],[9,4,2,2],[5,8,2,2],[9,8,2,2],[7,11,2,3],
   ]},
 ];
 
-export const workBoardTileIndex=id=>WORK_BOARD_TILES.findIndex(tile=>tile.id===id);
+export const workBoardTileIndex=id=>WORK_BOARD_TILES.findIndex(tile=>tile.id===(id==='upliance-tile'?'upliance':id));
 
 export function drawWorkBoardIcon(context, tile, x, y, size) {
   const unit=size/(tile.iconGrid||16);

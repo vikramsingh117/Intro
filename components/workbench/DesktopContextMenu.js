@@ -43,6 +43,7 @@ export default function DesktopContextMenu({ point, width, iconsVisible, onClose
     {more && <>
       <div role="separator"/>
       <button role="menuitem" onClick={()=>action(()=>onOpen('About Me'))}><span>◉</span>About this workspace</button>
+      <button role="menuitem" onClick={()=>action(()=>onOpen('History'))}><span>↺</span>History</button>
       <button role="menuitem" onClick={()=>action(()=>onOpen('Credits'))}><span>ⓘ</span>Asset credits</button>
     </>}
     <div role="separator"/>

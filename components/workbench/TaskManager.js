@@ -21,7 +21,7 @@ export default function TaskManager({ windows, activeTitle, onFocus, onClose, ro
       {name:'Render profile',state:room.optimised?'Optimised':'Full quality',detail:room.optimised?'Adaptive resolution and lighter effects':'Shadows, post-processing and full lens effects',tone:room.optimised?'warn':'on'},
       {name:'Monitor',state:'Active',detail:'Projected HTML desktop',tone:'on'},
       {name:'Window & city',state:room.cityReady?'Loaded':'Loading',detail:chapter.year==='2021'?'Daylight city':chapter.year==='2025'?'Rainy city':'Night city',tone:room.cityReady?'on':'loading'},
-      {name:'Shared wall',state:room.notesReady?`${room.noteCount||0} notes`:'Connecting',detail:'MongoDB-backed sticky notes',tone:room.notesReady?'on':'loading'},
+      {name:'Shared wall',state:room.notesReady?`${room.noteCount||0} notes`:'Connecting',detail:'MongoDB-backed sticky notes',tone:room.notesReady?'on':'loading',enabled:chapter.props.includes('sticky-notes')},
     ]},
     {title:'Live controls',icon:'◉',items:[
       {name:'Desk lamp',state:room.lampOn?'On':'Off',detail:'Room lighting',tone:room.lampOn?'on':'off',enabled:hasObject('desk-lamp')},

@@ -23,8 +23,9 @@ const AssetCreditsPanel = dynamic(
 const AboutChat = dynamic(() => import('../AboutChat'), { ssr: false });
 const GitHubSnapshot = dynamic(() => import('./GitHubSnapshot'), { ssr: false });
 const LeetCodeSnapshot = dynamic(() => import('./LeetCodeSnapshot'), { ssr: false });
+const History = dynamic(() => import('./History'), { ssr: false });
 
-const apps=[['My Work','▰'],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥']];
+const apps=[['My Work','▰'],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥'],['History','↺']];
 function AboutIcon() {
   return <svg viewBox="0 0 48 48" aria-hidden="true">
     <path fill="#f3d99d" d="M24 8l4 6 7 2-5 5 1 8-7-4-7 4 1-8-5-5 7-2z" opacity=".35"/>
@@ -93,7 +94,7 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} musicPlaying={musicPlaying}/>
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
-      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
+      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='History'?<History active={interactive && !window.minimized && visible} reduced={reduced}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
         title={window.title} visible={visible && !window.minimized} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={room?.cityReady!==false}

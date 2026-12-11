@@ -33,13 +33,13 @@ function DeskLampModel({ on, basketScore, reduced, toggle, bulbRef, onBulbReady 
     onBulbReady?.(bulb);
   }, [bulb, bulbRef, onBulbReady]);
   useEffect(() => {
-    materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = on ? 2.3 : 0; });
+    materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = on ? 0.6 : 0; });
     invalidate();
   }, [on, materials, invalidate]);
   useEffect(() => () => { materials.forEach(material => material.dispose()); gl.domElement.style.cursor = ''; }, [materials, gl]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
-    materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = 2.3 * intensity; });
+    materials.forEach(material => { if (material.name.includes('bulb_glow')) material.emissiveIntensity = 0.6 * intensity; });
   });
   return <group onClick={event => { event.stopPropagation(); if (event.delta <= 5) toggle(); }}>
     <group scale={scale}><primitive object={model} position={offset} /></group>
@@ -48,6 +48,7 @@ function DeskLampModel({ on, basketScore, reduced, toggle, bulbRef, onBulbReady 
 
 export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction }) {
   const light = useRef(null);
+  const fillLight = useRef(null);
   const bulbRef = useRef(new Vector3(0, 2.35, 0));
   const lightTarget = useMemo(() => {
     const target = new Object3D();
@@ -60,18 +61,22 @@ export default function DeskLamp({ basketScore, reduced, on, onToggle, registerR
   useEffect(()=>registerRoomAction?.('desk-lamp',toggle),[registerRoomAction,toggle]);
   const syncBulb = useCallback(bulb => {
     if (light.current) light.current.position.copy(bulb);
+    if (fillLight.current) fillLight.current.position.copy(bulb);
     lightTarget.position.set(bulb.x, bulb.y - 6, bulb.z);
     invalidate();
   }, [lightTarget, invalidate]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
-    if (light.current) light.current.intensity = 45 * intensity;
+    if (light.current) light.current.intensity = 0 * intensity;
+    if (fillLight.current) fillLight.current.intensity = 4 * intensity;
   });
   return <group position={[-3.35, -1.49, -.45]}>
     <Suspense fallback={null}>
       <DeskLampModel on={on} basketScore={basketScore} reduced={reduced} toggle={toggle} bulbRef={bulbRef} onBulbReady={syncBulb} />
     </Suspense>
     <primitive object={lightTarget} />
-    <spotLight ref={light} userData={{cacheStationaryShadow:true}} position={[0, 2.35, 0]} target={lightTarget} color="#ffc276" intensity={on ? 45 : 0} distance={9} angle={Math.PI * .48} penumbra={.92} decay={2} castShadow shadow-mapSize={[512,512]} shadow-bias={-.0004} shadow-normalBias={.03} />
+    <spotLight ref={light} userData={{cacheStationaryShadow:true}} position={[0, 2.35, 0]} target={lightTarget} color="#ffc276" intensity={0} distance={9} angle={Math.PI * .48} penumbra={.92} decay={2} castShadow shadow-mapSize={[512,512]} shadow-bias={-.0004} shadow-normalBias={.03} />
+    {/* Non-shadow omnidirectional fill restores warm wall bounce and window-glass reflection without cube-map shadow passes. */}
+    <pointLight ref={fillLight} position={[0, 2.35, 0]} color="#ffc276" intensity={on ? 4 : 0} distance={8} decay={2} />
   </group>;
 }

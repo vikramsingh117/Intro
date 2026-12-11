@@ -59,8 +59,8 @@ function Weather({ season }) {
 }
 
 const OBJECT_ITEMS = {
-  lamp: 'lamp', notebook: 'notebook', computer: 'computer', github: 'work-projection', leetcode: 'work-projection', cribble: 'work-projection', office: 'work-projection',
-  upliance: 'upliance', radio: 'radio', ceiling: 'ceiling-light', window: 'window',
+  lamp: 'lamp', notebook: 'notebook', computer: 'computer', github: 'work-projection', leetcode: 'work-projection', 'upliance-tile': 'work-projection', office: 'work-projection',
+  'sticky-pad': 'sticky-pad', upliance: 'upliance', radio: 'radio', ceiling: 'ceiling-light', window: 'window',
 };
 
 const PIXEL_NOTE_AREA={left:160,right:371,top:35,bottom:133,size:17};
@@ -99,10 +99,10 @@ function PixelGithubActivityProjection() {
   </g>;
 }
 
-function PixelCribbleProjection() {
-  return <g aria-label="Cribble community build projection">
+function PixelUplianceProjection() {
+  return <g aria-label="upliance AI engineering projection">
     <path fill="#213127" d="M176 98h54v28h-54z"/><path fill="#a6b494" d="M176 98h54v1H176z"/>
-    <text x="179" y="104" fill="#dce5cf" fontSize="3.1" fontFamily="MascotPixel, monospace">CRIBBLE / 3K</text>
+    <text x="179" y="104" fill="#dce5cf" fontSize="3.1" fontFamily="MascotPixel, monospace">UPLIANCE / AI</text>
     <path fill="#718e70" d="M180 109h13v11h-13zM196 107h12v13h-12zM211 111h14v9h-14z"/>
     <path fill="#d8e0b5" d="M182 112h9v2h-9zm16-2h8v2h-8zm15 4h10v2h-10z"/><path fill="#d8e0b522" d="M177 123h52v1h-52z"/>
   </g>;
@@ -111,7 +111,7 @@ function PixelCribbleProjection() {
 function PixelOfficeProjection() {
   return <g aria-label="Office Solutions benchmark projection">
     <path fill="#30251f" d="M250 98h54v28h-54z"/><path fill="#bb957d" d="M250 98h54v1H250z"/>
-    <text x="253" y="104" fill="#f0d7bc" fontSize="3.1" fontFamily="MascotPixel, monospace">POWER BI / LAB</text>
+    <text x="253" y="104" fill="#f0d7bc" fontSize="2.8" fontFamily="MascotPixel, monospace">OFFICE SOLUTIONS</text>
     <path fill="#bb957d" d="M254 118h8v3h-8zm14-5h8v8h-8zm14-8h8v16h-8z"/><path fill="none" stroke="#d8c58e" strokeWidth="1" d="M253 122h39"/>
     <text x="253" y="109" fill="#d8c58e" fontSize="2.6" fontFamily="MascotPixel, monospace">3 WKS  /  50+ TESTS</text>
   </g>;
@@ -287,11 +287,11 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
   const resetAll=()=>{const next=cloneLayouts();setDraftLayouts(next);try { localStorage.removeItem('pixel-room-layout-draft-v3'); } catch {}};
   const activeLayout=layouts[year],previousLayout=layouts[pixelRoomYear(previousMonth)];
   const layout=transitioning ? {...previousLayout,...activeLayout} : activeLayout;
-  const season = month >= 60 ? 'Night' : seasonAt(month), current = month >= 60, graduationRoom = year === '2025', radioVisible = month >= 56;
+  const season = month >= 60 ? 'Night' : seasonAt(month), current = month >= 60, graduationRoom = year === '2025', previousGraduation = previousMonth >= 48 && previousMonth < 60, radioVisible = month >= 56;
   const swarmRef = usePixelFireflies(current && visible, ceilingOn);
   const ceilingDrag = usePixelCeilingDrag(current && !disabled && !transitioning, swarmRef);
   return <div ref={swarmRef} className={styles.sceneFrame}>
-    <svg className={styles.art} viewBox="0 0 480 240" shapeRendering="crispEdges" role="img" onPointerDown={event=>{if(!layoutEditor)return;const item=event.target.closest?.('[data-pixel-item]')?.dataset.pixelItem;if(item&&activeLayout[item])setSelectedItem(item);}} aria-label={`${season} outside a pixel desk room. ${current ? 'The shared monitor, chair, keyboard and drawer desk sit beside the upliance. Height: 5 feet 6 inches.' : graduationRoom ? 'A desk projector displays the Work and Build archive on the wall. Height: 5 feet 4 inches.' : 'The shared monitor, chair, keyboard and drawer desk fill the workspace. Height: 5 feet 2 inches.'}`}>
+    <svg className={styles.art} viewBox="0 0 480 240" shapeRendering="crispEdges" role="img" onPointerDown={event=>{if(!layoutEditor)return;const item=event.target.closest?.('[data-pixel-item]')?.dataset.pixelItem;if(item&&activeLayout[item])setSelectedItem(item);}} aria-label={`${season} outside a pixel desk room. ${current ? 'A ceiling projector displays the Work and Build board behind the monitor, beside the upliance. Height: 5 feet 6 inches.' : graduationRoom ? 'Sticky notes sit on the desk and across the wall behind the monitor. Height: 5 feet 4 inches.' : 'The shared monitor, chair, keyboard and drawer desk fill the workspace. Height: 5 feet 2 inches.'}`}>
       <path fill="#40483a" d="M0 0h480v185H0z"/><path fill="#354033" d="M360 0h120v185H360z"/>
       <path fill="#30392f" d="M0 181h480v7H0z"/><path fill="#685340" d="M0 188h480v52H0z"/>
       <path stroke="#574836" strokeWidth="2" d="M0 207h480M0 229h480M62 188v19m114 0v22m-74 0v11m201-52v19m97 0v22m-69 0v11"/>
@@ -311,7 +311,7 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
       <PixelWindowShutter active={hasWindowAction} ready={!windowLoading}/>
       <path fill="#776b50" d="M87 27h5v97h-5zM27 78h125v5H27zM17 125h145v7H17z"/>
       </g></PixelItem>
-      <Presence visible={current} before={previousMonth >= 60} transitioning={transitioning} delay={65}><PixelWallNotes notes={wallNotes}/></Presence>
+      <Presence visible={graduationRoom} before={previousGraduation} transitioning={transitioning} delay={65}><PixelWallNotes notes={wallNotes}/></Presence>
       {current && ceilingOn && <PixelItem id="ceiling-light" layout={layout}><g data-pixel-fixture><path data-firefly-light fill="#efd29712" d="M395 37h36l49 149H346z"/></g></PixelItem>}
       <PixelItem id="desk" layout={layout}><path fill="#b28b5e" d="M94 165h273v9H94z"/><path fill="#76533c" d="M98 174h265v10H98z"/><path fill="#302f28" d="M103 184h9v43h-9zm245 0h9v43h-9z"/>
       <g transform="translate(-205 0)">
@@ -333,20 +333,23 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
         <path fill="#d7cba4" d="M142 155h20v-2h5v2h20v17h-45z"/><path stroke="#8c8969" d="M164 155v16m-17-10h12m10 0h12m-34 5h12m10 0h12"/>
         <NotebookDetails/>
       </PixelItem>
-      <Presence visible={month >= 48 && month < 60} before={previousMonth >= 48 && previousMonth < 60} transitioning={transitioning} delay={100}>
+      <Presence visible={current} before={previousMonth >= 60} transitioning={transitioning} delay={100}>
         <PixelItem id="work-projection" layout={layout}>
         {pixelProjectorOn&&<g transform={`translate(${pixelProjectorOffset.x} ${pixelProjectorOffset.y})`} className={pixelProjectorFlicker?styles.pixelProjectorFlicker:undefined}>
           <path fill="#d8e0b51a" d="M237 28L165 38h150l-72-10z"/>
           <path fill="#172820" d="M165 38h150v98H165z"/><path fill="#7e987d" d="M165 38h150v2H165zM165 38h2v98h-2z"/>
           <path fill="#30493b" d="M170 44h140v11H170z"/>
-          <text x="176" y="52" fill="#d5d8a7" fontSize="6" fontFamily="MascotPixel, monospace">WORK / BUILD 2025</text>
+          <text x="176" y="52" fill="#d5d8a7" fontSize="6" fontFamily="MascotPixel, monospace">WORK / BUILD</text>
           <path fill={WORK_BOARD_TILES[0].color} d="M174 60h58v28h-58z"/>
           <path fill={WORK_BOARD_TILES[1].color} d="M248 60h58v28h-58z"/>
           <PixelGithubActivityProjection/>
           <PixelWorkIcon tile={WORK_BOARD_TILES[1]} x={265} y={62} size={24}/>
           <path fill={WORK_BOARD_TILES[2].color} d="M174 96h58v33h-58z"/>
-          <PixelCribbleProjection/>
+          <PixelUplianceProjection/>
           <path fill="#647e64" d="M181 126h44v1h-44z"/>
+          <path fill={WORK_BOARD_TILES[3].color} d="M248 96h58v33h-58z"/>
+          <PixelOfficeProjection/>
+          <path fill="#917259" d="M255 126h44v1h-44z"/>
         </g>}
         </PixelItem>
         <PixelItem id="projector" layout={layout}>
@@ -356,15 +359,6 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
           <path fill="#4f5b50" d="M222 11h36v14h-36z"/><path fill="#758375" d="M225 9h30v4h-30z"/>
           <path fill={pixelProjectorOn?'#d8e0b5':'#55584c'} d="M237 24h6v4h-6z"/><path fill="#313b34" d="M229 25h22v3h-22z"/>
         </g>
-        </PixelItem>
-      </Presence>
-      <Presence visible={month >= 50 && month < 60} before={previousMonth >= 50 && previousMonth < 60} transitioning={transitioning} delay={300}>
-        <PixelItem id="work-projection" layout={layout}>
-        {pixelProjectorOn&&<g transform={`translate(${pixelProjectorOffset.x} ${pixelProjectorOffset.y})`} className={pixelProjectorFlicker?styles.pixelProjectorFlicker:undefined}>
-          <path fill={WORK_BOARD_TILES[3].color} d="M248 96h58v33h-58z"/>
-          <PixelOfficeProjection/>
-          <path fill="#917259" d="M255 126h44v1h-44z"/>
-        </g>}
         </PixelItem>
       </Presence>
       {/* The physical monitor sits in front of the wall projection, so paint it after every projected tile. */}
@@ -409,6 +403,12 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
         <path fill="#5d4435" d="M104 184h54v35h-54z"/><path fill="#9c7353" d="M108 188h46v12h-46zm0 16h46v12h-46z"/>
         <path fill="#c0a277" d="M128 193h9v2h-9zm0 16h9v2h-9z"/>
       </g></PixelItem>
+      <Presence visible={graduationRoom} before={previousGraduation} transitioning={transitioning} delay={55}>
+        {/* Sticky-note pad on the 2025 desk matches the physical room's write-and-stick pad. */}
+        <PixelItem id="sticky-pad" layout={layout}>
+          <path fill="#c8ab56" d="M321 165h18v5h-18z"/><path fill="#efd67f" d="M320 162h18l2 3h-18z"/><path fill="#d9ba61" d="M321 162h16v1h-16z"/><path fill="#fff3b5" d="M323 160h13v2h-13z"/><path stroke="#8b7642" strokeWidth=".6" d="M324 167h11m-11 1.5h8"/>
+        </PixelItem>
+      </Presence>
       <Presence visible={current} before={previousMonth >= 60} transitioning={transitioning} delay={60}>
         {/* One enlarged wearable frame represents the selectable lens collection on the real desk. */}
         <PixelItem id="glasses" layout={layout}><g transform="translate(319 160)">
@@ -432,8 +432,8 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
       </g></PixelItem>
       {layoutEditor&&activeLayout[selectedItem]&&<rect className={styles.pixelLayoutSelection} x={activeLayout[selectedItem].x} y={activeLayout[selectedItem].y} width={activeLayout[selectedItem].width} height={activeLayout[selectedItem].height} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
-    {current&&wallNotes.map((note,index)=>{const {x,y}=pixelNotePosition(note);return <button key={`note-${note.id}`} ref={node=>{if(index===0)objectRefs.current.notes=node;}} data-analytics="semantic" className={styles.hotspot} disabled={transitioning||disabled} aria-label={`View sticky note ${index+1} on the wall`} onClick={()=>onSelect?.('notes',note)} style={{left:`${x/4.8}%`,top:`${y/2.4}%`,width:`${PIXEL_NOTE_AREA.size/4.8}%`,height:`${PIXEL_NOTE_AREA.size/2.4}%`}}><span>Sticky note</span></button>;})}
-    {objectsAt(month).filter(object=>{const item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id);return (!projected||pixelProjectorOn)&&(!item||!!activeLayout[item]);}).map(object => { const box=objectBoxAt(object,activeLayout),item=OBJECT_ITEMS[object.id],projected=['github','leetcode','cribble','office'].includes(object.id),offsetX=projected?pixelProjectorOffset.x:0,offsetY=projected?pixelProjectorOffset.y:0,loadingWindow=object.id==='window'&&windowLoading; return <button {...(object.id === "ceiling" && !layoutEditor ? ceilingDrag : {})} data-analytics="semantic" data-ceiling-hotspot={object.id === "ceiling" ? true : undefined} data-guide-target={object.id === 'window' ? 'pixel-window' : undefined} data-cursor-loading={loadingWindow ? 'Loading…' : undefined} key={object.id} ref={node => { objectRefs.current[object.id] = node; }} className={styles.hotspot} disabled={transitioning || disabled} aria-label={object.id === 'lamp' ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}` : object.id === 'radio' ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}` : object.id === 'ceiling' ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}` : loadingWindow ? 'Window · loading city…' : `Explore ${object.label}`} aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined} title={layoutEditor&&item?`Edit ${item}`:loadingWindow?'Window · loading city…':object.label} onClick={() => layoutEditor&&item ? setSelectedItem(item) : onSelect?.(object.id)} style={{ touchAction: object.id === "ceiling" && !layoutEditor ? "none" : undefined, left: `${(box[0]+offsetX) / 4.8}%`, top: `${(box[1]+offsetY) / 2.4}%`, width: `${box[2] / 4.8}%`, height: `${box[3] / 2.4}%` }}><span>{loadingWindow ? 'Window · loading city…' : object.label}</span></button>; })}
+    {graduationRoom&&wallNotes.map((note,index)=>{const {x,y}=pixelNotePosition(note);return <button key={`note-${note.id}`} ref={node=>{if(index===0)objectRefs.current.notes=node;}} data-analytics="semantic" className={styles.hotspot} disabled={transitioning||disabled} aria-label={`View sticky note ${index+1} on the wall`} onClick={()=>onSelect?.('notes',note)} style={{left:`${x/4.8}%`,top:`${y/2.4}%`,width:`${PIXEL_NOTE_AREA.size/4.8}%`,height:`${PIXEL_NOTE_AREA.size/2.4}%`}}><span>Sticky note</span></button>;})}
+    {objectsAt(month).filter(object=>{const item=OBJECT_ITEMS[object.id],projected=['github','leetcode','upliance-tile','office'].includes(object.id);return (!projected||pixelProjectorOn)&&(!item||!!activeLayout[item]);}).map(object => { const box=objectBoxAt(object,activeLayout),item=OBJECT_ITEMS[object.id],projected=['github','leetcode','upliance-tile','office'].includes(object.id),offsetX=projected?pixelProjectorOffset.x:0,offsetY=projected?pixelProjectorOffset.y:0,loadingWindow=object.id==='window'&&windowLoading; return <button {...(object.id === "ceiling" && !layoutEditor ? ceilingDrag : {})} data-analytics="semantic" data-ceiling-hotspot={object.id === "ceiling" ? true : undefined} data-guide-target={object.id === 'window' ? 'pixel-window' : undefined} data-cursor-loading={loadingWindow ? 'Loading…' : undefined} key={object.id} ref={node => { objectRefs.current[object.id] = node; }} className={styles.hotspot} disabled={transitioning || disabled} aria-label={object.id === 'lamp' ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}` : object.id === 'radio' ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}` : object.id === 'ceiling' ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}` : loadingWindow ? 'Window · loading city…' : `Explore ${object.label}`} aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined} title={layoutEditor&&item?`Edit ${item}`:loadingWindow?'Window · loading city…':object.label} onClick={() => layoutEditor&&item ? setSelectedItem(item) : onSelect?.(object.id)} style={{ touchAction: object.id === "ceiling" && !layoutEditor ? "none" : undefined, left: `${(box[0]+offsetX) / 4.8}%`, top: `${(box[1]+offsetY) / 2.4}%`, width: `${box[2] / 4.8}%`, height: `${box[3] / 2.4}%` }}><span>{loadingWindow ? 'Window · loading city…' : object.label}</span></button>; })}
     {layoutEditor&&<PixelLayoutEditor year={year} layouts={draftLayouts} selected={selectedItem} onSelect={setSelectedItem} onChange={updatePlacement} onResetYear={resetYear} onResetAll={resetAll}/>}
   </div>;
 }

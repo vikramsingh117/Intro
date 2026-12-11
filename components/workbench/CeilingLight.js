@@ -68,13 +68,13 @@ function CeilingFixtureModel({ on, basketScore, fireflyFlicker, reduced, onLight
   }, [scene]);
   useEffect(() => { onLightReady?.(lightPosition); }, [lightPosition, onLightReady]);
   useEffect(() => {
-    bulbMaterials.forEach(material => { material.emissiveIntensity = on ? 3.5 : 0; }); invalidate();
+    bulbMaterials.forEach(material => { material.emissiveIntensity = on ? 2.75 : 0; }); invalidate();
   }, [on, bulbMaterials, invalidate]);
   useEffect(() => () => materials.forEach(material => material.dispose()), [materials]);
   useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
-    bulbMaterials.forEach(material => { material.emissiveIntensity = 3.5 * intensity; });
+    bulbMaterials.forEach(material => { material.emissiveIntensity = 2.75 * intensity; });
   });
   useFrame(() => {
     const hitTime = fireflyFlicker.current;
@@ -82,7 +82,7 @@ function CeilingFixtureModel({ on, basketScore, fireflyFlicker, reduced, onLight
     const t = (performance.now() - hitTime) / 1000;
     const gain = t < .1 ? 1 : t < .42 ? .06 : t < .65 ? .86 : t < 1.3 ? .025 : t < 1.65 ? .64 + (t - 1.3) / .35 * .36 : 1;
     const intensity = on ? gain : 0;
-    bulbMaterials.forEach(material => { material.emissiveIntensity = 3.5 * intensity; });
+    bulbMaterials.forEach(material => { material.emissiveIntensity = 2.75 * intensity; });
   });
   return <primitive object={model} />;
 }
@@ -106,7 +106,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     ceilingLightBridge.api=api;window.addEventListener('blur',end);
     return ()=>{window.removeEventListener('blur',end);end();if(ceilingLightBridge.api===api){ceilingLightBridge.api=null;ceilingLightBridge.x=ceilingLightBridge.y=0;}};
   },[invalidate,onDragging]);
-  const spot=useRef(null);
+  const spot=useRef(null), fill=useRef(null);
   const segment=useMemo(()=>new Object3D(),[]);
   const direction=useMemo(()=>new Vector3(),[]);
   const up=useMemo(()=>new Vector3(0,1,0),[]);
@@ -197,12 +197,14 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
   },[]);
   const syncLightPosition=useCallback(lightPosition=>{
     if(spot.current)spot.current.position.copy(lightPosition);
+    if(fill.current)fill.current.position.set(lightPosition.x,lightPosition.y+.08,lightPosition.z);
     lightTarget.position.set(lightPosition.x,lightPosition.y-8,lightPosition.z);
     invalidate();
   },[lightTarget,invalidate]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
-    if (spot.current) spot.current.intensity = 65 * intensity;
+    if (spot.current) spot.current.intensity = 53 * intensity;
+    if (fill.current) fill.current.intensity = 3.25 * intensity;
   });
   useFrame(()=>{
     if(fireflyFlicker.current===null)return;
@@ -215,7 +217,8 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     else if(elapsed<1.65)gain=.64+(elapsed-1.3)/.35*.36;
     else{fireflyFlicker.current=null;gain=1;}
     const intensity=on?gain:0;
-    if(spot.current)spot.current.intensity=65*intensity;
+    if(spot.current)spot.current.intensity=53*intensity;
+    if(fill.current)fill.current.intensity=3.25*intensity;
     if(fireflyFlicker.current!==null)invalidate();
   });
   const toggle=useCallback(()=>{playSwitch(!on);setOn(value=>!value);onHover(on?'Ceiling light · turn on':'Ceiling light · turn off');},[on,onHover,playSwitch]);
@@ -238,9 +241,10 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
       </group>
     </InteractiveObject>
     <primitive object={lightTarget}/>
-    <spotLight userData={{cacheStationaryShadow:true}} ref={spot} position={[0,-3.5,0]} target={lightTarget} color="#ffd09a" intensity={on?65:0} distance={14} decay={2}
+    <spotLight userData={{cacheStationaryShadow:true}} ref={spot} position={[0,-3.5,0]} target={lightTarget} color="#ffd09a" intensity={on?53:0} distance={14} decay={2}
       angle={Math.PI* .42} penumbra={1} castShadow shadow-mapSize={[512,512]}
       shadow-camera-near={.1} shadow-camera-far={14} shadow-normalBias={.025} shadow-bias={-.0001}/>
+    <pointLight ref={fill} position={[0,-3.42,0]} color="#ffd09a" intensity={on?3.25:0} distance={5} decay={2}/>
     </group></group>
   </group>;
 }

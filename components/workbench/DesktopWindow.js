@@ -22,7 +22,7 @@ function resized(rect, edge, dx, dy) {
   return {x,y,width,height};
 }
 export default function DesktopWindow({ title, desktopRef, active, minimized, zIndex, onFocus, onClose, onMinimize, children }) {
-  const [rect,setRect]=useState({x:title==='Terminal'?285:210,y:title==='Terminal'?135:100,width:900,height:540});
+  const [rect,setRect]=useState(title==='History'?{x:204,y:82,width:970,height:590}:title==='Terminal'?{x:285,y:135,width:900,height:540}:{x:210,y:100,width:900,height:540});
   const [backAction, setBackAction] = useState(null);
   const [maximized,setMaximized]=useState(false);
   const gesture=useRef(null), close=useRef(null), initialFocus=useRef(false);
@@ -53,7 +53,7 @@ export default function DesktopWindow({ title, desktopRef, active, minimized, zI
     <header className={styles.windowTitlebar}>
       <div className={styles.windowDrag} data-native-cursor tabIndex={0} role="button" aria-label={`Move ${title}. Use arrow keys to move.`}
         onPointerDown={event=>begin(event,'move')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={()=>{gesture.current=null;}}
-        onKeyDown={event=>keyboard(event,false)} onDoubleClick={()=>setMaximized(value=>!value)}>{title==='Terminal'?'>_':'▰'} &nbsp; {title}</div>
+        onKeyDown={event=>keyboard(event,false)} onDoubleClick={()=>setMaximized(value=>!value)}>{title==='Terminal'?'>_':title==='History'?'↺':'▰'} &nbsp; {title}</div>
       <div className={styles.windowActions} data-analytics="semantic">
         <button data-guide-target={title==='About Me'?'minimize-about':undefined} onClick={onMinimize} aria-label={`Minimize ${title}`}>−</button>
         <button className={styles.maximizeWindow} onClick={()=>setMaximized(value=>!value)} aria-label={`${maximized?'Restore':'Maximize'} ${title}`}>{maximized?'❐':'□'}</button>

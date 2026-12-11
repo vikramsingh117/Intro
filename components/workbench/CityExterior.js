@@ -22,6 +22,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   const dpr = useThree(state => state.viewport.dpr);
   const pipeline = useRef(null);
   const bloomPass = useRef(null);
+  const msaaBloomRef = useRef(false);
   const outputPass = useRef(null);
   const pixelPass = useRef(null);
   const crayonPass = useRef(null);
@@ -34,6 +35,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
     const currentDpr = get().viewport.dpr;
     const maxSamples = gl.capabilities.maxSamples || 0;
     const samples = maxSamples > 0 ? Math.min(4, maxSamples) : 0;
+    msaaBloomRef.current = samples > 0;
     const rt = new WebGLRenderTarget(
       Math.max(1, Math.floor(currentSize.width * currentDpr)),
       Math.max(1, Math.floor(currentSize.height * currentDpr)),
@@ -41,8 +43,8 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
     );
     const composer = new EffectComposer(gl, rt);
     const render = new RenderPass(scene, camera);
-    // Only HDR highlights bloom, keeping dark surfaces and lettering readable.
-    const bloom = new UnrealBloomPass(new Vector2(currentSize.width, currentSize.height), .55, .45, 1.05);
+    // Slightly lower threshold when 4x MSAA resolves subpixel highlights before bloom so thin city/lamp glow matches non-MSAA SMAA.
+    const bloom = new UnrealBloomPass(new Vector2(currentSize.width, currentSize.height), .55, .45, samples > 0 ? .9 : 1.05);
     bloomPass.current = bloom;
     const output = new OutputPass();
     outputPass.current = output;
@@ -150,7 +152,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   }, [lensSettings, invalidate, optimised]);
   useEffect(() => {
     gl.toneMappingExposure = exposure;
-    if (bloomPass.current) bloomPass.current.strength = glow;
+    if (bloomPass.current) bloomPass.current.strength = glow * (msaaBloomRef.current ? 1.15 : 1);
     invalidate();
   }, [gl, exposure, glow, size.width, size.height, invalidate, optimised]);
   useFrame((state, delta) => {
@@ -418,18 +420,22 @@ function CrescentMoon() {
   </group>;
 }
 
-function CelestialBody({ year, glareActive=false, twinkleActive=false }) {
-  if(year==='2021')return <>
-    <group position={SUN_POSITION}>
-      <mesh raycast={()=>null}><sphereGeometry args={[.5,32,20]}/><meshBasicMaterial color="#ffdc86" toneMapped={false}/></mesh>
-    </group>
-    {glareActive&&<SunGlare/>}
+function CelestialBody({ year, glareActive=false, twinkleActive=false, lighting=true }) {
+  const isDay = year === '2021';
+  const isNight = year === '2026';
+  return <>
+    {lighting && <pointLight position={isDay ? SUN_POSITION : MOON_POSITION} color={isDay ? '#ffd18a' : '#9ebfff'} intensity={isDay ? 68 : isNight ? 12 : 0} distance={isDay ? 48 : 32} decay={2} />}
+    {isDay && <>
+      <group position={SUN_POSITION}>
+        <mesh raycast={()=>null}><sphereGeometry args={[.5,32,20]}/><meshBasicMaterial color="#ffdc86" toneMapped={false}/></mesh>
+      </group>
+      {glareActive&&<SunGlare/>}
+    </>}
+    {isNight && <>
+      <NightStars twinkle={twinkleActive}/>
+      <CrescentMoon/>
+    </>}
   </>;
-  if(year==='2026')return <>
-    <NightStars twinkle={twinkleActive}/>
-    <CrescentMoon/>
-  </>;
-  return null;
 }
 
 const RAIN_CLOUDS=[
@@ -503,7 +509,7 @@ const LIGHT_CONE_FRAGMENT=`
   }
 `;
 
-function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
+function StreetlightItem({ config, glowTexture, mistScale, pooledLight, optimised }) {
   const x=config.x??4.92;
   const z=config.z??2.9;
   const y=config.y??0;
@@ -517,6 +523,8 @@ function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
   const fogGlow=config.fogGlow??1;
   const coneSpread=config.coneSpread??1;
 
+  const lampHeadRef = useRef(null);
+  const worldPos = useMemo(() => new Vector3(), []);
   const coneUniforms=useMemo(()=>({
     uColor:{value:new Color('#ffc878')},
     uOpacity:{value:.24},
@@ -524,8 +532,21 @@ function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
   const invalidate=useThree(state=>state.invalidate);
   useEffect(()=>{
     coneUniforms.uOpacity.value=.24*fogGlow;
+    if (pooledLight) {
+      const active = !optimised && lightIntensity > 0;
+      pooledLight.color.set('#ffbe68');
+      pooledLight.distance = lightDistance;
+      pooledLight.intensity = active ? lightIntensity : 0;
+      if (active && lampHeadRef.current) {
+        lampHeadRef.current.updateWorldMatrix(true, false);
+        worldPos.set(0, -.06, 0);
+        lampHeadRef.current.localToWorld(worldPos);
+        pooledLight.position.copy(worldPos);
+      }
+    }
     invalidate();
-  },[coneUniforms,fogGlow,x,z,y,rotation,tilt,lampHeight,poleScale,lightIntensity,lightDistance,bulbGlow,coneSpread,invalidate]);
+  },[coneUniforms,fogGlow,x,z,y,rotation,tilt,lampHeight,poleScale,lightIntensity,lightDistance,bulbGlow,coneSpread,pooledLight,optimised,worldPos,invalidate]);
+  useEffect(() => () => { if (pooledLight) pooledLight.intensity = 0; }, [pooledLight]);
 
   const poleLength=Math.max(.6,lampHeight+.9);
   const poleCenterY=lampHeight-poleLength*.5;
@@ -549,7 +570,7 @@ function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
         <meshStandardMaterial color="#25303b" metalness={.45} roughness={.55}/>
       </mesh>
     </group>
-    <group position={[armReach,lampHeight-.015,0]} rotation={[0,0,tilt]}>
+    <group ref={lampHeadRef} position={[armReach,lampHeight-.015,0]} rotation={[0,0,tilt]}>
       {bulbGlow>0&&<>
         <mesh raycast={()=>null}>
           <sphereGeometry args={[.024*poleScale,10,8]}/>
@@ -573,7 +594,7 @@ function StreetlightItem({ config, glowTexture, mistScale, lighting }) {
   </group>;
 }
 
-function CityStreetlights({ base, settings, year='2026' }) {
+function CityStreetlights({ base, settings, year='2026', streetLightPool, optimised }) {
   const glowTexture=useMemo(
     ()=>radialTexture([[0,'#fff3d1ee'],[.18,'#ffd085aa'],[.5,'#ffab4842'],[1,'#ff963000']]),
     [],
@@ -586,11 +607,11 @@ function CityStreetlights({ base, settings, year='2026' }) {
   const fogTop=base+(settings.fogHeight??2);
   const mistScale=Math.min(1.35,Math.max(.35,settings.fogDensity??.65));
   return <group name="city-streetlights" position={[0,fogTop,0]}>
-    {lights.map((config,index)=><StreetlightItem key={index} config={config} glowTexture={glowTexture} mistScale={mistScale}/>)}
+    {lights.map((config,index)=><StreetlightItem key={index} config={config} glowTexture={glowTexture} mistScale={mistScale} pooledLight={streetLightPool?.[index]} optimised={optimised}/>)}
   </group>;
 }
 
-function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=false, optimised=false, treatment }) {
+function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=false, optimised=false, treatment, streetLightPool, trainLightPool }) {
   const { scene } = useLoader(CityGLTFLoader, CITY_MODEL_URL);
   const { invalidate } = useThree();
   const model = useMemo(() => {
@@ -639,23 +660,41 @@ function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=fa
   const heightScale=settings.heightScale??1;
   return <group rotation={[(settings.tilt??0)*Math.PI/180,settings.rotation*Math.PI/180,0]}>
     <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
-    <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady}/></Suspense></group>
+    <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} streetLightPool={streetLightPool} optimised={optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady} lightPool={trainLightPool}/></Suspense></group>
   </group>;
 }
+
+const PREALLOCATED_STREETLIGHTS = [0, 1];
+const PREALLOCATED_TRAINS = [0, 1];
 
 export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true }) {
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
   const warmTarget = useMemo(() => new Object3D(), []);
+  // Pre-allocate exterior streetlight and train pointLights outside Suspense so NUM_POINT_LIGHTS stays fixed at t=0.
+  const streetLightPool = useMemo(() => PREALLOCATED_STREETLIGHTS.map(() => null), []);
+  const trainLightPool = useMemo(() => PREALLOCATED_TRAINS.map(() => ({ cabinA: null, cabinB: null, headlight: null })), []);
   return <>
+  {!optimised && <>
+    {PREALLOCATED_STREETLIGHTS.map(idx => (
+      <pointLight key={`st-${idx}`} ref={el => { streetLightPool[idx] = el; }} position={[0, 0, -25]} color="#ffbe68" intensity={0} distance={7.5} decay={2} />
+    ))}
+    {PREALLOCATED_TRAINS.map(idx => (
+      <group key={`tr-${idx}`}>
+        <pointLight ref={el => { trainLightPool[idx].cabinA = el; }} position={[0, 0, -25]} color="#ffffff" intensity={0} distance={8.5} decay={2} />
+        <pointLight ref={el => { trainLightPool[idx].cabinB = el; }} position={[0, 0, -25]} color="#ffffff" intensity={0} distance={8.5} decay={2} />
+        <pointLight ref={el => { trainLightPool[idx].headlight = el; }} position={[0, 0, -25]} color="#fff1d1" intensity={0} distance={11} decay={2} />
+      </group>
+    ))}
+  </>}
   <group position={[settings.x,settings.y,settings.z]}>
-    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment}/></Suspense>}
+    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />
       <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
       <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
     </>}
   </group>
-  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised}/>
+  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
   {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}
   {rain&&<CityRain reduced={reduced}/>}
   </>;

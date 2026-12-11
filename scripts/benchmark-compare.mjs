@@ -165,6 +165,28 @@ function classifyUrl(urlPath, cdpType = '') {
   return 'other';
 }
 
+const CHECKPOINT_NAMES = [
+  'CP1: Camera Drag Look',
+  'CP2: Hover Upliance',
+  'CP3: Window · Look & Zoom',
+  'CP4: Open Notebook & Flip',
+];
+
+const UPLIANCE_SEEDS = [
+  [0.81, 0.62], [0.84, 0.60], [0.78, 0.63], [0.81, 0.56], [0.86, 0.64],
+  [0.75, 0.60], [0.82, 0.67], [0.88, 0.57], [0.73, 0.64], [0.79, 0.52],
+];
+
+const WINDOW_SEEDS = [
+  [0.41, 0.37], [0.41, 0.31], [0.41, 0.43], [0.37, 0.37], [0.45, 0.37],
+  [0.37, 0.31], [0.45, 0.43], [0.33, 0.36], [0.48, 0.33], [0.41, 0.25],
+];
+
+const NOTEBOOK_SEEDS = [
+  [0.40, 0.63], [0.38, 0.63], [0.42, 0.63], [0.40, 0.59], [0.40, 0.67],
+  [0.35, 0.63], [0.45, 0.61], [0.37, 0.58], [0.43, 0.66],
+];
+
 function summarizeSamples(samples, longTasks = []) {
   if (!samples.length) {
     return {
@@ -180,6 +202,7 @@ function summarizeSamples(samples, longTasks = []) {
       avgDrawsPerRender: 0,
       totalDrawCalls: 0,
       avgTrisPerRender: 0,
+      totalTriangles: 0,
       avgFboSwitchesPerRender: 0,
       longTaskCount: longTasks.length,
       longTaskMs: Number(longTasks.reduce((s, t) => s + t.duration, 0).toFixed(1)),
@@ -208,10 +231,40 @@ function summarizeSamples(samples, longTasks = []) {
     avgDrawsPerRender: rendered.length ? Number((totalDrawCalls / rendered.length).toFixed(1)) : 0,
     totalDrawCalls,
     avgTrisPerRender: rendered.length ? Math.round(totalTris / rendered.length) : 0,
+    totalTriangles: totalTris,
     avgFboSwitchesPerRender: rendered.length ? Number((totalFbo / rendered.length).toFixed(1)) : 0,
     longTaskCount: longTasks.length,
     longTaskMs: Number(longTasks.reduce((s, t) => s + t.duration, 0).toFixed(1)),
   };
+}
+
+async function readRoomHoverLabel(page) {
+  return page.evaluate(() => {
+    const hover = document.querySelector('[class*="enterRow"]');
+    return hover ? hover.textContent || '' : '';
+  });
+}
+
+async function findHoverTarget(page, pattern, seedCoords, box, sweepBounds = [0.22, 0.92, 0.2, 0.78]) {
+  const toAbs = (u, v) => ({ x: box.x + box.width * u, y: box.y + box.height * v });
+  for (const [u, v] of seedCoords) {
+    const pt = toAbs(u, v);
+    await page.mouse.move(pt.x, pt.y, { steps: 3 });
+    await page.waitForTimeout(55);
+    const label = await readRoomHoverLabel(page);
+    if (pattern.test(label)) return { ...pt, label };
+  }
+  const [uMin, uMax, vMin, vMax] = sweepBounds;
+  for (let v = vMin; v <= vMax; v += 0.065) {
+    for (let u = uMin; u <= uMax; u += 0.065) {
+      const pt = toAbs(u, v);
+      await page.mouse.move(pt.x, pt.y, { steps: 2 });
+      await page.waitForTimeout(45);
+      const label = await readRoomHoverLabel(page);
+      if (pattern.test(label)) return { ...pt, label };
+    }
+  }
+  return null;
 }
 
 async function openNotebookViaKeyboard(page) {
@@ -336,52 +389,170 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   }
   await page.waitForTimeout(250);
 
-  // --- 20.0s Active Exploration Begins (Immediate Camera Drag -> Notebook) ---
+  // --- Active Exploration Path (~22s) ---
+  // 1) Room mouse drag -> 2) Hover Upliance -> 3) Click Window, drag, zoom in, go back -> 4) Open Notebook & flip
   const exploreStart = performance.now();
   const dragStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
+  const rawBox = await page.locator('canvas').first().boundingBox();
+  const box = rawBox || { x: 0, y: 0, width: 1440, height: 900 };
+  const cx = box.x + box.width * 0.5;
+  const cy = box.y + box.height * 0.5;
 
-  // CP1 (0.0s - 12.0s): Continuous multi-sweep camera orbit drag across the room.
+  // CP1: Balanced non-clamping OrbitControls sweeps across the room, returning cleanly to desk front view.
   await page.evaluate(() => window.__BENCH_SET_CP__?.('CP1: Camera Drag Look', true));
-  console.log(`  [${name}] CP1: Camera Drag Look (12s) at video t=${dragStartSec}s`);
-  const canvasBox = await page.locator('canvas').first().boundingBox();
-  const cx = canvasBox ? canvasBox.x + canvasBox.width * 0.5 : 720;
-  const cy = canvasBox ? canvasBox.y + canvasBox.height * 0.5 : 450;
-
+  console.log(`  [${name}] CP1: Camera Drag Look at video t=${dragStartSec}s`);
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  await smoothDrag(page, cx, cy, cx + 280, cy - 75, 3400);
+  await smoothDrag(page, cx, cy, cx + 175, cy - 35, 1850);
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(120);
 
-  await page.mouse.move(cx + 120, cy - 30);
+  await page.mouse.move(cx + 120, cy - 25);
   await page.mouse.down();
-  await smoothDrag(page, cx + 120, cy - 30, cx - 310, cy + 65, 4200);
+  await smoothDrag(page, cx + 120, cy - 25, cx - 240, cy + 95, 2250);
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(120);
 
-  await page.mouse.move(cx - 180, cy + 40);
+  await page.mouse.move(cx - 140, cy + 45);
   await page.mouse.down();
-  await smoothDrag(page, cx - 180, cy + 40, cx + 140, cy - 20, 3400);
+  await smoothDrag(page, cx - 140, cy + 45, cx + 45, cy - 40, 1650);
   await page.mouse.up();
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(320);
 
-  // CP2 (12.0s - 20.0s): Open Notebook and flip pages.
+  // CP2: Hover over Upliance so lid opens, LEDs illuminate, and display activates.
+  const uplianceStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
+  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP2: Hover Upliance', true));
+  const uplianceHit = await findHoverTarget(page, /upliance/i, UPLIANCE_SEEDS, box, [0.55, 0.94, 0.42, 0.78]);
+  console.log(`  [${name}] CP2: Hover Upliance (found=${Boolean(uplianceHit)}) at video t=${uplianceStartSec}s`);
+  if (uplianceHit) {
+    await page.waitForTimeout(1850);
+  } else {
+    // Keyboard hover highlight fallback if camera angle drifted.
+    const roomGroup = page.locator('[role="group"][aria-label*="Interactive room"]');
+    await roomGroup.focus();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(70);
+      if (/upliance/i.test(await readRoomHoverLabel(page))) break;
+    }
+    await page.waitForTimeout(1500);
+  }
+
+  // CP3: Locate Window -> wait if city still loading -> click interior glass (avoiding Box3 sill overhang) -> drag -> zoom in -> return to desk.
+  const windowStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
+  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP3: Window · Look & Zoom', true));
+  let windowEntered = false;
+  const backBtn = page.locator('div[class*="subwayToolbar"] button');
+  const waitWindowReady = () => page.waitForFunction(
+    () => {
+      const el = document.querySelector('[class*="enterRow"]');
+      const txt = el ? el.textContent || '' : '';
+      return /window/i.test(txt) && !/loading/i.test(txt);
+    },
+    null,
+    { timeout: 20000 }
+  ).catch(() => {});
+
+  const winHit = await findHoverTarget(page, /window/i, WINDOW_SEEDS, box, [0.18, 0.65, 0.16, 0.54]);
+  if (winHit) {
+    if (/loading/i.test(winHit.label)) await waitWindowReady();
+    // Box3 hover can protrude past the window sill/frame over adjacent wall; probe inward offsets so click hits the glass.
+    const clickOffsets = [[0, 0], [-65, 0], [-65, -45], [65, 0], [0, -55]];
+    for (const [dx, dy] of clickOffsets) {
+      const tx = Math.max(box.x + 12, Math.min(box.x + box.width - 12, winHit.x + dx));
+      const ty = Math.max(box.y + 12, Math.min(box.y + box.height - 12, winHit.y + dy));
+      await page.mouse.move(tx, ty, { steps: 3 });
+      await page.waitForTimeout(45);
+      await page.mouse.click(tx, ty);
+      try {
+        await backBtn.waitFor({ state: 'visible', timeout: 750 });
+        windowEntered = true;
+        break;
+      } catch {
+        // Try next interior point.
+      }
+    }
+  }
+  if (!windowEntered) {
+    const roomGroup = page.locator('[role="group"][aria-label*="Interactive room"]');
+    await roomGroup.focus();
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(70);
+      if (/window/i.test(await readRoomHoverLabel(page))) break;
+    }
+    await waitWindowReady();
+    await page.keyboard.press('Enter');
+    try {
+      await backBtn.waitFor({ state: 'visible', timeout: 6000 });
+      windowEntered = true;
+    } catch {
+      windowEntered = false;
+    }
+  }
+  console.log(`  [${name}] CP3: Window · Look & Zoom (entered=${windowEntered}) at video t=${windowStartSec}s`);
+
+  if (windowEntered) {
+    // Allow camera fly-in transition (1.45s + slow-frame DT headroom) to complete.
+    await page.waitForTimeout(1850);
+    // Drag around looking outside at the city skyline.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await smoothDrag(page, cx, cy, cx - 105, cy - 32, 950);
+    await smoothDrag(page, cx - 105, cy - 32, cx + 105, cy + 28, 1100);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+
+    // Zoom in smoothly via mouse wheel.
+    await page.mouse.move(cx, cy);
+    for (let step = 0; step < 6; step++) {
+      await page.mouse.wheel(0, -145);
+      await page.waitForTimeout(130);
+    }
+    await page.waitForTimeout(700);
+
+    // Click "← Back to desk" button cleanly.
+    const backBox = await backBtn.boundingBox();
+    if (backBox) {
+      await page.mouse.move(backBox.x + backBox.width * 0.5, backBox.y + backBox.height * 0.5, { steps: 8 });
+      await page.waitForTimeout(120);
+      await backBtn.click();
+    } else {
+      await page.keyboard.press('Escape');
+    }
+    await backBtn.waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
+    // Wait for return-to-room transition to settle at desk home.
+    await page.waitForTimeout(1850);
+  }
+
+  // CP4: Open Notebook directly (mouse hit with keyboard fallback) and flip pages.
   const notebookStartSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
-  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP2: Open Notebook & Flip', true));
-  const nbResult = await openNotebookViaKeyboard(page);
-  console.log(`  [${name}] CP2: Open Notebook & Flip (opened=${nbResult.opened}) at video t=${notebookStartSec}s`);
-  await page.waitForTimeout(2400);
+  await page.evaluate(() => window.__BENCH_SET_CP__?.('CP4: Open Notebook & Flip', true));
+  let nbResult = { opened: false, selectedByKeyboard: false };
+  const nbHit = await findHoverTarget(page, /notebook/i, NOTEBOOK_SEEDS, box, [0.25, 0.55, 0.5, 0.78]);
+  if (nbHit) {
+    await page.mouse.click(nbHit.x, nbHit.y);
+    try {
+      await page.locator('[aria-label*="Notebook page text"]').waitFor({ state: 'attached', timeout: 2200 });
+      nbResult = { opened: true, selectedByKeyboard: false };
+    } catch {
+      nbResult = await openNotebookViaKeyboard(page);
+    }
+  } else {
+    nbResult = await openNotebookViaKeyboard(page);
+  }
+  console.log(`  [${name}] CP4: Open Notebook & Flip (opened=${nbResult.opened}) at video t=${notebookStartSec}s`);
+  await page.waitForTimeout(1600);
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(1900);
+  await page.waitForTimeout(1150);
   await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(950);
 
-  const remainingMs = Math.max(0, 20000 - (performance.now() - exploreStart));
-  if (remainingMs > 0) await page.waitForTimeout(remainingMs);
   const actualExploreMs = Number((performance.now() - exploreStart).toFixed(0));
   const endSec = Number(((Date.now() - videoStartEpochMs) / 1000).toFixed(3));
 
   await page.evaluate(() => window.__BENCH_SET_CP__?.('Complete', false));
-  console.log(`  [${name}] Finished 20s capture (${actualExploreMs} ms, video ${endSec}s), flushing video...`);
+  console.log(`  [${name}] Finished capture (${actualExploreMs} ms active, video ${endSec}s), flushing video...`);
 
   const benchSnapshot = await page.evaluate(() => ({
     renderer: window.__BENCH__.renderer,
@@ -415,6 +586,7 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
     low1Fps: entry.low1Fps,
     draws: entry.draws,
     tris: entry.tris,
+    totalTris: entry.totalTris ?? 0,
     texMb: entry.texMb,
     heapMb: entry.heapMb,
     cp: entry.cp,
@@ -425,7 +597,7 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
   delete network.urls;
 
   const byCheckpoint = {};
-  for (const cpName of ['CP1: Camera Drag Look', 'CP2: Open Notebook & Flip']) {
+  for (const cpName of CHECKPOINT_NAMES) {
     const cpSamples = samples.filter((s) => s.checkpoint === cpName);
     const cpTasks = activeLongTasks.filter((t) => t.checkpoint === cpName);
     byCheckpoint[cpName] = summarizeSamples(cpSamples, cpTasks);
@@ -437,7 +609,7 @@ async function benchmarkDeployment({ name, label, accent, baseUrl, browser, hudC
     baseUrl,
     renderer: benchSnapshot.renderer,
     videoPath: finalVideoPath,
-    videoMarkers: { clickSec, dragStartSec, notebookStartSec, endSec },
+    videoMarkers: { clickSec, dragStartSec, uplianceStartSec, windowStartSec, notebookStartSec, endSec },
     notebookCheck: nbResult,
     load: {
       preloadReadyMs,
@@ -484,7 +656,7 @@ function buildMarkdownReport(mainRes, optRes) {
     `Generated: ${new Date().toISOString()}`,
     'Environment: Local Next.js production builds (`next start`), headed Chromium (`1440×900`, `deviceScaleFactor=1`), fresh clean cache per run.',
     `GPU Renderer: \`${optRes.renderer || mainRes.renderer || 'unknown'}\``,
-    `Path (~${Math.round(optRes.exploreDurationMs / 1000)}s active exploration): \`/\` Preload -> Enter \`/after-hours\` -> Continuous Camera Drag (\`CP1\` 12s) -> Open Notebook & Flip (\`CP2\` 8s).`,
+    `Path (~${Math.round(optRes.exploreDurationMs / 1000)}s active exploration): \`/\` Preload -> Enter \`/after-hours\` -> Camera Drag (\`CP1\`) -> Hover Upliance (\`CP2\`) -> Window Look, Drag & Zoom (\`CP3\`) -> Open Notebook & Flip (\`CP4\`).`,
     '',
     '## Recorded Comparison Videos (With Live FPS / Draw HUD)',
     ...(mainRes.videoPath && optRes.videoPath ? [
@@ -507,7 +679,7 @@ function buildMarkdownReport(mainRes, optRes) {
     `| **Audio Transferred on Entry** | ${fmtMb(mLoad.network.byType.audio)} | ${fmtMb(oLoad.network.byType.audio)} | ${pctDiff(mLoad.network.byType.audio, oLoad.network.byType.audio)} |`,
     `| **Load-Phase Long Tasks (>50 ms)** | ${mLoad.loadLongTaskCount} (${mLoad.loadLongTaskMs} ms) | ${oLoad.loadLongTaskCount} (${oLoad.loadLongTaskMs} ms) | ${pctDiff(mLoad.loadLongTaskMs, oLoad.loadLongTaskMs)} |`,
     '',
-    '## 2. Overall 20s Exploration Runtime Summary',
+    `## 2. Overall Exploration Runtime Summary (~${Math.round(optRes.exploreDurationMs / 1000)}s Active)`,
     '',
     '| Metric | Baseline (`main`) | Optimized (`perf`) | Delta |',
     '| --- | --- | --- | --- |',
@@ -517,8 +689,9 @@ function buildMarkdownReport(mainRes, optRes) {
     `| **Dropped Frames (>33.4 ms / >50 ms)** | ${mAll.jank33} / ${mAll.jank50} | ${oAll.jank33} / ${oAll.jank50} | ${pctDiff(mAll.jank33, oAll.jank33)} |`,
     `| **Active WebGL Rendered Frames** | ${mAll.renderedFrames} | ${oAll.renderedFrames} | — |`,
     `| **Avg Draw Calls / WebGL Frame** | ${mAll.avgDrawsPerRender} | ${oAll.avgDrawsPerRender} | ${pctDiff(mAll.avgDrawsPerRender, oAll.avgDrawsPerRender)} |`,
-    `| **Total WebGL Draw Calls (20s)** | ${mAll.totalDrawCalls.toLocaleString('en-US')} | ${oAll.totalDrawCalls.toLocaleString('en-US')} | ${pctDiff(mAll.totalDrawCalls, oAll.totalDrawCalls)} |`,
+    `| **Total WebGL Draw Calls (Active)** | ${mAll.totalDrawCalls.toLocaleString('en-US')} | ${oAll.totalDrawCalls.toLocaleString('en-US')} | ${pctDiff(mAll.totalDrawCalls, oAll.totalDrawCalls)} |`,
     `| **Avg Triangles / WebGL Frame** | ${mAll.avgTrisPerRender.toLocaleString('en-US')} | ${oAll.avgTrisPerRender.toLocaleString('en-US')} | ${pctDiff(mAll.avgTrisPerRender, oAll.avgTrisPerRender)} |`,
+    `| **Total Triangles Rendered (Active)** | ${mAll.totalTriangles.toLocaleString('en-US')} | ${oAll.totalTriangles.toLocaleString('en-US')} | ${pctDiff(mAll.totalTriangles, oAll.totalTriangles)} |`,
     `| **FBO Switches / WebGL Frame** | ${mAll.avgFboSwitchesPerRender} | ${oAll.avgFboSwitchesPerRender} | ${pctDiff(mAll.avgFboSwitchesPerRender, oAll.avgFboSwitchesPerRender)} |`,
     `| **Texture Uploads (\`texImage2D\`)** | ${mAll.texUploads} (${mAll.texUploadMb} MB) | ${oAll.texUploads} (${oAll.texUploadMb} MB) | ${pctDiff(mAll.texUploadMb, oAll.texUploadMb)} |`,
     `| **Runtime Long Tasks (>50 ms)** | ${mAll.longTaskCount} (${mAll.longTaskMs} ms) | ${oAll.longTaskCount} (${oAll.longTaskMs} ms) | ${pctDiff(mAll.longTaskMs, oAll.longTaskMs)} |`,
@@ -528,9 +701,10 @@ function buildMarkdownReport(mainRes, optRes) {
     '',
   ];
 
-  for (const cp of ['CP1: Camera Drag Look', 'CP2: Open Notebook & Flip']) {
+  for (const cp of CHECKPOINT_NAMES) {
     const mc = mainRes.byCheckpoint[cp];
     const oc = optRes.byCheckpoint[cp];
+    if (!mc || !oc) continue;
     lines.push(
       `### ${cp}`,
       '| Metric | Baseline (`main`) | Optimized (`perf`) |',
@@ -539,7 +713,7 @@ function buildMarkdownReport(mainRes, optRes) {
       `| Max Frame Spike | ${mc.maxDtMs} ms | ${oc.maxDtMs} ms |`,
       `| WebGL Rendered Frames | ${mc.renderedFrames} | ${oc.renderedFrames} |`,
       `| Draws / Frame · Total Draws | ${mc.avgDrawsPerRender} · ${mc.totalDrawCalls.toLocaleString('en-US')} | ${oc.avgDrawsPerRender} · ${oc.totalDrawCalls.toLocaleString('en-US')} |`,
-      `| Avg Triangles / Frame | ${mc.avgTrisPerRender.toLocaleString('en-US')} | ${oc.avgTrisPerRender.toLocaleString('en-US')} |`,
+      `| Avg Triangles / Frame · Total | ${mc.avgTrisPerRender.toLocaleString('en-US')} · ${mc.totalTriangles.toLocaleString('en-US')} | ${oc.avgTrisPerRender.toLocaleString('en-US')} · ${oc.totalTriangles.toLocaleString('en-US')} |`,
       `| Long Tasks (>50 ms) | ${mc.longTaskCount} (${mc.longTaskMs} ms) | ${oc.longTaskCount} (${oc.longTaskMs} ms) |`,
       ''
     );
@@ -552,12 +726,12 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
   const mSrc = isFileMode ? './main-exploration.webm' : '/main-exploration.webm';
   const oSrc = isFileMode ? './optimized-exploration.webm' : '/optimized-exploration.webm';
   const mData = {
-    label: 'BASELINE · MAIN',
+    label: 'MAIN',
     dragStartSec: mainRes.videoMarkers?.dragStartSec ?? 0,
     timeline: mainRes.timeline || [],
   };
   const oData = {
-    label: 'OPTIMIZED · PERF',
+    label: 'OPTIMIZED',
     dragStartSec: optRes.videoMarkers?.dragStartSec ?? 0,
     timeline: optRes.timeline || [],
   };
@@ -569,149 +743,334 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
 <title>After Hours Benchmark — main vs perf</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #050807; color: #f2f7f4; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; width: 100vw; height: 100vh; overflow: hidden; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; width: 100%; height: 100%; }
-  .panel { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 6px; background: #000; }
-  video { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.25s ease; }
-  .panel.fastforward video { filter: saturate(0.85) brightness(0.9); }
+  body {
+    background: #070b0d;
+    color: #eee8dc;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    width: 100%;
+    height: 100%;
+    background: #06090b;
+  }
+  .panel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #090e10;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.35s ease;
+  }
+  .panel.fastforward video {
+    filter: brightness(0.88) saturate(0.84) contrast(1.04);
+  }
+  .scrim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 92px;
+    background: linear-gradient(to bottom, rgba(7, 11, 13, 0.72), transparent);
+    pointer-events: none;
+    z-index: 4;
+  }
 
-  /* BIG high-contrast dynamic HUD overlay (zero static clutter) */
+  /* Precision top telemetry bar inspired by After Hours editorial palette */
   .hud {
     position: absolute;
-    top: 14px;
-    left: 14px;
-    right: 14px;
+    top: 10px;
+    left: 10px;
+    right: 10px;
     z-index: 10;
     pointer-events: none;
-    background: rgba(7, 11, 10, 0.80);
-    backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
-    padding: 12px 16px;
+    background: rgba(11, 16, 19, 0.72);
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    border: 1px solid rgba(236, 224, 200, 0.14);
+    border-top: 2px solid rgba(223, 186, 130, 0.75);
+    border-radius: 4px;
+    padding: 8px 13px;
+    display: grid;
+    grid-template-columns: minmax(118px, 1.05fr) auto auto auto auto auto;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-opt {
+    border-top-color: rgba(143, 208, 181, 0.80);
+  }
+
+  .cell-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding-right: 10px;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .branch-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #dfba82;
+  }
+  .hud-opt .branch-row { color: #8fd0b5; }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dfba82;
+    flex-shrink: 0;
+  }
+  .hud-opt .dot { background: #8fd0b5; }
+  .phase {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 13px;
+    color: #eae3d5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-right: 12px;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    line-height: 1.08;
+  }
+  .val {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #f4efe6;
+    white-space: nowrap;
+  }
+  .val-fps { font-size: 25px; }
+  .val-md { font-size: 19px; }
+  .val-sm { font-size: 17px; color: #e2dcd0; }
+  .sub {
+    margin-top: 3px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #93a39f;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tone-good { color: #9ad8bd; }
+  .tone-mid { color: #e5c488; }
+  .tone-bad { color: #e28479; }
+  .tone-total-main { color: #eed8b5; }
+  .tone-total-opt { color: #c4ebd9; }
+
+  .cell-scope {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    min-width: 112px;
+  }
+  .spark {
+    display: block;
+    background: rgba(5, 9, 11, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+  }
+  .dt-label {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    color: #b4c0bd;
+    white-space: nowrap;
+  }
+
+  /* Refined bottom-left transport strip for speedup & sync hold */
+  .ff-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    display: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(223, 186, 130, 0.05) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: sheenSweep 1.35s linear infinite;
+  }
+  .panel.fastforward .ff-sheen { display: block; }
+  @keyframes sheenSweep {
+    from { background-position: 180% 0; }
+    to { background-position: -20% 0; }
+  }
+
+  .transport {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 10;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    min-width: 340px;
+    background: rgba(11, 16, 19, 0.80);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(223, 186, 130, 0.30);
+    border-radius: 4px;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .panel.fastforward .transport { display: flex; }
+
+  .transport-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-    font-variant-numeric: tabular-nums;
+    padding: 8px 12px 7px;
   }
-  .hud-main { border-color: rgba(245, 158, 11, 0.55); }
-  .hud-opt { border-color: rgba(52, 211, 153, 0.55); }
-
-  .tag-col { display: flex; flex-direction: column; gap: 5px; min-width: 142px; }
-  .badge {
-    display: inline-block;
-    align-self: flex-start;
-    padding: 3px 9px;
-    border-radius: 5px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-  }
-  .badge-main { background: #f59e0b; color: #0b0e0d; }
-  .badge-opt { background: #34d399; color: #06130d; }
-  .phase { font-size: 12px; font-weight: 600; color: #cfe0d6; white-space: nowrap; }
-
-  .stats-row { display: flex; align-items: center; gap: 18px; flex: 1; justify-content: center; }
-  .metric { display: flex; flex-direction: column; line-height: 1.1; }
-  .metric-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
-  .metric-sub { font-size: 11px; font-weight: 700; color: #9db4a8; letter-spacing: 0.05em; margin-top: 3px; text-transform: uppercase; }
-  .fps-good { color: #34d399; }
-  .fps-mid { color: #fbbf24; }
-  .fps-bad { color: #f87171; }
-
-  .spark-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-  .spark { background: rgba(0, 0, 0, 0.45); border-radius: 5px; display: block; }
-  .dt-label { font-size: 11px; font-weight: 700; color: #cfe0d6; font-family: ui-monospace, monospace; }
-
-  /* Fast-forward speedup animation shown ONLY on main during pre-drag catch-up */
-  .speedup {
-    position: absolute;
-    inset: 0;
-    z-index: 8;
-    pointer-events: none;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    background: repeating-linear-gradient(
-      -45deg,
-      rgba(245, 158, 11, 0.06),
-      rgba(245, 158, 11, 0.06) 14px,
-      rgba(0, 0, 0, 0.14) 14px,
-      rgba(0, 0, 0, 0.14) 28px
-    );
-    background-size: 40px 40px;
-    animation: stripes 0.45s linear infinite;
-  }
-  .panel.fastforward .speedup { display: flex; }
-  @keyframes stripes {
-    from { background-position: 0 0; }
-    to { background-position: 40px 0; }
-  }
-  .speed-pill {
-    background: rgba(10, 14, 13, 0.90);
-    border: 2px solid #f59e0b;
-    color: #fde68a;
-    padding: 12px 22px;
-    border-radius: 999px;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+  .ff-left {
     display: flex;
     align-items: center;
-    gap: 10px;
-    animation: pulseGlow 0.6s ease-in-out infinite alternate;
+    gap: 8px;
   }
-  .speed-sub {
-    background: rgba(10, 14, 13, 0.85);
-    color: #f3f6f4;
-    padding: 5px 14px;
-    border-radius: 6px;
+  .ff-svg {
+    width: 24px;
+    height: 12px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .ff-svg polygon {
+    fill: #dfba82;
+    opacity: 0.25;
+    animation: chevronWave 0.9s ease-in-out infinite;
+  }
+  .ff-svg polygon:nth-child(2) { animation-delay: 0.15s; }
+  .ff-svg polygon:nth-child(3) { animation-delay: 0.30s; }
+  @keyframes chevronWave {
+    0%, 100% { opacity: 0.22; }
+    45% { opacity: 1; }
+  }
+  .ff-rate {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     font-size: 13px;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1em;
+    color: #f0d7ac;
   }
-  @keyframes pulseGlow {
-    from { transform: scale(1); }
-    to { transform: scale(1.04); }
+  .ff-desc {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 12px;
+    color: #d6d0c4;
+  }
+  .ff-clock {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #dfba82;
+    white-space: nowrap;
+  }
+  .ff-track {
+    width: 100%;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .ff-fill {
+    height: 100%;
+    width: 0%;
+    background: #dfba82;
+    transition: width 0.08s linear;
   }
 
-  .sync-pill {
+  .sync-strip {
     position: absolute;
-    bottom: 22px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 9;
+    left: 12px;
+    bottom: 12px;
+    z-index: 10;
+    pointer-events: none;
     display: none;
-    background: rgba(6, 19, 13, 0.88);
-    border: 1.5px solid #34d399;
-    color: #a7f3d0;
-    padding: 8px 18px;
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(11, 16, 19, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(143, 208, 181, 0.28);
+    border-radius: 4px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #c7e7d8;
+    font-variant-numeric: tabular-nums;
   }
-  .panel.waiting .sync-pill { display: block; }
+  .panel.waiting .sync-strip { display: flex; }
+  .sync-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8fd0b5;
+    animation: quietPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes quietPulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
 </style>
 </head>
 <body>
   <div class="grid">
     <div id="pMain" class="panel">
       <video id="vMain" src="${mSrc}" muted playsinline ${isFileMode ? 'controls' : ''}></video>
+      <div class="scrim"></div>
       <div class="hud hud-main" id="hudMain"></div>
-      <div class="speedup">
-        <div class="speed-pill" id="speedPill">⏩ 6× FAST-FORWARD</div>
-        <div class="speed-sub" id="speedClock">Loading & compiling shaders…</div>
+      <div class="ff-sheen"></div>
+      <div class="transport">
+        <div class="transport-top">
+          <div class="ff-left">
+            <svg class="ff-svg" viewBox="0 0 24 12" aria-hidden="true">
+              <polygon points="1,1 7,6 1,11"/>
+              <polygon points="8,1 14,6 8,11"/>
+              <polygon points="15,1 21,6 15,11"/>
+            </svg>
+            <span class="ff-rate" id="speedRate">6×</span>
+            <span class="ff-desc">Compiling &amp; loading shaders</span>
+          </div>
+          <span class="ff-clock" id="speedClock">0.0s / 0.0s</span>
+        </div>
+        <div class="ff-track"><div class="ff-fill" id="speedFill"></div></div>
       </div>
     </div>
     <div id="pOpt" class="panel">
       <video id="vOpt" src="${oSrc}" muted playsinline ${isFileMode ? 'controls' : ''}></video>
+      <div class="scrim"></div>
       <div class="hud hud-opt" id="hudOpt"></div>
-      <div class="sync-pill">READY · SYNCING CAMERA DRAG WITH MAIN…</div>
+      <div class="sync-strip"><span class="sync-dot"></span><span id="syncText">READY · SYNCING CAMERA DRAG</span></div>
     </div>
   </div>
   <script>
@@ -720,35 +1079,50 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
     const v2 = document.getElementById('vOpt');
     const pMain = document.getElementById('pMain');
     const pOpt = document.getElementById('pOpt');
-    const speedPill = document.getElementById('speedPill');
+    const speedRate = document.getElementById('speedRate');
     const speedClock = document.getElementById('speedClock');
+    const speedFill = document.getElementById('speedFill');
+    const syncText = document.getElementById('syncText');
 
     function mountHud(el, isOpt) {
       el.innerHTML = \`
-        <div class="tag-col">
-          <span class="badge \${isOpt ? 'badge-opt' : 'badge-main'}">\${isOpt ? 'OPTIMIZED' : 'MAIN'}</span>
-          <span class="phase" data-role="phase">Boot</span>
+        <div class="cell-meta">
+          <div class="branch-row"><span class="dot"></span><span>\${isOpt ? 'OPTIMIZED · PERF' : 'BASELINE · MAIN'}</span></div>
+          <span class="phase" data-role="phase">Loading room</span>
         </div>
-        <div class="stats-row">
-          <div class="metric"><span class="metric-val" data-role="fps">-- FPS</span><span class="metric-sub" data-role="low">1% LOW --</span></div>
-          <div class="metric"><span class="metric-val" data-role="tris">--</span><span class="metric-sub" data-role="draws">DRAWS --</span></div>
-          <div class="metric"><span class="metric-val" data-role="heap">-- MB</span><span class="metric-sub" data-role="vram">VRAM -- MB</span></div>
+        <div class="cell">
+          <span class="val val-fps" data-role="fps">--</span>
+          <span class="sub" data-role="low">FPS · 1% --</span>
         </div>
-        <div class="spark-wrap">
-          <canvas class="spark" width="160" height="38"></canvas>
-          <span class="dt-label" data-role="dt">-- ms · t=0.0s</span>
+        <div class="cell">
+          <span class="val val-md \${isOpt ? 'tone-total-opt' : 'tone-total-main'}" data-role="totalTris">0</span>
+          <span class="sub">TOTAL TRIS</span>
+        </div>
+        <div class="cell">
+          <span class="val val-sm" data-role="tris">--</span>
+          <span class="sub" data-role="draws">DRAWS --</span>
+        </div>
+        <div class="cell">
+          <span class="val val-sm" data-role="heap">-- MB</span>
+          <span class="sub" data-role="vram">VRAM -- MB</span>
+        </div>
+        <div class="cell-scope">
+          <canvas class="spark" width="114" height="30"></canvas>
+          <span class="dt-label" data-role="dt">-- ms · 0.0s</span>
         </div>
       \`;
       return {
         phase: el.querySelector('[data-role="phase"]'),
         fps: el.querySelector('[data-role="fps"]'),
         low: el.querySelector('[data-role="low"]'),
+        totalTris: el.querySelector('[data-role="totalTris"]'),
         tris: el.querySelector('[data-role="tris"]'),
         draws: el.querySelector('[data-role="draws"]'),
         heap: el.querySelector('[data-role="heap"]'),
         vram: el.querySelector('[data-role="vram"]'),
         dt: el.querySelector('[data-role="dt"]'),
         ctx: el.querySelector('canvas').getContext('2d'),
+        isOpt,
       };
     }
 
@@ -773,30 +1147,74 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
       return String(n);
     }
 
+    function fmtTotalTris(n) {
+      if (!n) return '0';
+      if (n >= 1000000000) return (n / 1000000000).toFixed(2) + 'B';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return Math.round(n / 1000) + 'K';
+      return String(n);
+    }
+
     function updatePanelHud(hud, data, tSec) {
       const idx = findSampleIdx(data.timeline, tSec);
       if (idx < 0) return;
       const s = data.timeline[idx];
-      hud.phase.textContent = (s.cp || '').replace(/^CP\\d+:\\s*/, '');
-      hud.fps.textContent = s.fps + ' FPS';
-      hud.fps.className = 'metric-val ' + (s.fps >= 22 ? 'fps-good' : s.fps >= 12 ? 'fps-mid' : 'fps-bad');
-      hud.low.textContent = '1% LOW ' + s.low1Fps;
+      hud.phase.textContent = (s.cp || '').replace(/^CP\\d+:\\s*/, '') || 'Boot';
+      hud.fps.textContent = String(s.fps);
+      hud.fps.className = 'val val-fps ' + (s.fps >= 22 ? 'tone-good' : s.fps >= 12 ? 'tone-mid' : 'tone-bad');
+      hud.low.textContent = 'FPS · 1% ' + s.low1Fps;
+      hud.totalTris.textContent = fmtTotalTris(s.totalTris);
       hud.tris.textContent = fmtTris(s.tris);
       hud.draws.textContent = 'DRAWS ' + (s.draws || 0);
-      hud.heap.textContent = (s.heapMb != null ? Math.round(s.heapMb) + ' MB' : '--');
+      hud.heap.textContent = s.heapMb != null ? Math.round(s.heapMb) + ' MB' : '--';
       hud.vram.textContent = 'VRAM ' + (s.texMb != null ? s.texMb.toFixed(0) + ' MB' : '--');
-      hud.dt.textContent = s.dt.toFixed(1) + 'ms · ' + tSec.toFixed(1) + 's';
+      hud.dt.textContent = s.dt.toFixed(1) + ' ms · ' + tSec.toFixed(1) + 's';
 
       const ctx = hud.ctx;
-      ctx.clearRect(0, 0, 160, 38);
-      const start = Math.max(0, idx - 52);
-      const count = idx - start + 1;
-      for (let i = 0; i < count; i++) {
+      const W = 114, H = 30;
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle 16.7ms (60Hz) and 33.3ms (30Hz) horizontal guides
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      const y16 = H - (16.7 / 66.7) * H;
+      const y33 = H - (33.3 / 66.7) * H;
+      ctx.beginPath();
+      ctx.moveTo(0, y16); ctx.lineTo(W, y16);
+      ctx.moveTo(0, y33); ctx.lineTo(W, y33);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const count = 46;
+      const start = Math.max(0, idx - count + 1);
+      const len = idx - start + 1;
+      if (len < 2) return;
+
+      const strokeCol = hud.isOpt ? '#8fd0b5' : '#dfba82';
+      const fillGrad = ctx.createLinearGradient(0, 0, 0, H);
+      fillGrad.addColorStop(0, hud.isOpt ? 'rgba(143, 208, 181, 0.28)' : 'rgba(223, 186, 130, 0.28)');
+      fillGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.beginPath();
+      for (let i = 0; i < len; i++) {
         const ms = data.timeline[start + i].dt;
-        const h = Math.max(3, Math.min(38, (ms / 60) * 38));
-        ctx.fillStyle = ms <= 20 ? '#34d399' : ms <= 40 ? '#fbbf24' : '#f87171';
-        ctx.fillRect(i * 3, 38 - h, 2.2, h);
+        const x = (i / (count - 1)) * W;
+        const y = Math.max(2, Math.min(H - 1, H - (ms / 66.7) * (H - 2)));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      const lastX = ((len - 1) / (count - 1)) * W;
+      ctx.lineTo(lastX, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fillStyle = fillGrad;
+      ctx.fill();
     }
 
     window.__START_BOTH__ = async () => {
@@ -805,7 +1223,8 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
       let syncPhase = 'initial';
       const catchupNeeded = DATA.main.dragStartSec > DATA.opt.dragStartSec + 0.35;
       const rate = catchupNeeded ? Math.min(8, Math.max(3, Math.ceil((DATA.main.dragStartSec - DATA.opt.dragStartSec) / 3.2))) : 1;
-      speedPill.textContent = \`⏩ \${rate}× FAST-FORWARD\`;
+      speedRate.textContent = rate + '×';
+      syncText.textContent = 'READY AT ' + DATA.opt.dragStartSec.toFixed(1) + 's · HOLDING FOR MAIN';
 
       await Promise.all([v1.play(), v2.play()]);
 
@@ -818,7 +1237,10 @@ function buildSideBySideHtml(mainRes, optRes, isFileMode = false) {
           pOpt.classList.add('waiting');
         }
         if (syncPhase === 'catchup') {
-          speedClock.textContent = \`Main still loading/compiling… \${v1.currentTime.toFixed(1)}s / \${DATA.main.dragStartSec.toFixed(1)}s\`;
+          const span = Math.max(0.1, DATA.main.dragStartSec - DATA.opt.dragStartSec);
+          const pct = Math.max(0, Math.min(100, ((v1.currentTime - DATA.opt.dragStartSec) / span) * 100));
+          speedFill.style.width = pct.toFixed(1) + '%';
+          speedClock.textContent = v1.currentTime.toFixed(1) + 's / ' + DATA.main.dragStartSec.toFixed(1) + 's';
           if (v1.currentTime >= DATA.main.dragStartSec || v1.ended) {
             syncPhase = 'synced';
             v1.playbackRate = 1.0;
@@ -875,9 +1297,9 @@ async function generateSideBySideVideo(browser, outDir, mainRes, optRes) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
   const ctx = await browser.newContext({
-    viewport: { width: 1600, height: 520 },
+    viewport: { width: 1600, height: 504 },
     deviceScaleFactor: 1,
-    recordVideo: { dir: outDir, size: { width: 1600, height: 520 } },
+    recordVideo: { dir: outDir, size: { width: 1600, height: 504 } },
   });
   try {
     const page = await ctx.newPage();

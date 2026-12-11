@@ -17,7 +17,7 @@ const STOPS = ROOM_YEARS;
 const BOARD_ZOOMS = {
   github: ['42.29%', '30.83%'],
   leetcode: ['57.71%', '30.83%'],
-  cribble: ['42.29%', '46.88%'],
+  'upliance-tile': ['42.29%', '46.88%'],
   office: ['57.71%', '46.88%'],
 };
 
@@ -53,10 +53,10 @@ export default function AboutJourney({ roomYear=DEFAULT_ROOM_YEAR, wallNotes=[],
     if (id === 'window') { onOpenWindow?.(); return; }
     if (id === 'lamp') { onToggleLamp?.(); return; }
     if (id === 'radio' && month >= 56) { onToggleRadio?.(); return; }
+    if (id === 'notes' || id === 'sticky-pad') { onOpenNotes?.(objectData); return; }
     if (month >= 60) {
       if (id === 'upliance') { onOpenUpliance?.(); return; }
       if (id === 'notebook') { onOpenNotebook?.(); return; }
-      if (id === 'notes') { onOpenNotes?.(objectData); return; }
       if (id === 'ceiling') { onToggleCeiling?.(); return; }
     }
     if (BOARD_ZOOMS[id] && onOpenWorkBoard) { onOpenWorkBoard(id); return; }

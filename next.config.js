@@ -19,7 +19,7 @@ const nextConfig = {
         source: '/fonts/:path*',
         headers: assetCache('public, max-age=31536000, immutable'),
       },
-      ...['/models/:path*', '/images/:path*', '/audio/:path*'].map((source) => ({
+      ...['/models/:path*', '/images/:path*', '/audio/:path*', '/videos/:path*'].map((source) => ({
         source,
         headers: assetCache('public, max-age=604800, stale-while-revalidate=2592000'),
       })),

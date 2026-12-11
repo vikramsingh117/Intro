@@ -312,6 +312,7 @@
             low1Fps: rollingLowFps,
             draws: lastDraws,
             tris: lastTris,
+            totalTris: state.totals.triangles,
             texMb,
             heapMb,
             cp: state.checkpoint,
@@ -325,7 +326,7 @@
             : '0.0';
           hudCpEl.textContent = `${state.checkpoint} · ${elapsedSec}s`;
           hudStatsEl.textContent =
-            `FPS ${rollingFps} | 1% Low ${rollingLowFps} | ${avgDt.toFixed(1)}ms | Draws ${lastDraws} | Tris ${lastTris.toLocaleString()} | Tex ${texMb.toFixed(1)}MB | Heap ${heapMb ?? '--'}MB`;
+            `FPS ${rollingFps} | 1% Low ${rollingLowFps} | ${avgDt.toFixed(1)}ms | Draws ${lastDraws} | Tris ${lastTris.toLocaleString()} | Total ${state.totals.triangles.toLocaleString()} | Tex ${texMb.toFixed(1)}MB | Heap ${heapMb ?? '--'}MB`;
 
           if (hudCanvasCtx) {
             hudCanvasCtx.clearRect(0, 0, MAX_SPARK * 2, 28);

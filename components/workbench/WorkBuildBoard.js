@@ -1,4 +1,4 @@
-// Renders the 2025 ceiling projector and its matching draggable wall-sized portfolio projection.
+// Renders the ceiling projector and its matching draggable wall-sized portfolio projection.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, NearestFilter, Quaternion, SRGBColorSpace, Vector3 } from 'three';
@@ -63,23 +63,49 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
     context.fillStyle='#819687';context.font='13px monospace';context.fillText('LIVE PUBLIC EVENTS  -  INDIA TIME',58,444);
     context.fillStyle='#546e60';context.fillText('LESS',58,472);[0,1,2,4,7].forEach((count,index)=>{context.fillStyle=activityShade(count);context.fillRect(108+index*26,458,18,18);});context.fillStyle='#546e60';context.fillText('MORE',246,472);
     context.fillStyle='#819687';context.font='14px monospace';context.fillText('GITHUB CONTRIBUTION TOTALS MAY INCLUDE PRIVATE ACTIVITY',58,536);
-  }else if(detailTile==='cribble'){
-    const cribble=WORK_BOARD_TILES[2];drawWorkBoardIcon(context,cribble,48,32,76);
-    context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('CRIBBLE / COMMUNITY BUILD',146,70);
-    context.fillStyle='#819687';context.font='17px monospace';context.fillText('SWE INTERN  -  JAN TO MAR 2025',148,98);
-    const cards=[['TELEGRAM MINIAPP','COMMUNITY OF 3,000+'],['OBSERVABILITY','50+ WINSTON LOGS'],['DATA LAYER','FIRESTORE + GCP'],['INTERFACE','REACT + FIREBASE']];
-    cards.forEach(([label,value],index)=>{const x=48+(index%2)*344,y=140+Math.floor(index/2)*118;context.fillStyle='#20382e';context.fillRect(x,y,320,96);context.fillStyle='#8da291';context.font='16px monospace';context.fillText(label,x+18,y+30);context.fillStyle='#e4ecd4';context.font='bold 20px monospace';context.fillText(value,x+18,y+67);});
-    context.fillStyle='#a6b494';context.font='bold 18px monospace';context.fillText('REACT  /  FIREBASE  /  GCP  /  WINSTON',48,456);
-    context.fillStyle='#819687';context.font='16px monospace';context.fillText('COMMUNITY SOFTWARE WITH A RELIABLE SIGNAL TRAIL',48,532);
+  }else if(detailTile==='upliance'){
+    const upliance=WORK_BOARD_TILES[2];drawWorkBoardIcon(context,upliance,48,30,72);
+    context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('UPLIANCE.AI',144,68);
+    context.fillStyle='#819687';context.font='16px monospace';context.fillText('AI PRODUCT ENGINEER  ·  JAN 2026 – PRESENT',146,96);
+    const cards=[
+      ['TOUCHSCREEN','ADK CHATBOT + DIET PRUNING','CATEGORIES & SCROLL RESTORE'],
+      ['MOBILE APP','DEVICE-AWARE DISCOVERY','AI RECIPE CHAT + SSE STREAM'],
+      ['AI ORCHESTRATOR','SESSION VIEWER & TIMING','DOC SYNC + ASYNC STATE'],
+      ['SYSTEMS & SCALE','4,000+ DAILY CUSTOMERS','VOICE WS + GCP SQL TRIGGERS'],
+    ];
+    cards.forEach(([label,line1,line2],index)=>{
+      const x=48+(index%2)*344,y=126+Math.floor(index/2)*146;
+      context.fillStyle='#20382e';context.fillRect(x,y,324,124);
+      context.fillStyle='#8da291';context.font='bold 14px monospace';context.fillText(label,x+18,y+28);
+      context.fillStyle='#e4ecd4';context.font='bold 16px monospace';context.fillText(line1,x+18,y+62);
+      context.fillStyle='#b8c9bc';context.font='14px monospace';context.fillText(line2,x+18,y+92);
+    });
+    context.fillStyle='#a6b494';context.font='bold 15px monospace';context.fillText('REACT  ·  TYPESCRIPT  ·  REDUX  ·  GRAPHQL  ·  APOLLO  ·  SSE',48,452);
+    context.fillStyle='#223c31';context.fillRect(204,484,360,52);
+    context.strokeStyle='#d8c58e';context.lineWidth=3;context.strokeRect(204,484,360,52);
+    context.fillStyle='#f5e9c6';context.font='bold 18px monospace';context.textAlign='center';
+    context.fillText('OPEN UPLIANCE DISPLAY  →',384,516);
+    context.textAlign='left';
   }else if(detailTile==='office'){
-    const office=WORK_BOARD_TILES[3];drawWorkBoardIcon(context,office,48,32,76);
-    context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('OFFICE / BENCHMARK LAB',146,70);
-    context.fillStyle='#819687';context.font='17px monospace';context.fillText('BACKEND TRAINEE  -  MAR TO JUN 2025',148,98);
-    const stages=[['POWER BI','EMBEDDED REPORT'],['NODE','EMBED WORKFLOW'],['SPRING BOOT','BENCHMARK ENGINE']];
-    stages.forEach(([name,detail],index)=>{const x=48+index*224;context.fillStyle=index===1?'#bb957d':'#294238';context.fillRect(x,152,188,94);context.fillStyle=index===1?'#30251f':'#dce5cf';context.font='bold 19px monospace';context.fillText(name,x+16,187);context.font='14px monospace';context.fillText(detail,x+16,215);if(index<2){context.fillStyle='#d8c58e';context.font='bold 25px monospace';context.fillText('>',x+196,207);}});
-    const metrics=[['DELIVERY','3 WEEKS'],['TESTS','50+ JUNIT'],['QUERY WORK','50% REPORTED GAIN'],['GUARDRAIL','REDIS RATE LIMIT']];
-    metrics.forEach(([label,value],index)=>{const x=48+(index%2)*344,y=290+Math.floor(index/2)*78;context.fillStyle='#17251f';context.fillRect(x,y,320,60);context.fillStyle='#8da291';context.font='14px monospace';context.fillText(label,x+15,y+24);context.fillStyle='#e4ecd4';context.font='16px monospace';context.fillText(value,x+15,y+47);});
-    context.fillStyle='#819687';context.font='16px monospace';context.fillText('SELENIUM  /  CUCUMBER  /  MULTITHREADING  /  REDIS',48,532);
+    const office=WORK_BOARD_TILES[3];drawWorkBoardIcon(context,office,48,30,72);
+    context.fillStyle='#d8c58e';context.font='bold 36px monospace';context.fillText('OFFICE SOLUTIONS',144,68);
+    context.fillStyle='#819687';context.font='16px monospace';context.fillText('BACKEND TRAINEE  ·  MAR – JUN 2025',146,96);
+    const stages=[['POWER BI','EMBEDDED IFRAME API'],['NODE.JS','MICROSOFT EMBED'],['SPRING BOOT','MULTITHREAD ENGINE']];
+    stages.forEach(([name,detail],index)=>{const x=48+index*228;context.fillStyle=index===1?'#bb957d':'#294238';context.fillRect(x,126,204,84);context.fillStyle=index===1?'#30251f':'#dce5cf';context.font='bold 17px monospace';context.fillText(name,x+14,158);context.font='12px monospace';context.fillText(detail,x+14,186);if(index<2){context.fillStyle='#d8c58e';context.font='bold 22px monospace';context.fillText('>',x+209,176);}});
+    const metrics=[
+      ['3-WEEK DELIVERY','REFACTORED & SHIPPED','REPORT LOAD BENCHMARK TOOL'],
+      ['BROWSER AUTOMATION','SELENIUM + POWER BI JS','MEASURED IFRAME LOAD TIMES'],
+      ['50% QUERY GAIN','SIMPLIFIED DB RELATIONS','REMOVED REDUNDANT QUERIES'],
+      ['50+ TESTS & REDIS','CUCUMBER BDD + JUNIT','ADDED REDIS RATE LIMITING'],
+    ];
+    metrics.forEach(([label,line1,line2],index)=>{
+      const x=48+(index%2)*344,y=238+Math.floor(index/2)*128;
+      context.fillStyle='#17251f';context.fillRect(x,y,324,108);
+      context.fillStyle='#8da291';context.font='bold 13px monospace';context.fillText(label,x+16,y+26);
+      context.fillStyle='#e4ecd4';context.font='bold 15px monospace';context.fillText(line1,x+16,y+56);
+      context.fillStyle='#b8c9bc';context.font='13px monospace';context.fillText(line2,x+16,y+84);
+    });
+    context.fillStyle='#819687';context.font='14px monospace';context.fillText('JAVA  ·  SPRING BOOT  ·  NODE.JS  ·  POWER BI  ·  SELENIUM  ·  REDIS',48,538);
   }else if(detailTile==='leetcode'){
     const leetcode=WORK_BOARD_TILES[1];
     drawWorkBoardIcon(context,leetcode,48,30,76);
@@ -104,13 +130,13 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
   }else{
     context.fillStyle='#17261fcc';context.fillRect(28,24,712,76);
     context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('WORK / BUILD',54,73);
-    context.fillStyle='#819687';context.font='18px monospace';context.fillText('2025  ·  PROJECTS AND EXPERIENCE',54,94);
+    context.fillStyle='#819687';context.font='18px monospace';context.fillText('PROJECTS AND EXPERIENCE',54,94);
     WORK_BOARD_TILES.forEach((card,index)=>{
     const column=index%2,row=Math.floor(index/2),x=48+column*352,y=126+row*176;
     context.fillStyle='#0f1915';context.fillRect(x+8,y+10,304,142);
     context.fillStyle=card.color;context.fillRect(x,y,304,142);
     drawWorkBoardIcon(context,card,x+22,y+22,62);
-    context.fillStyle=card.ink;context.font='bold 24px monospace';context.fillText(card.title,x+102,y+49);
+    context.fillStyle=card.ink;context.font=card.title.length>12?'bold 18px monospace':'bold 24px monospace';context.fillText(card.title,x+102,y+49);
     context.font='17px monospace';context.fillText(card.detail,x+102,y+78);
     context.fillStyle=card.ink+'99';context.fillRect(x+24,y+102,252,8);context.fillRect(x+24,y+120,180,6);
     context.fillStyle='#f0d58f';context.beginPath();context.arc(x+282,y+20,7,0,Math.PI*2);context.fill();
@@ -129,14 +155,14 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
 }
 
 function createBackTexture() {
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
-  const context=canvas.getContext('2d');context.fillStyle='#182a24';context.fillRect(0,0,512,80);
-  context.strokeStyle='#d8c58e';context.lineWidth=4;context.strokeRect(3,3,506,74);
-  context.fillStyle='#f0e4bd';context.font='bold 24px monospace';context.textAlign='center';context.fillText('← BACK TO WORK / BUILD',256,50);
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+  const context=canvas.getContext('2d');context.fillStyle='#14231d';context.fillRect(0,0,256,64);
+  context.strokeStyle='#d8c58e99';context.lineWidth=3;context.strokeRect(2,2,252,60);
+  context.fillStyle='#f0e4bd';context.font='bold 22px monospace';context.textAlign='center';context.fillText('← BACK',128,40);
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.minFilter=NearestFilter;texture.magFilter=NearestFilter;return texture;
 }
 
-export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomAction, onSelect, onTileSelect, selectedTile, onHover, onDragging, projectorState=CENTERED_PROJECTOR, onProjectorChange }) {
+export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomAction, onSelect, onTileSelect, onOpenUpliance, selectedTile, onHover, onDragging, projectorState=CENTERED_PROJECTOR, onProjectorChange }) {
   const [selectedCard,setSelectedCard]=useState(null);
   const [detailTile,setDetailTile]=useState(null);
   const [githubActivity,setGithubActivity]=useState([]);
@@ -216,7 +242,10 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
       timer=window.setTimeout(flicker,activeFlicker?45+Math.random()*55:80+Math.random()*210);
     };
     if(powered)flicker();
-    else invalidate();
+    else {
+      if(lensLight.current)lensLight.current.intensity=0;
+      invalidate();
+    }
     return()=>window.clearTimeout(timer);
   },[powered,invalidate]);
   const inspect=event=>{event?.stopPropagation();if(!event||event.delta<=5)onSelect?.();};
@@ -226,7 +255,7 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
     if(!focused){onSelect?.();return;}
     setSelectedCard(index);
     const id=WORK_BOARD_TILES[index].id;
-    if(['github','leetcode','cribble','office'].includes(id))setDetailTile(id);
+    if(['github','leetcode','upliance','office'].includes(id))setDetailTile(id);
     else onTileSelect?.(id);
   };
   const showBoard=event=>{event.stopPropagation();if(event.delta<=5)setDetailTile(null);};
@@ -305,8 +334,11 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
           <planeGeometry args={[.2,.13]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/>
         </mesh>;
       })}
-      {detailTile&&<mesh position={[projectionPosition[0],projectionPosition[1]-1.32,projectionPosition[2]+.02]} onClick={showBoard}>
-        <planeGeometry args={[2.55,.4]}/><meshBasicMaterial map={backTexture} transparent toneMapped={false}/>
+      {detailTile==='upliance'&&<mesh position={[projectionPosition[0],projectionPosition[1]-1.21,projectionPosition[2]+.02]} onClick={event=>{event.stopPropagation();if(event.delta<=5)onOpenUpliance?.();}}>
+        <planeGeometry args={[2.44,.28]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/>
+      </mesh>}
+      {detailTile&&<mesh position={[projectionPosition[0]+1.98,projectionPosition[1]+1.29,projectionPosition[2]+.02]} onClick={showBoard}>
+        <planeGeometry args={[.96,.24]}/><meshBasicMaterial map={backTexture} transparent toneMapped={false}/>
       </mesh>}
       </InteractiveObject>
       <mesh geometry={beam.volume} renderOrder={1}>
@@ -315,8 +347,8 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
       <lineSegments geometry={beam.edges} renderOrder={2}>
         <lineBasicMaterial color="#f0ebc5" transparent opacity={.12} depthWrite={false} blending={AdditiveBlending}/>
       </lineSegments>
-      <pointLight ref={lensLight} position={beam.lens} color="#e9e6b8" intensity={9} distance={5.5} decay={2}/>
     </>}
+    <pointLight ref={lensLight} position={beam.lens} color="#e9e6b8" intensity={powered?9:0} distance={5.5} decay={2}/>
     <mesh position={wire.midpoint} quaternion={wire.quaternion}>
       <cylinderGeometry args={[.038,.038,wire.length,10]}/><meshStandardMaterial color="#303a34" roughness={.8}/>
     </mesh>

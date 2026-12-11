@@ -2,7 +2,7 @@
 // each with its own extendable arc length, bend, position, colors, building-illuminating glow, and headlights.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Vector3 } from 'three';
 import { CityGLTFLoader, TRAIN_MODEL_URL } from './cityLoader';
 
 const TRACK_SEGMENT_LENGTH = 36.04;
@@ -176,8 +176,23 @@ function placeOnArc(object, s, curvature, y = 0) {
   }
 }
 
-function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active, optimised }) {
+function placePooledArcLight(light, parentGroup, s, curvature, y, scratch) {
+  if (!light || !parentGroup) return;
+  parentGroup.updateWorldMatrix(true, false);
+  if (Math.abs(curvature) > 1e-5) {
+    const theta = s * curvature;
+    const halfS = Math.sin(theta * .5);
+    scratch.set((2 * halfS * halfS) / curvature, y, Math.sin(theta) / curvature);
+  } else {
+    scratch.set(0, y, s);
+  }
+  parentGroup.localToWorld(scratch);
+  light.position.copy(scratch);
+}
+
+function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active, optimised, lightSlots }) {
   const { invalidate } = useThree();
+  const systemGroup = useRef(null);
   const trainGroup = useRef(null);
   const frontNose = useRef(null);
   const backNose = useRef(null);
@@ -185,6 +200,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   const backHeadlightMesh = useRef(null);
   const frontTaillightMesh = useRef(null);
   const backTaillightMesh = useRef(null);
+  const lightWorldPos = useMemo(() => new Vector3(), []);
 
   const curvatureUniform = useMemo(() => ({ value: 0 }), []);
   const pillarExtendUniform = useMemo(() => ({ value: 0 }), []);
@@ -295,6 +311,39 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   const currentS = useRef(0);
   const direction = useRef(1);
 
+  const syncPooledLights = useCallback(() => {
+    if (!lightSlots) return;
+    const enabled = !optimised;
+    const cabinIntensity = enabled && trainLight > 0 ? trainLight : 0;
+    const headIntensity = enabled && trainHeadlight > 0 ? trainHeadlight * 3.5 : 0;
+    const { cabinA, cabinB, headlight } = lightSlots;
+    if (cabinA) {
+      cabinA.color.set(trainGlowColor);
+      cabinA.distance = trainLightDistance;
+      cabinA.intensity = cabinIntensity;
+      if (cabinIntensity > 0) placePooledArcLight(cabinA, trainGroup.current, -8.5, curvature, 2.7, lightWorldPos);
+    }
+    if (cabinB) {
+      cabinB.color.set(trainGlowColor);
+      cabinB.distance = trainLightDistance;
+      cabinB.intensity = cabinIntensity;
+      if (cabinIntensity > 0) placePooledArcLight(cabinB, trainGroup.current, 8.5, curvature, 2.7, lightWorldPos);
+    }
+    if (headlight) {
+      headlight.color.set('#fff1d1');
+      headlight.distance = trainLightDistance + 2.5;
+      headlight.intensity = headIntensity;
+      if (headIntensity > 0) placePooledArcLight(headlight, systemGroup.current, currentS.current + direction.current * 22.5, curvature, 2.2, lightWorldPos);
+    }
+  }, [lightSlots, optimised, trainLight, trainHeadlight, trainGlowColor, trainLightDistance, curvature, lightWorldPos]);
+
+  useEffect(() => () => {
+    if (!lightSlots) return;
+    if (lightSlots.cabinA) lightSlots.cabinA.intensity = 0;
+    if (lightSlots.cabinB) lightSlots.cabinB.intensity = 0;
+    if (lightSlots.headlight) lightSlots.headlight.intensity = 0;
+  }, [lightSlots]);
+
   const syncDirectionNodes = useCallback(() => {
     const forward = direction.current >= 0;
     if (frontHeadlightMesh.current) frontHeadlightMesh.current.visible = forward;
@@ -310,8 +359,9 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     placeOnArc(frontNose.current, 18.85, curvature, 2.05);
     placeOnArc(backNose.current, -18.85, curvature, 2.05);
     syncDirectionNodes();
+    syncPooledLights();
     invalidate();
-  }, [curvature, curvatureUniform, trackHeight, pillarExtendUniform, syncDirectionNodes, invalidate]);
+  }, [curvature, curvatureUniform, trackHeight, pillarExtendUniform, syncDirectionNodes, syncPooledLights, invalidate]);
 
   useEffect(() => {
     const clamped = Math.max(-.99, Math.min(.99, trainOffset));
@@ -320,12 +370,14 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
     currentS.current = trainOffset * maxTravel;
     placeOnArc(trainGroup.current, currentS.current, curvature);
     syncDirectionNodes();
+    syncPooledLights();
     invalidate();
-  }, [trainOffset, maxTravel, curvature, syncDirectionNodes, invalidate]);
+  }, [trainOffset, maxTravel, curvature, syncDirectionNodes, syncPooledLights, invalidate]);
 
   useEffect(() => {
+    syncPooledLights();
     invalidate();
-  }, [segments, trainX, trainY, trainZ, trainRotation, trainBend, trainScale, trackHeight, trainSpeed, trainLight, trainLightDistance, trainHeadlight, active, invalidate]);
+  }, [segments, trainX, trainY, trainZ, trainRotation, trainBend, trainScale, trackHeight, trainSpeed, trainLight, trainLightDistance, trainHeadlight, active, syncPooledLights, invalidate]);
 
   useFrame((state, delta) => {
     if (!trainGroup.current || maxTravel <= 0) return;
@@ -339,6 +391,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
       currentS.current = nextS;
       placeOnArc(trainGroup.current, currentS.current, curvature);
       syncDirectionNodes();
+      syncPooledLights();
       state.invalidate();
     }
   });
@@ -347,7 +400,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   const receiveShadow = !optimised;
   const coneLen = 13;
 
-  return <group name="city-train-system" position={[trainX, fogTop + trainY, trainZ]} rotation={[0, trainRotation, 0]} scale={trainScale}>
+  return <group ref={systemGroup} name="city-train-system" position={[trainX, fogTop + trainY, trainZ]} rotation={[0, trainRotation, 0]} scale={trainScale}>
     {mergedTrackGeometries.map((geometry, partIndex) => <mesh key={partIndex} geometry={geometry} material={trackMaterials[partIndex]}
       receiveShadow={receiveShadow} frustumCulled={false} raycast={() => null} />)}
     <group ref={trainGroup}>
@@ -391,7 +444,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   </group>;
 }
 
-export default function CityTrain({ base = 0, settings, year = '2026', active = false, optimised = false, onReady }) {
+export default function CityTrain({ base = 0, settings, year = '2026', active = false, optimised = false, onReady, lightPool }) {
   const { scene } = useLoader(CityGLTFLoader, TRAIN_MODEL_URL);
   const { gl, invalidate } = useThree();
   const [visible, setVisible] = useState(true);
@@ -452,6 +505,7 @@ export default function CityTrain({ base = 0, settings, year = '2026', active = 
   const fogTop = base + (settings.fogHeight ?? 2);
   return <group name="city-tracks">
     {tracks.map((config, index) => <TrackTrainItem key={index} config={config} fogTop={fogTop}
-      baseTrackParts={baseTrackParts} baseTrainParts={baseTrainParts} active={active && visible} optimised={optimised} />)}
+      baseTrackParts={baseTrackParts} baseTrainParts={baseTrainParts} active={active && visible} optimised={optimised}
+      lightSlots={lightPool?.[index]} />)}
   </group>;
 }

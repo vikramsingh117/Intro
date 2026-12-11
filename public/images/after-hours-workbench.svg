@@ -31,9 +31,13 @@
 <path d="M596 83Q609 76 622 83L633 100H585Z" fill="#172521"/>
 <ellipse cx="609" cy="101" rx="24" ry="4" fill="#ffdca3"/>
 <ellipse cx="609" cy="107" rx="27" ry="7" fill="#ffdca3" filter="url(#glow)" opacity=".55"/>
-<!-- Personal notes on the wall. -->
-<g transform="rotate(-7 337 155)"><rect x="320" y="138" width="27" height="28" fill="#d4b775"/><path d="M326 147H341M326 152H337M326 157H339" stroke="#8f794c"/></g>
-<g transform="rotate(5 372 151)"><rect x="360" y="132" width="26" height="29" fill="#a3bba0"/><path d="M365 141H379M365 146H376" stroke="#577665"/></g>
+<!-- Ceiling projector and WORK / BUILD wall projection above the monitor. -->
+<path d="M402 0V36" stroke="#182520" stroke-width="3"/><rect x="383" y="34" width="38" height="15" rx="2" fill="#3b483f"/><ellipse cx="402" cy="49" rx="5" ry="3" fill="#e6e5b8"/>
+<path d="M402 50L334 78H470Z" fill="#d7e4bd" opacity=".09"/>
+<rect x="334" y="78" width="136" height="94" rx="2" fill="#182a24" stroke="#6d8877" stroke-width="2"/>
+<rect x="342" y="85" width="120" height="12" fill="#2c4438"/>
+<rect x="344" y="103" width="54" height="27" fill="#d9d7c6"/><rect x="406" y="103" width="54" height="27" fill="#e4dfd4"/>
+<rect x="344" y="136" width="54" height="27" fill="#a6b494"/><rect x="406" y="136" width="54" height="27" fill="#bb957d"/>
 <!-- Plant now left of the desk. -->
 <path d="M76 374L82 327M80 346L59 316M81 340L101 306" stroke="#607756" stroke-width="4"/>
 <g fill="#718e56"><path d="M81 334Q57 291 69 279Q91 292 81 334Z"/><path d="M60 321Q34 308 40 288Q63 288 60 321Z"/><path d="M91 323Q94 287 119 285Q118 315 91 323Z"/><path d="M79 353Q47 339 48 321Q74 323 79 353Z"/></g>
