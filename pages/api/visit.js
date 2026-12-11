@@ -42,11 +42,26 @@ export default async function handler(req,res){
     await indexes;
     const result=await visits.updateOne({_id:visitId,visitorId},{$setOnInsert:{visitorId,ip,country,regionCode,state,landingPath,...databaseTime('landedAt'),events:[]}},{upsert:true});
     // Replayed batches are idempotent. Bound the document size for long-running tabs.
-    await visits.updateOne({_id:visitId,visitorId},[{$set:{...databaseTime('lastSeen'),durationSeconds:{$max:[{$ifNull:['$durationSeconds',0]},durationSeconds]},activeSeconds:{$max:[{$ifNull:['$activeSeconds',0]},activeSeconds]},events:{$slice:[{$setUnion:['$events',{$literal:clean}]},1000]}}}]);
-    if(result.upsertedCount===1){
+    const visitDoc=await visits.findOneAndUpdate(
+      {_id:visitId,visitorId},
+      [{$set:{...databaseTime('lastSeen'),durationSeconds:{$max:[{$ifNull:['$durationSeconds',0]},durationSeconds]},activeSeconds:{$max:[{$ifNull:['$activeSeconds',0]},activeSeconds]},events:{$slice:[{$setUnion:['$events',{$literal:clean}]},1000]}}}],
+      {returnDocument:'after'}
+    );
+    const isInitial=result.upsertedCount===1;
+    if(isInitial){
       const landingCount=await visits.countDocuments({visitorId});
       await visitors.updateOne({_id:visitorId},{$set:{ip,country,regionCode,state,...databaseTime('lastSeen')},$setOnInsert:{...databaseTime('firstSeen')},$max:{landingCount}},{upsert:true});
-      if(country==='IN')await notifyIndiaVisit(state);
+    }
+    if(country==='IN'&&(isInitial||clean.length>0||durationSeconds>0)){
+      await notifyIndiaVisit({
+        visitId,
+        state,
+        landingPath:visitDoc?.landingPath||landingPath,
+        durationSeconds:visitDoc?.durationSeconds??durationSeconds,
+        activeSeconds:visitDoc?.activeSeconds??activeSeconds,
+        events:visitDoc?.events||clean,
+        isInitial,
+      });
     }
     return res.status(204).end();
   }catch{return res.status(503).end();}
