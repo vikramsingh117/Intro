@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import CityFog from './CityFog';
 import CityTrain from './CityTrain';
 import CityBackdrop from './CityBackdrop';
+import DistantBridge from './DistantBridge';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, HalfFloatType, Object3D, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import { CITY_MODEL_URL, CityGLTFLoader, markCityBundleReady } from './cityLoader';
@@ -668,7 +669,7 @@ function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=fa
 const PREALLOCATED_STREETLIGHTS = [0, 1];
 const PREALLOCATED_TRAINS = [0, 1];
 
-export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true, trainLightPoolRef, trainTelemetryRef }) {
+export default function CityExterior({ onReady, settings, bridgeSettings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true, trainLightPoolRef, trainTelemetryRef }) {
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
   const warmTarget = useMemo(() => new Object3D(), []);
   // Pre-allocate exterior streetlight and train pointLights outside Suspense so NUM_POINT_LIGHTS stays fixed at t=0.
@@ -692,6 +693,7 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
   </>}
   <group position={[settings.x,settings.y,settings.z]}>
     {ready && <CityBackdrop year={year} />}
+    {ready && <Suspense fallback={null}><DistantBridge settings={bridgeSettings} year={year} optimised={optimised} active={outside && !reduced} roomMuffled={!outside && !reduced} /></Suspense>}
     {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool} trainTelemetryPool={trainTelemetryPool}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />

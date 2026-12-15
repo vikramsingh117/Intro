@@ -5,12 +5,12 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Box3, Vector3 } from 'three';
 import { RoomGLTFLoader } from './gltfLoader';
 
-const PLANE_SIZE = 1.5;
+const PLANE_SIZE = 2.1;
 const FLIGHT_SPEED = .18;
 const PLANE_LIGHT={
-  '2021':{color:'#e6ded0',intensity:.35},
-  '2025':{color:'#c4d8e0',intensity:.52},
-  '2026':{color:'#c8daf0',intensity:.68},
+  '2021':{color:'#f0e8da',intensity:.45},
+  '2025':{color:'#d4e4f2',intensity:.9},
+  '2026':{color:'#dceaff',intensity:1.35},
 };
 
 export default function FlyingPlane({ active, reduced, settings, year='2026', posRef }) {
@@ -30,9 +30,15 @@ export default function FlyingPlane({ active, reduced, settings, year='2026', po
       if(!node.isMesh)return;
       const tune=original=>{
         const material=original.clone();
-        // Lighten base albedo and add cool emissive fill so the aircraft body reads clearly against the night sky.
-        if(material.color)material.color.set('#dce8f5');
-        material.emissive.set('#c8daf0');material.emissiveIntensity=.68;
+        // Replace dark military camo map on solid fuselage/wings with a clean light finish so the body reads clearly at night.
+        if(!material.transparent && !material.alphaTest && material.map){
+          material.map=null;
+        }
+        if(material.color)material.color.set('#edf3fc');
+        material.emissive.set('#dceaff');
+        material.emissiveIntensity=1.35;
+        material.roughness=0.45;
+        material.needsUpdate=true;
         materials.push(material);return material;
       };
       node.material=Array.isArray(node.material)?node.material.map(tune):tune(node.material);
