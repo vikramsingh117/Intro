@@ -160,6 +160,43 @@ export default function SimplePortfolio() {
               <div className={styles.portfolioArt}><span className={styles.largeAsterisk}>✳</span><div><span>vikram</span><span>.dev</span></div><small>2022 — PRESENT</small></div>
               <div className={styles.projectCopy}><p className={styles.tags}>NEXT.JS · REDIS · DOCKER · JWT</p><h3>Personal portfolio</h3><p>A serverless application maintained since 2022, with CDN caching, authentication, and a résumé-grounded AI assistant.</p><a href="#ask" className={styles.projectLink}>Try the portfolio assistant <span>↗</span></a></div>
             </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>03 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+                  <circle cx="20" cy="22" r="5" fill="#3aab7c"/>
+                  <rect x="34" y="18" width="112" height="8" rx="3" fill="#465863"/>
+                  <rect x="164" y="17" width="38" height="10" rx="5" fill="#23483b"/>
+                  <circle cx="20" cy="40" r="5" fill="#d9a441"/>
+                  <rect x="34" y="36" width="132" height="8" rx="3" fill="#465863"/>
+                  <rect x="164" y="35" width="38" height="10" rx="5" fill="#4a3a1e"/>
+                  <circle cx="20" cy="58" r="5" fill="#dd775b"/>
+                  <rect x="34" y="54" width="96" height="8" rx="3" fill="#465863"/>
+                  <rect x="164" y="53" width="38" height="10" rx="5" fill="#4d2922"/>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · CSS</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer">LeetCode Classic Dot ↗</a></h3><p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/leetcode-ui" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
+            </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>04 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+                  <rect x="12" y="10" width="76" height="16" rx="4" fill="#263b35" stroke="#5b887a"/>
+                  <rect x="22" y="16" width="42" height="4" rx="2" fill="#cde5dc"/>
+                  <circle cx="76" cy="18" r="3" fill="#eac595"/>
+                  <rect x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
+                  <rect x="104" y="16" width="38" height="4" rx="2" fill="#50626c"/>
+                  <rect x="12" y="34" width="196" height="30" rx="5" fill="#1b262c" stroke="#31444e"/>
+                  <circle cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
+                  <rect x="42" y="44" width="84" height="5" rx="2" fill="#d9e5e1"/>
+                  <rect x="42" y="52" width="52" height="4" rx="2" fill="#70878f"/>
+                  <rect x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · JAVASCRIPT</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer">Tab Reminder ↗</a></h3><p>Lightweight Chrome extension for scheduling quick reminders right from your active browser tabs.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/extension" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
+            </article>
           </div>
         </section>
         <section className={styles.about} id="about" data-reveal>

@@ -54,17 +54,103 @@ function Work({ onOpenUpliance }) {
 function Projects() {
   return <div className={styles.portfolioApp}>
     <p className={styles.eyebrow}>PERSONAL PROJECTS / OPEN SOURCE</p><h2>Things I’ve built and contributed to.</h2>
-    <article><small>APR — JUN 2025</small><h3>Go Web Crawler & Search Index</h3>
-      <p>A service that fetches live webpages, extracts text, measures keyword frequency, and stores crawl results in MongoDB Atlas for inspection.</p>
-      <ul><li>Go and net/http for fetching, with GoQuery for parsing HTML.</li><li>Support for Gzip, Brotli, and Deflate responses.</li><li>A responsive interface and environment-based database configuration.</li></ul>
-      <p className={styles.appStack}>Go · GoQuery · MongoDB Atlas · HTML / CSS</p>
-      <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
-    </article>
-    <article><small>2022 — PRESENT</small><h3>Personal portfolio</h3>
-      <p>An evolving serverless portfolio exploring CDN caching, authentication, AI assistance, and interactive experiences.</p>
-      <ul><li>A résumé-grounded assistant with streamed responses.</li><li>Readable portfolio pages alongside this cozy 3D workspace.</li><li>An interactive monitor, persistent notebook, city scene, and a simulated terminal.</li></ul>
-      <p className={styles.appStack}>Next.js · React · Three.js · Redis · Docker · JWT</p>
-      <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
+    <div className={styles.extensionGrid}>
+      <div className={styles.extensionCard}>
+        <div className={styles.extensionPreview} aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+            <rect x="14" y="10" width="192" height="16" rx="4" fill="#10181c" stroke="#31444e"/>
+            <circle cx="24" cy="18" r="3.5" stroke="#eac595" strokeWidth="1.2"/>
+            <line x1="26.5" y1="20.5" x2="29" y2="23" stroke="#eac595" strokeWidth="1.2"/>
+            <rect x="34" y="16" width="84" height="4" rx="2" fill="#cde5dc"/>
+            <text x="194" y="21" fill="#eac595" fontSize="9" fontFamily="monospace">↵</text>
+            <text x="16" y="39" fill="#8faeac" fontSize="7" fontFamily="monospace">01</text>
+            <rect x="34" y="34" width="120" height="5" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+            <text x="164" y="39" fill="#cde5dc" fontSize="7" fontFamily="monospace">CRAWL</text>
+            <text x="16" y="52" fill="#8faeac" fontSize="7" fontFamily="monospace">02</text>
+            <rect x="34" y="47" width="98" height="5" rx="2" fill="#d9a441" fillOpacity=".45"/>
+            <text x="164" y="52" fill="#cde5dc" fontSize="7" fontFamily="monospace">PARSE</text>
+            <text x="16" y="65" fill="#8faeac" fontSize="7" fontFamily="monospace">03</text>
+            <rect x="34" y="60" width="110" height="5" rx="2" fill="#eac595" fillOpacity=".45"/>
+            <text x="164" y="65" fill="#cde5dc" fontSize="7" fontFamily="monospace">INDEX</text>
+          </svg>
+        </div>
+        <small>01 / DISCOVERY ENGINE · APR — JUN 2025</small>
+        <strong>Go Web Crawler &amp; Search Index</strong>
+        <p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored in MongoDB Atlas.</p>
+        <p className={styles.appStack}>Go · GoQuery · MongoDB Atlas · HTML / CSS</p>
+        <div className={styles.extensionLinks}>
+          <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
+        </div>
+      </div>
+      <div className={styles.extensionCard}>
+        <div className={styles.extensionPreview} aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+            <text x="24" y="48" fill="#eac595" fontSize="34" fontFamily="monospace">✳</text>
+            <text x="68" y="36" fill="#f1eee5" fontSize="15" fontWeight="600" fontFamily="sans-serif">vikram.dev</text>
+            <text x="68" y="52" fill="#8faeac" fontSize="8" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
+          </svg>
+        </div>
+        <small>02 / AN EVOLVING EXPERIMENT · 2022 — NOW</small>
+        <strong>Personal portfolio</strong>
+        <p>Serverless portfolio with CDN caching, a résumé-grounded AI assistant, interactive monitor, notebook, and simulated terminal.</p>
+        <p className={styles.appStack}>Next.js · React · Three.js · Redis · Docker · JWT</p>
+        <div className={styles.extensionLinks}>
+          <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
+        </div>
+      </div>
+    </div>
+    <article><small>CHROME WEB STORE</small><h3>Browser extensions</h3>
+      <p>Published Chrome extensions built for developer focus and everyday tab workflows.</p>
+      <div className={styles.extensionGrid}>
+        <div className={styles.extensionCard}>
+          <div className={styles.extensionPreview} aria-hidden="true">
+            <svg viewBox="0 0 220 76" fill="none">
+              <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+              <circle cx="20" cy="22" r="5" fill="#3aab7c"/>
+              <rect x="34" y="18" width="112" height="8" rx="3" fill="#465863"/>
+              <rect x="164" y="17" width="38" height="10" rx="5" fill="#23483b"/>
+              <circle cx="20" cy="40" r="5" fill="#d9a441"/>
+              <rect x="34" y="36" width="132" height="8" rx="3" fill="#465863"/>
+              <rect x="164" y="35" width="38" height="10" rx="5" fill="#4a3a1e"/>
+              <circle cx="20" cy="58" r="5" fill="#dd775b"/>
+              <rect x="34" y="54" width="96" height="8" rx="3" fill="#465863"/>
+              <rect x="164" y="53" width="38" height="10" rx="5" fill="#4d2922"/>
+            </svg>
+          </div>
+          <strong>LeetCode Classic Dot</strong>
+          <p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p>
+          <div className={styles.extensionLinks}>
+            <ExternalLink href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb">Chrome Web Store</ExternalLink>
+            <ExternalLink href="https://github.com/vikramsingh117/leetcode-ui">GitHub</ExternalLink>
+          </div>
+        </div>
+        <div className={styles.extensionCard}>
+          <div className={styles.extensionPreview} aria-hidden="true">
+            <svg viewBox="0 0 220 76" fill="none">
+              <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+              <rect x="12" y="10" width="76" height="16" rx="4" fill="#263b35" stroke="#5b887a"/>
+              <rect x="22" y="16" width="42" height="4" rx="2" fill="#cde5dc"/>
+              <circle cx="76" cy="18" r="3" fill="#eac595"/>
+              <rect x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
+              <rect x="104" y="16" width="38" height="4" rx="2" fill="#50626c"/>
+              <rect x="12" y="34" width="196" height="30" rx="5" fill="#1b262c" stroke="#31444e"/>
+              <circle cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
+              <rect x="42" y="44" width="84" height="5" rx="2" fill="#d9e5e1"/>
+              <rect x="42" y="52" width="52" height="4" rx="2" fill="#70878f"/>
+              <rect x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>
+            </svg>
+          </div>
+          <strong>Tab Reminder</strong>
+          <p>Lightweight Chrome extension for scheduling quick reminders right from your active browser tabs.</p>
+          <div className={styles.extensionLinks}>
+            <ExternalLink href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic">Chrome Web Store</ExternalLink>
+            <ExternalLink href="https://github.com/vikramsingh117/extension">GitHub</ExternalLink>
+          </div>
+        </div>
+      </div>
+      <p className={styles.appStack}>Chrome Extensions · JavaScript · CSS</p>
     </article>
     <article><small>SELECTED PULL REQUESTS</small><h3>Open-source work</h3>
       <ul className={styles.contributionLinks}>{contributions.map(item=><li key={item.url}><ExternalLink href={item.url}>{item.project}</ExternalLink><p>{item.title}</p></li>)}</ul>

@@ -41,6 +41,9 @@
 .searchProject:hover .indexRows div:nth-of-type(3) { animation-delay: .2s; }
 .searchProject, .portfolioProject { transition: border-color .25s ease, box-shadow .25s ease; }
 .searchProject:hover, .portfolioProject:hover { border-color: #a9b2a0; box-shadow: 0 10px 30px #243c3209; }
+.extensionArt { padding: 20px 24px 0; display: flex; align-items: center; justify-content: center; }
+.extensionArt svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.extensionLinksRow { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes indexScan { from { transform: scaleX(.15); background: #c54322; } to { transform: scaleX(1); background: #b8c4b1; } }
 @media (prefers-reduced-motion: reduce) {

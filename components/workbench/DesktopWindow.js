@@ -47,13 +47,14 @@ export default function DesktopWindow({ title, desktopRef, active, minimized, zI
     const dy=event.key==='ArrowDown'?step:event.key==='ArrowUp'?-step:0;
     setRect(current=>resize?resized(current,'se',dx,dy):moved(current,dx,dy));
   };
+  const displayTitle = title === 'About Me' ? 'My Journey' : title === 'History' ? 'Build Log' : title;
   const bounds=maximized?FULL:rect;
-  return <section className={`${styles.desktopWindow} ${active?styles.activeWindow:''}`} aria-label={title} hidden={minimized}
+  return <section className={`${styles.desktopWindow} ${active?styles.activeWindow:''}`} aria-label={displayTitle} hidden={minimized}
     style={{left:bounds.x,top:bounds.y,width:bounds.width,height:bounds.height,zIndex}} onPointerDownCapture={onFocus} onFocusCapture={onFocus}>
     <header className={styles.windowTitlebar}>
-      <div className={styles.windowDrag} data-native-cursor tabIndex={0} role="button" aria-label={`Move ${title}. Use arrow keys to move.`}
+      <div className={styles.windowDrag} data-native-cursor tabIndex={0} role="button" aria-label={`Move ${displayTitle}. Use arrow keys to move.`}
         onPointerDown={event=>begin(event,'move')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={()=>{gesture.current=null;}}
-        onKeyDown={event=>keyboard(event,false)} onDoubleClick={()=>setMaximized(value=>!value)}>{title==='Terminal'?'>_':title==='History'?'↺':'▰'} &nbsp; {title}</div>
+        onKeyDown={event=>keyboard(event,false)} onDoubleClick={()=>setMaximized(value=>!value)}>{title==='Terminal'?'>_':title==='History'?'↺':'▰'} &nbsp; {displayTitle}</div>
       <div className={styles.windowActions} data-analytics="semantic">
         <button data-guide-target={title==='About Me'?'minimize-about':undefined} onClick={onMinimize} aria-label={`Minimize ${title}`}>−</button>
         <button className={styles.maximizeWindow} onClick={()=>setMaximized(value=>!value)} aria-label={`${maximized?'Restore':'Maximize'} ${title}`}>{maximized?'❐':'□'}</button>

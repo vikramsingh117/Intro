@@ -25,7 +25,9 @@ const GitHubSnapshot = dynamic(() => import('./GitHubSnapshot'), { ssr: false })
 const LeetCodeSnapshot = dynamic(() => import('./LeetCodeSnapshot'), { ssr: false });
 const History = dynamic(() => import('./History'), { ssr: false });
 
-const apps=[['My Work','▰'],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥'],['History','↺']];
+const APP_LABELS = { 'About Me': 'My Journey', History: 'Build Log' };
+const appLabel = title => APP_LABELS[title] || title;
+const apps=[['About Me',<AboutIcon key="about"/>],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥'],['History','↺'],['My Work','▰']];
 function AboutIcon() {
   return <svg viewBox="0 0 48 48" aria-hidden="true">
     <path fill="#f3d99d" d="M24 8l4 6 7 2-5 5 1 8-7-4-7 4 1-8-5-5 7-2z" opacity=".35"/>
@@ -86,11 +88,10 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
   };
   return <div ref={workspace} tabIndex={-1} className={styles.desktopWorkspace} onContextMenu={contextMenu} onKeyDown={event=>{if((event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))&&interactive){event.preventDefault();event.stopPropagation();setMenu({x:24,y:100,width:workspace.current.offsetWidth});return;}if(event.key==='Escape'&&top){event.preventDefault();event.stopPropagation();if(top!=='About Me')close(top);}}}>
     <div className={styles.desktopTop}><span>VIKRAM / BEYOND HOURS</span><button ref={exitRef} data-analytics="semantic" onClick={onLeave}>← Back to desk</button></div>
-    <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} ref={node=>{shortcuts.current[title]=node;}} data-analytics="semantic" onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{title}</button>)}
+    <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} data-guide-target={title==='About Me'?'about-me':undefined} ref={node=>{shortcuts.current[title]=node;}} data-analytics="semantic" onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{appLabel(title)}</button>)}
       {PROFILE_LINKS.map(link=>link.title==='GitHub'||link.title==='LeetCode'?<button key={link.title} ref={node=>{shortcuts.current[link.title]=node;}} data-analytics="semantic" onClick={()=>open(link.title)} aria-label={`Open ${link.title}`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}</button>:<a key={link.title} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} profile (opens in a new tab)`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}<small className={styles.externalAppArrow} aria-hidden="true">↗</small></a>)}
       <a href="mailto:vikramandanshu@gmail.com" aria-label="Email Vikram"><span className={styles.appIcon} data-app="Email">@</span>Email</a>
     </div>
-    <button key={`about-${refreshTick}`} data-guide-target="about-me" className={`${styles.desktopShortcut} ${styles.aboutShortcut} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}} ref={node=>{shortcuts.current['About Me']=node;}} data-analytics="semantic" onClick={()=>open('About Me')}><span className={styles.appIcon} data-app="About Me"><AboutIcon/></span>About Me</button>
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} activeWindow={top} musicPlaying={musicPlaying}/>
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
@@ -105,6 +106,6 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
     {menu && interactive && <DesktopContextMenu point={menu} width={menu.width} iconsVisible={iconsVisible} onClose={closeMenu}
       onToggleIcons={()=>setIconsVisible(value=>!value)} onRefresh={()=>setRefreshTick(value=>value+1)} onOpen={open}
       hasWindows={windows.some(window=>!window.minimized)} onShowDesktop={()=>{onGuideAction?.('minimize','About Me');setWindows(current=>current.map(window=>({...window,minimized:true})));}}/>}
-    <footer className={styles.taskbar} data-analytics="semantic"><button onClick={()=>open('My Work')} aria-label="Open My Work">▦</button><span>Vikram’s workspace</span>{windows.map(window=><button key={window.title} aria-pressed={!window.minimized && top===window.title} onClick={()=>{mascot.current?.cancel();if(window.minimized||top!==window.title)trackInteraction('app_focus',window.title);focus(window.title);}}>{window.title}</button>)}<span className={styles.taskbarRight}>PRODUCT · AI · ENGINEERING</span></footer>
+    <footer className={styles.taskbar} data-analytics="semantic"><button onClick={()=>open('My Work')} aria-label="Open My Work">▦</button><span>Vikram’s workspace</span>{windows.map(window=><button key={window.title} aria-pressed={!window.minimized && top===window.title} onClick={()=>{mascot.current?.cancel();if(window.minimized||top!==window.title)trackInteraction('app_focus',window.title);focus(window.title);}}>{appLabel(window.title)}</button>)}<span className={styles.taskbarRight}>PRODUCT · AI · ENGINEERING</span></footer>
   </div>;
 }
