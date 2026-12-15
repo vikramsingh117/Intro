@@ -22,7 +22,12 @@ function activityDays(activity){
   return Array.from({length:84},(_,index)=>{const date=new Date(start.getTime()+index*ACTIVITY_DAY);return {date,count:counts.get(activityKey(date))||0};});
 }
 
+const boardTextureCache = new Map();
+let cachedBackTexture = null;
+
 function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,githubEvents,githubStatus) {
+  const cacheKey = `${selected}:${detailTile || ''}:${githubStatus}:${selectedGithubDay || ''}:${githubEvents.length}:${githubDays.map(d => d.count).join(',')}`;
+  if (boardTextureCache.has(cacheKey)) return boardTextureCache.get(cacheKey);
   const canvas=document.createElement('canvas');
   canvas.width=768;canvas.height=576;
   const context=canvas.getContext('2d');
@@ -151,15 +156,24 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
   const texture=new CanvasTexture(canvas);
   texture.colorSpace=SRGBColorSpace;
   texture.minFilter=NearestFilter;texture.magFilter=NearestFilter;
+  if (boardTextureCache.size >= 8) {
+    const oldestKey = boardTextureCache.keys().next().value;
+    boardTextureCache.get(oldestKey)?.dispose();
+    boardTextureCache.delete(oldestKey);
+  }
+  boardTextureCache.set(cacheKey, texture);
   return texture;
 }
 
 function createBackTexture() {
+  if (cachedBackTexture) return cachedBackTexture;
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
   const context=canvas.getContext('2d');context.fillStyle='#14231d';context.fillRect(0,0,256,64);
   context.strokeStyle='#d8c58e99';context.lineWidth=3;context.strokeRect(2,2,252,60);
   context.fillStyle='#f0e4bd';context.font='bold 22px monospace';context.textAlign='center';context.fillText('← BACK',128,40);
-  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.minFilter=NearestFilter;texture.magFilter=NearestFilter;return texture;
+  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.minFilter=NearestFilter;texture.magFilter=NearestFilter;
+  cachedBackTexture = texture;
+  return texture;
 }
 
 export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomAction, onSelect, onTileSelect, onOpenUpliance, selectedTile, onHover, onDragging, projectorState=CENTERED_PROJECTOR, onProjectorChange }) {

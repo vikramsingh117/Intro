@@ -190,7 +190,7 @@ function placePooledArcLight(light, parentGroup, s, curvature, y, scratch) {
   light.position.copy(scratch);
 }
 
-function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active, optimised, lightSlots }) {
+function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active, optimised, lightSlots, telemetrySlot }) {
   const { invalidate } = useThree();
   const systemGroup = useRef(null);
   const trainGroup = useRef(null);
@@ -382,8 +382,9 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   useFrame((state, delta) => {
     if (!trainGroup.current || maxTravel <= 0) return;
     if (active && trainSpeed > 0) {
+      const dt = Math.min(delta, .05);
       const angularRate = trainSpeed / maxTravel;
-      phase.current += Math.min(delta, .05) * angularRate;
+      phase.current += dt * angularRate;
       const smooth = Math.tanh(2.2 * Math.sin(phase.current)) / Math.tanh(2.2);
       const nextS = smooth * maxTravel;
       const diff = nextS - currentS.current;
@@ -392,7 +393,22 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
       placeOnArc(trainGroup.current, currentS.current, curvature);
       syncDirectionNodes();
       syncPooledLights();
+      if (telemetrySlot) {
+        const rawV = dt > 0 ? Math.min(1, Math.abs(diff) / (trainSpeed * dt)) : 0;
+        const prevV = telemetrySlot.vNorm || 0;
+        const smoothV = prevV + (rawV - prevV) * 0.22;
+        const rawA = (smoothV - prevV) / Math.max(0.016, dt);
+        telemetrySlot.vNorm = smoothV;
+        telemetrySlot.accel = (telemetrySlot.accel || 0) * 0.75 + rawA * 0.25;
+        telemetrySlot.phase = phase.current;
+        telemetrySlot.smooth = smooth;
+        trainGroup.current.getWorldPosition(telemetrySlot.worldPos);
+      }
       state.invalidate();
+    } else if (telemetrySlot) {
+      telemetrySlot.vNorm = 0;
+      telemetrySlot.accel = 0;
+      trainGroup.current.getWorldPosition(telemetrySlot.worldPos);
     }
   });
 
@@ -444,7 +460,7 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
   </group>;
 }
 
-export default function CityTrain({ base = 0, settings, year = '2026', active = false, optimised = false, onReady, lightPool }) {
+export default function CityTrain({ base = 0, settings, year = '2026', active = false, optimised = false, onReady, lightPool, telemetryPool }) {
   const { scene } = useLoader(CityGLTFLoader, TRAIN_MODEL_URL);
   const { gl, invalidate } = useThree();
   const [visible, setVisible] = useState(true);
@@ -506,6 +522,6 @@ export default function CityTrain({ base = 0, settings, year = '2026', active = 
   return <group name="city-tracks">
     {tracks.map((config, index) => <TrackTrainItem key={index} config={config} fogTop={fogTop}
       baseTrackParts={baseTrackParts} baseTrainParts={baseTrainParts} active={active && visible} optimised={optimised}
-      lightSlots={lightPool?.[index]} />)}
+      lightSlots={lightPool?.[index]} telemetrySlot={telemetryPool?.[index]} />)}
   </group>;
 }

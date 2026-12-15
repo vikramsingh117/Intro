@@ -43,9 +43,10 @@ function MusicNotes({ playing }) {
   </group>:null;
 }
 
-export default function Radio({ visible=true, keyboardFocused, registerRoomAction, onHover, onPlaybackChange }) {
+export default function Radio({ visible=true, keyboardFocused, registerRoomAction, onHover, onPlaybackChange, musicVolume=1 }) {
   const audio = useRef(null);
   const fadeFrame = useRef(null);
+  const targetVolume = Math.max(0, Math.min(1, RADIO_VOLUME * musicVolume));
   const hoverCallback = useRef(onHover);
   useEffect(()=>{hoverCallback.current=onHover;},[onHover]);
   const staticContext=useRef(null);
@@ -126,18 +127,18 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
     const player=audio.current;
     cancelAnimationFrame(fadeFrame.current);
     if(!player)return;
-    if(visible){player.volume=RADIO_VOLUME;return;}
-    if(player.paused){requested.current=false;setOn(false);player.volume=RADIO_VOLUME;return;}
+    if(visible){player.volume=targetVolume;return;}
+    if(player.paused){requested.current=false;setOn(false);player.volume=targetVolume;return;}
     const started=performance.now(),startVolume=player.volume;
     const fade=now=>{
       const progress=Math.min(1,(now-started)/520);
       player.volume=startVolume*(1-progress);
       if(progress<1){fadeFrame.current=requestAnimationFrame(fade);return;}
-      requested.current=false;player.pause();player.volume=RADIO_VOLUME;setOn(false);
+      requested.current=false;player.pause();player.volume=targetVolume;setOn(false);
     };
     fadeFrame.current=requestAnimationFrame(fade);
     return ()=>cancelAnimationFrame(fadeFrame.current);
-  },[visible]);
+  },[visible,targetVolume]);
   const toggle = useCallback(event => {
     event?.stopPropagation();
     if ((event?.delta ?? 0) > 5 || !audio.current) return;

@@ -611,7 +611,7 @@ function CityStreetlights({ base, settings, year='2026', streetLightPool, optimi
   </group>;
 }
 
-function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=false, optimised=false, treatment, streetLightPool, trainLightPool }) {
+function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=false, optimised=false, treatment, streetLightPool, trainLightPool, trainTelemetryPool }) {
   const { scene } = useLoader(CityGLTFLoader, CITY_MODEL_URL);
   const { invalidate } = useThree();
   const model = useMemo(() => {
@@ -660,19 +660,22 @@ function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=fa
   const heightScale=settings.heightScale??1;
   return <group rotation={[(settings.tilt??0)*Math.PI/180,settings.rotation*Math.PI/180,0]}>
     <group scale={[settings.scale,settings.scale*heightScale,settings.scale]}><primitive object={model}/></group>
-    <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} streetLightPool={streetLightPool} optimised={optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady} lightPool={trainLightPool}/></Suspense></group>
+    <group scale={settings.scale}><CityFog base={base*heightScale} settings={settings} year={year}/><CityStreetlights base={base*heightScale} settings={settings} year={year} streetLightPool={streetLightPool} optimised={optimised}/><Suspense fallback={null}><CityTrain base={base*heightScale} settings={settings} year={year} active={outside&&!reduced} optimised={optimised} onReady={markTrainReady} lightPool={trainLightPool} telemetryPool={trainTelemetryPool}/></Suspense></group>
   </group>;
 }
 
 const PREALLOCATED_STREETLIGHTS = [0, 1];
 const PREALLOCATED_TRAINS = [0, 1];
 
-export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true }) {
+export default function CityExterior({ onReady, settings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true, trainLightPoolRef, trainTelemetryRef }) {
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
   const warmTarget = useMemo(() => new Object3D(), []);
   // Pre-allocate exterior streetlight and train pointLights outside Suspense so NUM_POINT_LIGHTS stays fixed at t=0.
   const streetLightPool = useMemo(() => PREALLOCATED_STREETLIGHTS.map(() => null), []);
   const trainLightPool = useMemo(() => PREALLOCATED_TRAINS.map(() => ({ cabinA: null, cabinB: null, headlight: null })), []);
+  const trainTelemetryPool = useMemo(() => PREALLOCATED_TRAINS.map(() => ({ vNorm: 0, accel: 0, worldPos: new Vector3(0, 0, -25) })), []);
+  useEffect(() => { if (trainLightPoolRef) trainLightPoolRef.current = trainLightPool; }, [trainLightPoolRef, trainLightPool]);
+  useEffect(() => { if (trainTelemetryRef) trainTelemetryRef.current = trainTelemetryPool; }, [trainTelemetryRef, trainTelemetryPool]);
   return <>
   {!optimised && <>
     {PREALLOCATED_STREETLIGHTS.map(idx => (
@@ -687,7 +690,7 @@ export default function CityExterior({ onReady, settings, year='2026', outside=f
     ))}
   </>}
   <group position={[settings.x,settings.y,settings.z]}>
-    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool}/></Suspense>}
+    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool} trainTelemetryPool={trainTelemetryPool}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />
       <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>

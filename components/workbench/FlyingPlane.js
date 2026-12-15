@@ -8,12 +8,12 @@ import { RoomGLTFLoader } from './gltfLoader';
 const PLANE_SIZE = 1.5;
 const FLIGHT_SPEED = .18;
 const PLANE_LIGHT={
-  '2021':{color:'#8b8171',intensity:.06},
-  '2025':{color:'#78929a',intensity:.12},
-  '2026':{color:'#657b95',intensity:.18},
+  '2021':{color:'#e6ded0',intensity:.35},
+  '2025':{color:'#c4d8e0',intensity:.52},
+  '2026':{color:'#c8daf0',intensity:.68},
 };
 
-export default function FlyingPlane({ active, reduced, settings, year='2026' }) {
+export default function FlyingPlane({ active, reduced, settings, year='2026', posRef }) {
   const { scene } = useLoader(RoomGLTFLoader, '/models/plane/optimized.gltf');
   const { gl, invalidate } = useThree();
   const aircraft = useRef(null), elapsed = useRef(22);
@@ -30,8 +30,9 @@ export default function FlyingPlane({ active, reduced, settings, year='2026' }) 
       if(!node.isMesh)return;
       const tune=original=>{
         const material=original.clone();
-        // A faint cool fill keeps the silhouette readable against the night sky.
-        material.emissive.set('#657b95');material.emissiveIntensity=.18;
+        // Lighten base albedo and add cool emissive fill so the aircraft body reads clearly against the night sky.
+        if(material.color)material.color.set('#dce8f5');
+        material.emissive.set('#c8daf0');material.emissiveIntensity=.68;
         materials.push(material);return material;
       };
       node.material=Array.isArray(node.material)?node.material.map(tune):tune(node.material);
@@ -63,6 +64,7 @@ export default function FlyingPlane({ active, reduced, settings, year='2026' }) 
     const offset=reduced?0:elapsed.current-24;
     aircraft.current.position.copy(route.center).addScaledVector(route.right,offset);
     aircraft.current.rotation.set(0,route.yaw,reduced?0:Math.sin(elapsed.current*.18)*.025);
+    if(posRef)posRef.current.copy(aircraft.current.position);
     if(moving)state.invalidate();
   });
   return <group ref={aircraft} scale={.65} position={route.center} rotation={[0,route.yaw,0]}>

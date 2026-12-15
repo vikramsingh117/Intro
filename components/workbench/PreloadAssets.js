@@ -29,6 +29,31 @@ export default function PreloadAssets({ onLoaded, onError, onVisualError, onVisu
     onLoaded?.(url);
   },[onLoaded]);
   useEffect(()=>{if(completed.length===ASSET_COUNT){onVisualReady?.();onReady?.();}},[completed.length,onVisualReady,onReady]);
+  useEffect(()=>{
+    if(completed.length<ASSET_COUNT)return;
+    let cancelled=false;
+    const warm=()=>{
+      if(cancelled)return;
+      void import('./History').catch(()=>{});
+      void import('./TaskManager').catch(()=>{});
+      void import('./Terminal').catch(()=>{});
+      void import('./GitHubSnapshot').catch(()=>{});
+      void import('./LeetCodeSnapshot').catch(()=>{});
+      void import('./AssetCredits').catch(()=>{});
+      void import('../AboutChat').catch(()=>{});
+    };
+    const id=typeof window!=='undefined'&&'requestIdleCallback' in window
+      ?window.requestIdleCallback(warm,{timeout:2500})
+      :window.setTimeout(warm,900);
+    return ()=>{
+      cancelled=true;
+      if(typeof window!=='undefined'&&'cancelIdleCallback' in window&&'requestIdleCallback' in window){
+        window.cancelIdleCallback(id);
+      }else{
+        window.clearTimeout(id);
+      }
+    };
+  },[completed.length]);
   return <LoadBoundary onError={onVisualError||onError}>
     {models.map(url => <Suspense key={url} fallback={null}><Asset url={url} onLoaded={reportLoaded}/></Suspense>)}
     {textures.map(url=><Suspense key={url} fallback={null}><Asset url={url} texture onLoaded={reportLoaded}/></Suspense>)}

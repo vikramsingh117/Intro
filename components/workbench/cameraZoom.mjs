@@ -40,7 +40,8 @@ export function zoomTickForProgress(progress, tickCount = ZOOM_TICK_COUNT) {
   return Math.round(clampZoomProgress(progress) * (tickCount - 1));
 }
 
-export const WINDOW_MAX_ZOOM_SCALE = 1.6;
+export const WINDOW_DEFAULT_ZOOM = .2;
+export const WINDOW_MAX_ZOOM_SCALE = 1.92;
 
 export function stepWindowZoom(progress, target, deltaSeconds, reduced = false) {
   const clampedTarget = clampZoomProgress(target);

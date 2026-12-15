@@ -652,7 +652,7 @@ export default function ProductWorkbench() {
       const delta=event.deltaMode===1?event.deltaY*16:event.deltaY;
       if(outside){
         if(!delta)return;
-        if(windowZoomControls.current?.handleWheel(delta)){
+        if(windowZoomControls.current?.handleWheel(delta, event)){
           event.preventDefault();
           return;
         }
