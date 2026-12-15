@@ -49,7 +49,7 @@ export const CITY_SETTINGS_BY_YEAR = {
         trackSegments:5,x:10.9,y:.55,z:1.5,rotation:-40,bend:0,
         scale:.155,trackHeight:1,speed:11,offset:-.5,emissive:.325,
         light:1.6,lightDistance:8.5,headlight:.2375,
-        color:'#3b9174',trackColor:'#195845',glowColor:'#ce913b',
+        color:'#3b9174',trackColor:'#717f8e',glowColor:'#ce913b',
       },
       {
         trackSegments:6,x:7.9,y:.65,z:1.3,rotation:-40,bend:-132,

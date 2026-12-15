@@ -23,7 +23,7 @@ import {
 import { RoomGLTFLoader } from './gltfLoader';
 import { buildVehicleGeometries, VEHICLE_PALETTE } from './bridgeVehicles';
 
-export const BRIDGE_MODEL_URL = '/models/bridge/scene.gltf';
+export const BRIDGE_MODEL_URL = '/models/bridge/bridge.gltf';
 
 export const DEFAULT_BRIDGE_SETTINGS = {
   visible: true,
@@ -129,6 +129,13 @@ const HORN_PATTERNS = [
   [[0, 0.40]],                   // Medium-long horn
 ];
 
+const ROOM_HORN_PATTERNS = [
+  { steps: [[0, 0.16]], loud: 1.24 },                  // Short & loud
+  { steps: [[0, 0.56]], loud: 1.0 },                   // Long sustained
+  { steps: [[0, 0.66]], loud: 1.0 },                   // Extra long
+  { steps: [[0, 0.13], [0.21, 0.50]], loud: 1.08 },    // Short + long
+];
+
 let sharedHornCtx = null;
 function playDistantHorn(vehicleType = 0, muffled = false) {
   if (typeof window === 'undefined') return;
@@ -148,7 +155,12 @@ function playDistantHorn(vehicleType = 0, muffled = false) {
       ? HORN_VOICES[2]
       : HORN_VOICES[Math.floor(Math.random() * HORN_VOICES.length)];
     const detune = 0.96 + Math.random() * 0.08;
-    const pattern = HORN_PATTERNS[Math.floor(Math.random() * HORN_PATTERNS.length)];
+    const roomChoice = muffled
+      ? ROOM_HORN_PATTERNS[Math.floor(Math.random() * ROOM_HORN_PATTERNS.length)]
+      : null;
+    const pattern = roomChoice
+      ? roomChoice.steps
+      : HORN_PATTERNS[Math.floor(Math.random() * HORN_PATTERNS.length)];
 
     // Air-absorption bandpass + lowpass (much deeper & muffled when heard from inside the 3D room)
     const bandpass = sharedHornCtx.createBiquadFilter();
@@ -177,15 +189,16 @@ function playDistantHorn(vehicleType = 0, muffled = false) {
     const env = sharedHornCtx.createGain();
     env.gain.setValueAtTime(0.0001, now);
     const basePeak = (0.038 + Math.random() * 0.011) * (isHeavy ? 1.1 : 1);
-    const peak = muffled ? basePeak * 0.34 : basePeak;
+    const peak = muffled ? basePeak * 0.375 * (roomChoice?.loud ?? 1) : basePeak;
+    const attack = roomChoice && roomChoice.loud > 1.1 ? 0.028 : 0.05;
     let maxEnd = 0;
     pattern.forEach(([offset, dur]) => {
       const start = now + offset;
       const end = start + dur;
       maxEnd = Math.max(maxEnd, offset + dur);
       env.gain.setValueAtTime(0.0001, start);
-      env.gain.exponentialRampToValueAtTime(peak, start + 0.05);
-      env.gain.setValueAtTime(peak * 0.85, Math.max(start + 0.055, end - 0.055));
+      env.gain.exponentialRampToValueAtTime(peak, start + attack);
+      env.gain.setValueAtTime(peak * 0.85, Math.max(start + attack + 0.005, end - 0.055));
       env.gain.exponentialRampToValueAtTime(0.0001, end + 0.08);
     });
 
@@ -691,22 +704,14 @@ export default function DistantBridge({
 
   useEffect(() => {
     if (!roomMuffled || settings.visible === false || carSpeed <= 0) return undefined;
-    let timer = null;
-    const scheduleNext = () => {
-      const delayMs = 9500 + Math.random() * 9000;
-      timer = window.setTimeout(() => {
-        if (!document.hidden) {
-          const cars = simRef.current.cars;
-          const pick = cars.length ? cars[Math.floor(Math.random() * cars.length)].type : 0;
-          playDistantHorn(pick, true);
-        }
-        scheduleNext();
-      }, delayMs);
-    };
-    scheduleNext();
-    return () => {
-      if (timer !== null) window.clearTimeout(timer);
-    };
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        const cars = simRef.current.cars;
+        const pick = cars.length ? cars[Math.floor(Math.random() * cars.length)].type : 0;
+        playDistantHorn(pick, true);
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
   }, [roomMuffled, settings.visible, carSpeed]);
 
   useFrame((state, delta) => {
@@ -742,11 +747,11 @@ export default function DistantBridge({
           if (gap < minGap * 2.4) {
             const targetVel = gap < minGap * 1.15 ? Math.min(ahead.vel * 0.85, car.speedMul) : ahead.vel;
             car.vel += (targetVel - car.vel) * Math.min(1, dt * 6);
-            const closeFlash = car.speedMul > ahead.vel * 1.12 && gap < minGap * 1.65;
+            const closeFlash = (car.speedMul > ahead.vel * 1.03 && gap < minGap * 2.15) || gap < minGap * 1.75;
             if (closeFlash && car.flashCooldown <= 0) {
               car.flashTimer = 0.55;
-              car.flashCooldown = 7.5 + hash01(nowSec * 13.7 + k) * 5.0;
-              if (nowSec - simRef.current.globalHonkAt > 6.5) {
+              car.flashCooldown = 3.5 + hash01(nowSec * 13.7 + k) * 3.0;
+              if (nowSec - simRef.current.globalHonkAt > 3.0) {
                 simRef.current.globalHonkAt = nowSec;
                 playDistantHorn(car.type, false);
               }

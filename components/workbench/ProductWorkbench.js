@@ -22,7 +22,6 @@ import { NOTEBOOK_PAGES, notebookPagesForYear } from './notebookPages';
 import { nextNotebookPage } from './notebookPaper.mjs';
 import { CITY_SETTINGS_BY_YEAR, DEFAULT_CITY_SETTINGS } from './citySettings';
 import { DEFAULT_BRIDGE_SETTINGS } from './DistantBridge';
-import BridgeTuner from './BridgeTuner';
 import { DEFAULT_ROOM_YEAR, roomYearFor } from './roomYears.mjs';
 import styles from '../../styles/Workbench.module.css';
 import transitionStyles from '../../styles/RoomYearTransition.module.css';
@@ -160,7 +159,7 @@ export default function ProductWorkbench() {
   const wearGlasses = lens => { setGlassesLens(lens); setGlassesLeaving(false); setWearingGlasses(true); };
   const removeGlasses = () => { setWearingGlasses(false); setGlassesLeaving(false); requestAnimationFrame(() => enterButton.current?.focus({preventScroll:true})); };
   const citySettings=CITY_SETTINGS_BY_YEAR[roomYear]||DEFAULT_CITY_SETTINGS;
-  const [bridgeSettings, setBridgeSettings] = useState(() => ({ ...DEFAULT_BRIDGE_SETTINGS }));
+  const bridgeSettings = DEFAULT_BRIDGE_SETTINGS;
   const notebookPages=notebookPagesForYear(roomYear);
   const [notebookOpen,setNotebookOpen] = useState(false);
   const [notebookLoaded,setNotebookLoaded] = useState(false);
@@ -794,7 +793,6 @@ export default function ProductWorkbench() {
     {photo && <button ref={photoDismiss} type="button" className={styles.photoDismiss} onClick={closePhoto} aria-label="Close photo and return to desk" />}
     {workBoard && <button ref={workBoardDismiss} type="button" className={styles.journeyRoomBack} onClick={closeWorkBoard}>{workBoardReturnToMonitor.current?'× Back to About Me':'← Back to desk'}</button>}
     {outside && <div className={styles.subwayToolbar}><span>{roomYear==='2021'?'OUTSIDE / DAYLIGHT CITY':roomYear==='2025'?'OUTSIDE / RAINY CITY':'OUTSIDE / NIGHT CITY'}</span><button ref={windowBack} onClick={leaveWindow}>{windowReturnToMonitor.current?'× Back to About Me':'← Back to desk'}</button></div>}
-    {outside && <BridgeTuner value={bridgeSettings} onChange={setBridgeSettings} />}
     {notebook && <>
       <button className={notebookReturnToMonitor.current ? styles.journeyRoomBack : styles.mobileNotebookBack} onClick={leaveNotebook}>{notebookReturnToMonitor.current ? '× Back to About Me' : '← Back to desk'}</button>
       <article ref={notebookText} tabIndex={-1} className={styles.screenReaderOnly} aria-label="Notebook page text. Use arrow keys to turn pages and Escape to return.">
