@@ -365,14 +365,20 @@ function TrackTrainItem({ config, fogTop, baseTrackParts, baseTrainParts, active
 
   useEffect(() => {
     const clamped = Math.max(-.99, Math.min(.99, trainOffset));
-    phase.current = Math.asin(clamped);
+    const sinTarget = Math.max(-1, Math.min(1, Math.atanh(clamped * Math.tanh(2.2)) / 2.2));
+    phase.current = Math.asin(sinTarget);
     direction.current = clamped >= .98 ? -1 : 1;
-    currentS.current = trainOffset * maxTravel;
+    currentS.current = clamped * maxTravel;
     placeOnArc(trainGroup.current, currentS.current, curvature);
     syncDirectionNodes();
     syncPooledLights();
+    if (telemetrySlot) {
+      telemetrySlot.phase = phase.current;
+      telemetrySlot.smooth = clamped;
+      trainGroup.current.getWorldPosition(telemetrySlot.worldPos);
+    }
     invalidate();
-  }, [trainOffset, maxTravel, curvature, syncDirectionNodes, syncPooledLights, invalidate]);
+  }, [trainOffset, maxTravel, curvature, syncDirectionNodes, syncPooledLights, telemetrySlot, invalidate]);
 
   useEffect(() => {
     syncPooledLights();

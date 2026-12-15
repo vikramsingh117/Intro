@@ -368,7 +368,8 @@ export default function AmbientSoundscape({
       }
 
       const slot = telemetry[i];
-      const rawPhase = slot?.phase ?? 0;
+      if (slot?.phase === undefined) continue;
+      const rawPhase = slot.phase;
 
       // Both Train 1 (dPos=9.4 vs dNeg=27.0) and Train 2 (dPos=5.8 vs dNeg=25.7) have closeSign = +1 (anchor = PI/2)
       const anchor = Math.PI * 0.5;
