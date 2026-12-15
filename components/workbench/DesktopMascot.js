@@ -3,10 +3,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
 import { trackInteraction } from '../../lib/visitor-analytics';
-import { mascotTransition, paginateHint } from './mascotBehavior.mjs';
+import { paginateHint } from './mascotBehavior.mjs';
 import useMascotVoice from './useMascotVoice';
 import MusicMascot from './MusicMascot';
-import GymMascot, { GYM_DURATION_MS } from './GymMascot';
+import GitHubMascotSprite from './GitHubMascotSprite';
+
+const COMMAND_WINDOWS = new Set(['Terminal', 'Task Manager', 'GitHub', 'LeetCode', 'History']);
+const GYM_WINDOWS = new Set(['My Work', 'Projects', 'Credits']);
 
 const HINTS = [
   { id:'radio', text:'Press the radio to toggle music.' },
@@ -38,80 +41,58 @@ const HINTS = [
   { id:'desktop-menu', text:'Right-click the desktop for more options.' },
 ];
 
-// The approved neutral SVG, separated into parts for lightweight transform animation.
-// Reference: https://ayotomcs.me/claude-mascot (original character by Anthropic).
-function Character() {
-  return <svg viewBox="0 0 107 86" aria-hidden="true" shapeRendering="crispEdges">
-    <g className={styles.mascotAwakeSprite} fill="#DD775B">
-      <g>{[11,32,64,85].map((x,index)=><rect key={x} className={index%2?styles.mascotWalkFootBack:styles.mascotWalkFootFront} x={x} y="60" width="11" height="26"/>)}</g>
-      <g className={styles.mascotBody}><rect x="11" width="85" height="65"/>
-        <rect className={styles.mascotLeftArm} y="21" width="22" height="23"/>
-        <rect className={styles.mascotRightArm} x="85" y="21" width="22" height="23"/>
-        <g className={styles.mascotEyes} fill="black">
-          <g className={styles.mascotEyesOpen}>{[21,75].map(x=><rect key={x} x={x} y="11" width="11" height="11"/>)}</g>
-          <g className={styles.mascotEyesHalf}>{[21,75].map(x=><rect key={x} x={x} y="16" width="11" height="6"/>)}</g>
-          <g className={styles.mascotEyesClosed}>{[21,75].map(x=><rect key={x} x={x} y="20" width="11" height="2"/>)}</g>
-        </g>
-      </g>
-    </g>
-    <g className={styles.mascotCrouchSprite} fill="#DD775B">
-      {[11,32,64,85].map(x=><rect key={x} x={x} y="68" width="11" height="18"/>)}
-      <rect x="11" y="14" width="85" height="57"/>
-      <rect y="43" width="22" height="23"/><rect x="85" y="43" width="22" height="23"/>
-      <rect x="21" y="32" width="11" height="6" fill="black"/><rect x="75" y="32" width="11" height="6" fill="black"/>
-    </g>
-    <g className={styles.mascotSleepSprite} fill="#DD775B">
-      <rect x="11" y="49" width="85" height="37"/>
-      <rect y="64" width="22" height="22"/><rect x="85" y="64" width="22" height="22"/>
-      <rect x="25" y="64" width="11" height="3" fill="black"/><rect x="70" y="64" width="11" height="3" fill="black"/>
-      <g className={styles.mascotSleepZs}>
-        {[0,1,2].map(i=><g key={i} className={styles.mascotSleepZ} style={{'--z-delay':`${i*.6}s`}} transform={`translate(${62+i*12} ${27-i*14})`}>
-          <rect width="10" height="2"/><rect x="6" y="2" width="2" height="2"/><rect x="4" y="4" width="2" height="2"/><rect x="2" y="6" width="2" height="2"/><rect y="8" width="10" height="2"/>
-        </g>)}
-      </g>
-    </g>
-  </svg>;
-}
-
-const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, reduced, hasWindow, musicPlaying=false},ref){
+const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, reduced, hasWindow, activeWindow=null, musicPlaying=false},ref){
   const button=useRef(null);
   const { unlock, playLetter, stop } = useMascotVoice();
   const walkLane=useRef(null);
-  const hintBox=useRef(null),wasSleeping=useRef(false);
+  const hintBox=useRef(null),wasInteractive=useRef(interactive);
   const seen=useRef(new Set()),cursor=useRef(-1);
-  const [hint,setHint]=useState(null),[paused,setPaused]=useState(false),[characterCount,setCharacterCount]=useState(0),[motion,setMotion]=useState(null);
-  const [speakingInTaskbar,setSpeakingInTaskbar]=useState(false);
-  const [fontReady,setFontReady]=useState(false),[pages,setPages]=useState([]),[page,setPage]=useState(0),[motionStyle,setMotionStyle]=useState({});
+  const [hint,setHint]=useState(null),[paused,setPaused]=useState(false),[characterCount,setCharacterCount]=useState(0);
+  const [fontReady,setFontReady]=useState(false),[pages,setPages]=useState([]),[page,setPage]=useState(0);
   const [walking,setWalking]=useState(false);
-  const [gym,setGym]=useState(false);
+  const [walkDirection,setWalkDirection]=useState(-1);
+  const [stopIndex,setStopIndex]=useState(0);
+  const [donePlaying,setDonePlaying]=useState(false);
   const [musicPhase,setMusicPhase]=useState('off');
   const pageText=pages[page]||'';
   useEffect(()=>{
     setMusicPhase(previous=>musicPlaying?(reduced?'on':'putting'):previous==='off'||reduced?'off':'removing');
   },[musicPlaying,reduced]);
   const musicVisible=musicPlaying||musicPhase!=='off';
-  const stroll=useRef({x:0,target:0,walking:false,wait:4800,stops:0,gym:false});
-  // A mascot already tucked into the taskbar speaks there, rather than waking up to roam.
-  const sleeping=hasWindow&&interactive&&(!hint||speakingInTaskbar);
-  const canWalk=visible&&!paused&&!reduced&&!musicVisible&&!sleeping&&!motion;
+  const stroll=useRef({x:0,target:0,walking:false,wait:4200,stops:0});
+  // Play done-fluid for 5s when returning from the monitor back to the 3D desk scene.
+  useEffect(()=>{
+    const prev=wasInteractive.current;
+    wasInteractive.current=interactive;
+    if(interactive){
+      setDonePlaying(false);
+      return;
+    }
+    if(prev&&!interactive&&visible&&!reduced){
+      setDonePlaying(true);
+      const timer=setTimeout(()=>setDonePlaying(false),5000);
+      return ()=>clearTimeout(timer);
+    }
+  },[interactive,visible,reduced]);
+  const canWalk=visible&&!paused&&!reduced&&!musicVisible&&!hasWindow&&!donePlaying;
   useEffect(()=>{
     if(!canWalk)return;
     const timer=setInterval(()=>{
       const lane=walkLane.current,actor=button.current?.parentElement;
       if(!lane||!actor)return;
       const state=stroll.current;
-      if(!hint&&!state.gym&&(button.current.matches(':hover')||document.activeElement===button.current))return;
+      if(!hint&&(button.current.matches(':hover')||document.activeElement===button.current))return;
       const min=Math.min(0,12-actor.offsetLeft);
       state.x=Math.max(min,Math.min(0,state.x));
       if(!state.walking){
         state.wait-=100;
         if(state.wait<=0){
-          state.gym=false;setGym(false);
           const distance=Math.min(40+Math.random()*100,(0-min)*.3);
           let direction=Math.random()<.5?-1:1;
           if(state.x+direction*distance<min||state.x+direction*distance>0)direction*=-1;
           state.target=Math.max(min,Math.min(0,state.x+direction*distance));
           lane.style.setProperty('--walk-look',`${direction*3}px`);
+          setWalkDirection(direction);
           state.walking=true;setWalking(true);
         }
       }else{
@@ -119,9 +100,9 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
         state.x+=Math.sign(delta)*Math.min(4,Math.abs(delta));
         if(Math.abs(delta)<=4){
           state.walking=false;state.stops+=1;
-          state.gym=state.stops%2===0;
-          state.wait=state.gym?GYM_DURATION_MS:4800+Math.random()*1200;
-          setGym(state.gym);setWalking(false);
+          state.wait=4200+Math.random()*1400;
+          setStopIndex(state.stops);
+          setWalking(false);
         }
       }
       lane.style.transform=`translateX(${state.x}px)`;
@@ -129,7 +110,6 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     return ()=>clearInterval(timer);
   },[canWalk,hint]);
   const roaming=canWalk&&walking;
-  const workingOut=gym&&!musicVisible&&!sleeping&&!motion&&!reduced;
   useEffect(()=>{
     if(!hint||!interactive)return;
     let frame;
@@ -154,25 +134,10 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     return ()=>{active=false;};
   },[]);
   useEffect(()=>{
-    const previous=wasSleeping.current;wasSleeping.current=sleeping;
-    const transition=mascotTransition(previous,sleeping,interactive&&visible&&!reduced&&!paused);
-    const mobile=window.matchMedia('(max-width:760px)').matches;
-    const small=mobile?(parseFloat(getComputedStyle(button.current).getPropertyValue('--mobile-touch'))||60):60;
-    const full=mobile?Math.max(107,small):107;
-    setMotionStyle({'--sleep-scale':full/small,'--wake-scale':small/full,'--tuck-x':mobile?'-8px':'-10px','--tuck-y':mobile?'-72px':'-50px','--wake-x':mobile?'8px':'10px','--wake-y':mobile?'72px':'50px'});
-    setMotion(transition);
-    if(!transition)return;
-    const timer=setTimeout(()=>setMotion(null),640);
-    return ()=>clearTimeout(timer);
-  },[sleeping,interactive,visible,reduced,paused]);
-  useEffect(()=>{
     if(!hint)return;
     const dismissOutside=event=>{if(!button.current?.contains(event.target))setHint(null);};
     document.addEventListener('pointerdown',dismissOutside,true);
     return ()=>document.removeEventListener('pointerdown',dismissOutside,true);
-  },[hint]);
-  useEffect(()=>{
-    if(!hint)setSpeakingInTaskbar(false);
   },[hint]);
   useEffect(()=>{
     const update=()=>setPaused(document.hidden);
@@ -238,7 +203,6 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   }),[]);
   const nextHint=()=>{
     stop();unlock();
-    setMotion(null);
     // With reduced motion, a click advances any remaining page before the next hint.
     if(reduced&&hint&&page<pages.length-1){setPage(value=>value+1);setCharacterCount(0);return;}
     let index=(cursor.current+1)%HINTS.length;
@@ -247,21 +211,65 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
       if(!seen.current.has(HINTS[candidate].id)){index=candidate;break;}
     }
     cursor.current=index;seen.current.add(HINTS[index].id);setPages([]);setPage(0);setCharacterCount(0);
-    setSpeakingInTaskbar(sleeping);
     setHint(HINTS[index]);
     trackInteraction('mascot_hint',HINTS[index].id);
   };
   const visibleText=fontReady?pageText.slice(0,characterCount):'';
   const hasMore=characterCount<pageText.length||page<pages.length-1;
   const continuation=visibleText&&hasMore&&!/[.!?]$/.test(visibleText)?'...':'';
-  return <div className={styles.mascotLayer} data-paused={paused||!visible||reduced} data-compact={sleeping}>
+  const workingState=COMMAND_WINDOWS.has(activeWindow)
+    ?'running-commands-fluid'
+    :GYM_WINDOWS.has(activeWindow)
+      ?'using-tool'
+      :'using-tool-fluid';
+  const targetState=donePlaying
+    ?'done-fluid'
+    :hasWindow
+      ?workingState
+      :roaming
+        ?'walk'
+        :interactive
+          ?(hint?'waiting-for-you-fluid':(stopIndex%2===0?'thinking-fluid':'idle-fluid'))
+          :(stopIndex%2===0?'greeting-fluid':'idle-fluid');
+  const prevTargetRef=useRef(targetState);
+  const [endingAnim,setEndingAnim]=useState(null);
+  useEffect(()=>{
+    const prev=prevTargetRef.current;
+    prevTargetRef.current=targetState;
+    if(prev===targetState||!visible||paused||reduced||musicVisible){
+      setEndingAnim(null);
+      return;
+    }
+    if(targetState==='done-fluid'||prev==='done-fluid'){
+      setEndingAnim(null);
+      return;
+    }
+    let nextEnding=null;
+    if(prev==='walk'){
+      nextEnding={state:'outro-walk-stop',durationMs:260};
+    }else if(prev==='using-tool'||prev==='using-tool-fluid'||prev==='running-commands-fluid'){
+      nextEnding={state:'outro-packup',durationMs:340};
+    }else if(targetState!=='walk'){
+      nextEnding={state:'outro-ready',durationMs:300};
+    }
+    if(!nextEnding){
+      setEndingAnim(null);
+      return;
+    }
+    setEndingAnim(nextEnding);
+    const timer=setTimeout(()=>setEndingAnim(null),nextEnding.durationMs);
+    return ()=>clearTimeout(timer);
+  },[targetState,visible,paused,reduced,musicVisible]);
+  const githubState=endingAnim?endingAnim.state:targetState;
+  const spritePaused=paused||!visible||reduced;
+  return <div className={styles.mascotLayer} data-paused={paused||!visible||reduced}>
     {hint&&interactive&&<div ref={hintBox} className={styles.mascotHint} id="mascot-hint">
       <p className={styles.mascotSpeech} aria-hidden="true"><span className={styles.mascotSpeechSpace}>{pageText||hint.text}...</span><span className={styles.mascotSpeechReveal}>{visibleText}{continuation}</span></p>
       <span className={styles.screenReaderOnly} aria-live="polite">{hint.text}</span>
     </div>}
     <div ref={walkLane} className={styles.mascotWalkLane} data-walking={walking} data-running={roaming} data-hint={!!hint}>
-    <div className={styles.mascotActor} style={motionStyle} data-tucking={motion==='tucking'} data-waking={motion==='waking'} data-pose={musicVisible?'music':workingOut?'gym':roaming?'walk':canWalk?'wave':sleeping?'sleep':hint?'hint':!interactive?'wave':'idle'}>
-      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:workingOut?<GymMascot paused={paused||!visible}/>:<Character/>}</button>
+    <div className={styles.mascotActor} data-pose={musicVisible?'music':githubState}>
+      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:<GitHubMascotSprite state={githubState} paused={spritePaused} flipX={githubState==='walk'&&walkDirection>0} loop={!donePlaying&&!endingAnim}/>}</button>
     </div>
     </div>
   </div>;
