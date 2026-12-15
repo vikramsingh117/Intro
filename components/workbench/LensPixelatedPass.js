@@ -80,11 +80,7 @@ export default class LensPixelatedPass extends RenderPixelatedPass {
           : 1.0 + normalEdgeStrength * normalEdge;
         pixelColor.rgb *= edgeLight;
 
-        float mask = max(
-          lensMask(vec2(0.5 - lensOffset, lensCenterY)),
-          lensMask(vec2(0.5 + lensOffset, lensCenterY))
-        );
-        gl_FragColor = mix(original, pixelColor, mask);
+        gl_FragColor = pixelColor;
       }
     `;
     material.needsUpdate = true;

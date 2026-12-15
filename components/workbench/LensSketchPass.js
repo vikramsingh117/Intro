@@ -122,11 +122,7 @@ export default class LensSketchPass extends RenderPixelatedPass {
         vec3 sketch = vec3(sketchTone);
         sketch = mix(sketch, vec3(outlineShade), clamp(outline, 0.0, 0.9));
 
-        float mask = max(
-          lensMask(vec2(0.5 - lensOffset, lensCenterY)),
-          lensMask(vec2(0.5 + lensOffset, lensCenterY))
-        );
-        gl_FragColor = vec4(mix(original.rgb, sketch, mask), original.a);
+        gl_FragColor = vec4(sketch, original.a);
       }
     `;
     material.needsUpdate = true;

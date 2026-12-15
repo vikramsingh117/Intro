@@ -111,11 +111,7 @@ export default class LensCrayonPass extends RenderPixelatedPass {
         );
         crayon = mix(crayon, vec3(0.035, 0.032, 0.03), clamp(edge * outlineDarkness, 0.0, 0.95));
 
-        float mask = max(
-          lensMask(vec2(0.5 - lensOffset, lensCenterY)),
-          lensMask(vec2(0.5 + lensOffset, lensCenterY))
-        );
-        gl_FragColor = vec4(mix(original.rgb, crayon, mask), original.a);
+        gl_FragColor = vec4(crayon, original.a);
       }
     `;
     material.needsUpdate = true;

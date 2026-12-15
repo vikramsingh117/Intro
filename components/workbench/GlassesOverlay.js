@@ -43,6 +43,6 @@ export default function GlassesOverlay({ reduced, optimised=false, lens: lensId,
       <span className={styles.lensStatus} aria-live="polite">Lens · {lens.label}</span>
       <button data-glasses-control className={styles.removeGlasses} onClick={remove}>Take off · Esc</button>
     </div>
-    <div className={styles.glassesFrames} aria-hidden="true"><div className={styles.glassesLens}/><div className={styles.glassesBridge}/><div className={styles.glassesLens}/></div>
+    <div className={styles.glassesFullEffect} aria-hidden="true" />
   </div>;
 }
