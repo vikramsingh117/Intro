@@ -109,15 +109,47 @@ export default function AmbientSoundscape({
     const unlock = () => {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     };
+    const onVisibility = () => {
+      if (!nodesRef.current) return;
+      const { ctx: c, master, channels } = nodesRef.current;
+      const now = c.currentTime;
+      if (document.hidden) {
+        master.gain.setTargetAtTime(0, now, 0.06);
+        ['metro1', 'metro2'].forEach((k) => {
+          const ch = channels[k];
+          if (!ch) return;
+          if (ch.leaveActive) {
+            ch.leaveActive = false;
+            try { ch.leaveSrc?.stop(); } catch {}
+            try { ch.leaveSrc?.disconnect(); } catch {}
+            try { ch.leaveGain?.disconnect(); } catch {}
+            ch.leaveSrc = null;
+            ch.leaveGain = null;
+          }
+          if (ch.arriveActive) {
+            ch.arriveActive = false;
+            try { ch.arriveSrc?.stop(); } catch {}
+            try { ch.arriveSrc?.disconnect(); } catch {}
+            try { ch.arriveGain?.disconnect(); } catch {}
+            ch.arriveSrc = null;
+            ch.arriveGain = null;
+          }
+        });
+      } else {
+        master.gain.setTargetAtTime(1, now, 0.12);
+      }
+    };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
 
     if (nodesRef.current) {
-      nodesRef.current.master.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+      nodesRef.current.master.gain.setTargetAtTime(document.hidden ? 0 : 1, ctx.currentTime, 0.12);
       unlock();
       return () => {
         window.removeEventListener('pointerdown', unlock);
         window.removeEventListener('keydown', unlock);
+        document.removeEventListener('visibilitychange', onVisibility);
       };
     }
 
@@ -217,6 +249,7 @@ export default function AmbientSoundscape({
       cancelled = true;
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [ready, enabled, outside]);
 
