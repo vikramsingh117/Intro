@@ -61,11 +61,7 @@ export default function DustMotes({ visible = true, paused = false, reduced = fa
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
-  useEffect(() => {
-    if (visible && !paused && !reduced && !optimised) invalidate();
-  }, [visible, paused, reduced, optimised, invalidate]);
-
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!visible || paused || reduced || optimised || !pointsRef.current) return;
     const dt = Math.min(delta, 0.05);
     timeRef.current += dt;
@@ -80,7 +76,6 @@ export default function DustMotes({ visible = true, paused = false, reduced = fa
       arr[i * 3 + 2] = basePositions[i * 3 + 2] + Math.cos(t * 0.55 + m.phase) * m.swayAmp;
     }
     attr.needsUpdate = true;
-    state.invalidate();
   });
 
   if (!visible || reduced || optimised || !texture) return null;

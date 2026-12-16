@@ -59,7 +59,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     setMusicPhase(previous=>musicPlaying?(reduced?'on':'putting'):previous==='off'||reduced?'off':'removing');
   },[musicPlaying,reduced]);
   const musicVisible=musicPlaying||musicPhase!=='off';
-  const stroll=useRef({x:0,target:0,walking:false,wait:4200,stops:0});
+  const stroll=useRef({x:0,target:0,walking:false,wait:4200,stops:0,sinceHitMs:0,justHit:false,waitingForPunch:false});
   // Play done-fluid for 5s when returning from the monitor back to the 3D desk scene.
   useEffect(()=>{
     const prev=wasInteractive.current;
@@ -74,6 +74,24 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
       return ()=>clearTimeout(timer);
     }
   },[interactive,visible,reduced]);
+  useEffect(()=>{
+    const onPunchHit=()=>{
+      const lane=walkLane.current;
+      const state=stroll.current;
+      if(!state.waitingForPunch)return;
+      state.waitingForPunch=false;
+      state.justHit=true;
+      state.sinceHitMs=0;
+      const actor=button.current?.parentElement;
+      const min=actor?Math.min(0,12-actor.offsetLeft):state.x-120;
+      state.target=Math.max(min,state.x-(85+Math.random()*55));
+      if(lane)lane.style.setProperty('--walk-look','-3px');
+      setWalkDirection(-1);
+      state.walking=true;setWalking(true);
+    };
+    window.addEventListener('monitorcat:punch-hit',onPunchHit);
+    return ()=>window.removeEventListener('monitorcat:punch-hit',onPunchHit);
+  },[]);
   const canWalk=visible&&!paused&&!reduced&&!musicVisible&&!hasWindow&&!donePlaying;
   useEffect(()=>{
     if(!canWalk)return;
@@ -81,22 +99,49 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
       const lane=walkLane.current,actor=button.current?.parentElement;
       if(!lane||!actor)return;
       const state=stroll.current;
+      if(state.waitingForPunch)return;
       if(!hint&&(button.current.matches(':hover')||document.activeElement===button.current))return;
       const min=Math.min(0,12-actor.offsetLeft);
-      state.x=Math.max(min,Math.min(0,state.x));
+      const catBounds=typeof window!=='undefined'?window.__monitorCatBounds:null;
+      const maxX=catBounds?.active?Math.min(0,catBounds.left-14-(actor.offsetLeft+actor.offsetWidth)):0;
+      const safeMin=Math.min(min,maxX);
+      state.x=Math.max(safeMin,Math.min(maxX,state.x));
+      if(catBounds?.active) state.sinceHitMs+=100;
+      else state.sinceHitMs=0;
       if(!state.walking){
         state.wait-=100;
         if(state.wait<=0){
-          const distance=Math.min(40+Math.random()*100,(0-min)*.3);
-          let direction=Math.random()<.5?-1:1;
-          if(state.x+direction*distance<min||state.x+direction*distance>0)direction*=-1;
-          state.target=Math.max(min,Math.min(0,state.x+direction*distance));
+          const distance=Math.min(40+Math.random()*100,(maxX-safeMin)*.3);
+          let direction;
+          if(state.justHit && state.x-safeMin>=24){
+            direction=-1;
+            state.justHit=false;
+          }else{
+            state.justHit=false;
+            // As time passes with the cat present, mascot grows increasingly likely to wander right toward it.
+            const rightChance=catBounds?.active?Math.min(.9,.5+(state.sinceHitMs/18000)*.4):.5;
+            direction=Math.random()<rightChance?1:-1;
+          }
+          if(state.x+direction*distance<safeMin||state.x+direction*distance>maxX)direction*=-1;
+          let target=Math.max(safeMin,Math.min(maxX,state.x+direction*distance));
+          // If walking right and within 0.5x-1.5x of a normal walk step from the cat, walk all the way to the cat.
+          if(direction===1 && catBounds?.active){
+            const distToCat=maxX-state.x;
+            if(distToCat>=20 && distToCat<=185) target=maxX;
+          }
+          state.target=target;
           lane.style.setProperty('--walk-look',`${direction*3}px`);
           setWalkDirection(direction);
           state.walking=true;setWalking(true);
         }
       }else{
-        const delta=Math.max(min,Math.min(0,state.target))-state.x;
+        if(catBounds?.active && (actor.offsetLeft+actor.offsetWidth+state.x)>=catBounds.left-26 && state.target>=maxX-12){
+          window.dispatchEvent(new CustomEvent('monitorcat:mascot-near'));
+          state.waitingForPunch=true;
+          state.walking=false;setWalking(false);
+          return;
+        }
+        const delta=Math.max(safeMin,Math.min(maxX,state.target))-state.x;
         state.x+=Math.sign(delta)*Math.min(4,Math.abs(delta));
         if(Math.abs(delta)<=4){
           state.walking=false;state.stops+=1;

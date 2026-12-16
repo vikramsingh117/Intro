@@ -94,7 +94,6 @@ function Firefly({ optimised, paused, source, animations, config, reduced, onLig
     actions.current.fly?.setEffectiveWeight(resting ? 0 : 1);
     actions.current.idle?.setEffectiveWeight(resting ? 1 : 0);
     mixer.update(Math.min(delta, .05) * 1.35);
-    invalidate();
   });
   return <group ref={group}>
     <primitive object={model}/>
@@ -114,6 +113,14 @@ function FireflySwarm({ optimised, paused, reduced, onLightHit, strikerLight }) 
 
 export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit }) {
   const strikerLight = useRef(null);
+  const { invalidate } = useThree();
+  useEffect(() => {
+    if (paused || reduced || optimised) return undefined;
+    const id = window.setInterval(() => {
+      if (!document.hidden) invalidate();
+    }, 45);
+    return () => window.clearInterval(id);
+  }, [invalidate, optimised, paused, reduced]);
   return <group name="Firefly swarm">
     {!optimised && <pointLight ref={strikerLight} color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
     <Suspense fallback={null}>

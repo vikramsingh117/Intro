@@ -8,6 +8,7 @@ import localPoint from './desktopPoint';
 import PortfolioApps, { PROFILE_LINKS } from './PortfolioApps';
 import DesktopWindow from './DesktopWindow';
 import DesktopMascot from './DesktopMascot';
+import MonitorCat from './MonitorCat';
 import styles from '../../styles/Workbench.module.css';
 
 const Terminal = dynamic(() => import('./Terminal'), { ssr: false });
@@ -93,6 +94,7 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
       <a href="mailto:vikramandanshu@gmail.com" aria-label="Email Vikram"><span className={styles.appIcon} data-app="Email">@</span>Email</a>
     </div>
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} activeWindow={top} musicPlaying={musicPlaying}/>
+    <MonitorCat />
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
       {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='History'?<History active={interactive && !window.minimized && visible} reduced={reduced}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps

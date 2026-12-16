@@ -26,22 +26,22 @@ function angularLensShape(inset=0) {
 
 function LensAssembly({ x, frame, lens, frameColor, lensColor='#b9d8d5' }) {
   return <group position={[x,.025,0]} rotation={[-Math.PI/2,0,0]}>
-    <mesh castShadow><extrudeGeometry args={[frame,{depth:.018,bevelEnabled:true,bevelThickness:.007,bevelSize:.006,bevelSegments:2,curveSegments:24}]}/><meshStandardMaterial color={frameColor} metalness={.58} roughness={.3}/></mesh>
+    <mesh><extrudeGeometry args={[frame,{depth:.018,bevelEnabled:true,bevelThickness:.007,bevelSize:.006,bevelSegments:2,curveSegments:24}]}/><meshStandardMaterial color={frameColor} metalness={.58} roughness={.3}/></mesh>
     <mesh position={[0,0,.012]}><shapeGeometry args={[lens,24]}/><meshPhysicalMaterial color={lensColor} transparent opacity={.28} roughness={.05} metalness={.22} clearcoat={1} clearcoatRoughness={.05} reflectivity={1} depthWrite={false}/></mesh>
   </group>;
 }
 
 function Temples({ geometry, color }) {
-  return <>{[geometry.leftTemple,geometry.rightTemple].map((curve,index)=><mesh key={index} castShadow><tubeGeometry args={[curve,28,.014,7,false]}/><meshStandardMaterial color={color} metalness={.68} roughness={.3}/></mesh>)}</>;
+  return <>{[geometry.leftTemple,geometry.rightTemple].map((curve,index)=><mesh key={index}><tubeGeometry args={[curve,28,.014,7,false]}/><meshStandardMaterial color={color} metalness={.68} roughness={.3}/></mesh>)}</>;
 }
 
 function VintageFrames({ geometry }) {
   return <>
     {[-.25,.25].map(x=><group key={x} position={[x,.025,0]}>
-      <mesh rotation={[-Math.PI/2,0,0]} castShadow><torusGeometry args={[.205,.017,10,40]}/><meshStandardMaterial color="#9c7b48" metalness={.9} roughness={.18}/></mesh>
+      <mesh rotation={[-Math.PI/2,0,0]}><torusGeometry args={[.205,.017,10,40]}/><meshStandardMaterial color="#9c7b48" metalness={.9} roughness={.18}/></mesh>
       <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.198,40]}/><meshPhysicalMaterial color="#c5d8d1" transparent opacity={.26} roughness={.04} metalness={.24} clearcoat={1} clearcoatRoughness={.04} reflectivity={1} depthWrite={false}/></mesh>
     </group>)}
-    <mesh castShadow><tubeGeometry args={[geometry.bridge,18,.014,8,false]}/><meshStandardMaterial color="#9c7b48" metalness={.9} roughness={.18}/></mesh>
+    <mesh><tubeGeometry args={[geometry.bridge,18,.014,8,false]}/><meshStandardMaterial color="#9c7b48" metalness={.9} roughness={.18}/></mesh>
     <Temples geometry={geometry} color="#80633d"/>
     {[-.085,.085].map(x=><mesh key={x} position={[x,.018,-.05]} rotation={[-.18,0,x<0?-.3:.3]}><sphereGeometry args={[.028,12,8]}/><meshPhysicalMaterial color="#e1e2d8" transparent opacity={.58} roughness={.3}/></mesh>)}
   </>;
@@ -50,9 +50,9 @@ function VintageFrames({ geometry }) {
 function PixelFrames() {
   const bars=[[-.23,0,.02,.38],[.23,0,.02,.38],[0,-.18,.48,.025],[0,.18,.48,.025]];
   return <>
-    {[-.285,.285].map(center=><group key={center} position={[center,.04,0]}>{bars.map(([x,z,w,d],index)=><mesh key={index} position={[x,0,z]} castShadow><boxGeometry args={[w,.045,d]}/><meshStandardMaterial color={index%2?'#536d66':'#2f4946'} roughness={.36} metalness={.25}/></mesh>)}<mesh><boxGeometry args={[.42,.012,.31]}/><meshPhysicalMaterial color="#9bc8c4" transparent opacity={.26} roughness={.08} metalness={.18} clearcoat={.95} clearcoatRoughness={.06} reflectivity={1} depthWrite={false}/></mesh></group>)}
-    <mesh position={[0,.04,0]} castShadow><boxGeometry args={[.11,.045,.035]}/><meshStandardMaterial color="#314b47" roughness={.35}/></mesh>
-    {[-1,1].map(side=><group key={side}><mesh position={[side*.51,.055,-.15]} rotation={[0,side*.52,0]} castShadow><boxGeometry args={[.025,.035,.36]}/><meshStandardMaterial color="#263d3b" roughness={.4}/></mesh><mesh position={[side*.36,.06,-.32]} rotation={[0,side*1.22,0]} castShadow><boxGeometry args={[.025,.035,.36]}/><meshStandardMaterial color="#263d3b" roughness={.4}/></mesh></group>)}
+    {[-.285,.285].map(center=><group key={center} position={[center,.04,0]}>{bars.map(([x,z,w,d],index)=><mesh key={index} position={[x,0,z]}><boxGeometry args={[w,.045,d]}/><meshStandardMaterial color={index%2?'#536d66':'#2f4946'} roughness={.36} metalness={.25}/></mesh>)}<mesh><boxGeometry args={[.42,.012,.31]}/><meshPhysicalMaterial color="#9bc8c4" transparent opacity={.26} roughness={.08} metalness={.18} clearcoat={.95} clearcoatRoughness={.06} reflectivity={1} depthWrite={false}/></mesh></group>)}
+    <mesh position={[0,.04,0]}><boxGeometry args={[.11,.045,.035]}/><meshStandardMaterial color="#314b47" roughness={.35}/></mesh>
+    {[-1,1].map(side=><group key={side}><mesh position={[side*.51,.055,-.15]} rotation={[0,side*.52,0]}><boxGeometry args={[.025,.035,.36]}/><meshStandardMaterial color="#263d3b" roughness={.4}/></mesh><mesh position={[side*.36,.06,-.32]} rotation={[0,side*1.22,0]}><boxGeometry args={[.025,.035,.36]}/><meshStandardMaterial color="#263d3b" roughness={.4}/></mesh></group>)}
   </>;
 }
 
@@ -60,7 +60,7 @@ function CrayonFrames({ geometry }) {
   return <>
     <LensAssembly x={-.285} frame={geometry.frame} lens={geometry.lens} frameColor="#ef9b9a" lensColor="#ffd5c5"/>
     <LensAssembly x={.285} frame={geometry.frame} lens={geometry.lens} frameColor="#8ec9c1" lensColor="#c8eee5"/>
-    <mesh castShadow><tubeGeometry args={[geometry.bridge,18,.022,7,false]}/><meshStandardMaterial color="#eccb78" roughness={.72}/></mesh>
+    <mesh><tubeGeometry args={[geometry.bridge,18,.022,7,false]}/><meshStandardMaterial color="#eccb78" roughness={.72}/></mesh>
     <Temples geometry={geometry} color="#b7a0d5"/>
   </>;
 }
@@ -69,7 +69,7 @@ function SketchFrames({ geometry }) {
   return <>
     <LensAssembly x={-.285} frame={geometry.angularFrame} lens={geometry.angularLens} frameColor="#eeeeea" lensColor="#d9dcda"/>
     <LensAssembly x={.285} frame={geometry.angularFrame} lens={geometry.angularLens} frameColor="#777d7b" lensColor="#e5e6e4"/>
-    <mesh castShadow><tubeGeometry args={[geometry.bridge,12,.015,5,false]}/><meshStandardMaterial color="#aeb2af" metalness={.25} roughness={.58}/></mesh>
+    <mesh><tubeGeometry args={[geometry.bridge,12,.015,5,false]}/><meshStandardMaterial color="#aeb2af" metalness={.25} roughness={.58}/></mesh>
     <Temples geometry={geometry} color="#676d6b"/>
   </>;
 }
@@ -107,7 +107,7 @@ export default function DeskGlasses({ placement=DEFAULT_PROP_PLACEMENT.glasses, 
     const model=<group position={[placement.x,placement.y,placement.z-index*.45]} rotation={[0,placement.rotation*Math.PI/180,0]} scale={placement.scale}
       onClick={event=>{if(wearingLens)return;event.stopPropagation();if(event.delta<=5){onHover('');onWear(id);}}}>
       {id === 'pixel' ? <PixelFrames/> : id === 'crayon' ? <CrayonFrames geometry={geometry}/> : id === 'sketch' ? <SketchFrames geometry={geometry}/> : <VintageFrames geometry={geometry}/>}
-      {[-.54,.54].map(x=><mesh key={x} position={[x,.045,-.015]} rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[.018,.018,.065,10]}/><meshStandardMaterial color={id==='crayon'?'#b7a0d5':id==='sketch'?'#777d7b':'#765c38'} metalness={.62} roughness={.3}/></mesh>)}
+      {[-.54,.54].map(x=><mesh key={x} position={[x,.045,-.015]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.018,.018,.065,10]}/><meshStandardMaterial color={id==='crayon'?'#b7a0d5':id==='sketch'?'#777d7b':'#765c38'} metalness={.62} roughness={.3}/></mesh>)}
       <mesh position={[0,.08,-.08]}><boxGeometry args={[1.18,.2,.78]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
     </group>;
     const hoverLabel=optimised&&id!=='blur'?`${label} · full quality required`:label;
