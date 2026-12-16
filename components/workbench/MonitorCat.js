@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackInteraction } from '../../lib/visitor-analytics';
 
 const MOTION_FPS = 7.5 * 0.85;
 const IDLE_FPS = 1.8 * 0.85;
@@ -107,10 +108,12 @@ export default function MonitorCat() {
     (e) => {
       e.stopPropagation();
       if (phase === 'sleeping') {
+        trackInteraction('cat_click', 'monitor_wake');
         setPhase('waking');
         setAnim('sleep');
         setFrame(4);
       } else if (phase === 'idleLoop') {
+        trackInteraction('cat_click', 'monitor_pet');
         idleChoiceRef.current = (idleChoiceRef.current + 1) % RANDOM_IDLES.length;
       }
     },

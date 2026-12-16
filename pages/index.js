@@ -51,7 +51,7 @@ export default function ThemeChooser() {
             setSelected(true);
           } else {trackInteraction('after_hours_enter','ready');enter(preview.current);}
         }}>
-          <div ref={preview} className={`${styles.glossyPreview} ${styles.loadingPreview}`} style={{ "--download-progress": `${progress}%` }} aria-hidden="true"><div className={styles.unloadedCover}/><div className={styles.previewBar}>V / S <span>02 — AFTER HOURS</span></div><span className={styles.concept}>EXPLORE THE ROOM</span></div>
+          <div ref={preview} className={`${styles.glossyPreview} ${styles.loadingPreview}`} style={{ "--download-progress": `${progress}%` }} aria-hidden="true"><div className={styles.unloadedCover}/><div className={styles.previewBar}>V / S <span>02 — AFTER HOURS</span></div><div className={styles.previewBody}><div><strong>Interactive room.<br/><em>Built after hours.</em></strong><i/><i/><b>Explore the room ↗</b></div></div><div className={styles.previewFooter}><span>3D DESK</span><span>NOTEBOOK</span><span>WINDOW</span></div></div>
           <div className={styles.description}><h2>After Hours <span className={styles.recommended}>recommended</span></h2><span className={styles.soon}>↗</span></div>
           <span className={styles.srOnly} role="progressbar" aria-label="After Hours download" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}/>
         </a>

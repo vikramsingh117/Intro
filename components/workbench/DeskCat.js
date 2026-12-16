@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BoxGeometry, DoubleSide, EdgesGeometry, Mesh, NearestFilter, SRGBColorSpace, TextureLoader } from 'three';
+import { trackInteraction } from '../../lib/visitor-analytics';
 
 const noopRaycast = () => {};
 
@@ -239,6 +240,7 @@ export default function DeskCat({
       setCatState('waking');
       setHovered(false);
       onHover?.(null);
+      trackInteraction('cat_click', 'desk_wake');
       playCatSound('meow');
       invalidate();
     },
@@ -550,6 +552,7 @@ export default function DeskCat({
         sim.state = 'inMonitor';
         sim.stateStartMs = now;
         setCatState('inMonitor');
+        trackInteraction('cat_in_monitor', 'entered');
         window.dispatchEvent(new CustomEvent('deskcat:enter-monitor'));
       } else {
         sim.x = from.x + (to.x - from.x) * t;

@@ -46,6 +46,13 @@
 .previewBar > span { opacity: .6; }
 .glossyPreview .previewBar{color:#f2ead6;text-shadow:0 1px 4px #000}
 .glossyPreview .concept{color:#f2ead6;background:#101a16b3;padding:5px 7px;border-radius:3px}
+.glossyPreview::before{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#0b1318de 0%,#0b13188c 54%,transparent 90%);pointer-events:none;z-index:0}
+.glossyPreview .previewBody,.glossyPreview .previewFooter{position:relative;z-index:1}
+.glossyPreview .previewBody strong{color:#f2ead6;text-shadow:0 1px 6px #00000099}
+.glossyPreview .previewBody em{color:#80b9ab}
+.glossyPreview .previewBody i{background:#80b9ab66}
+.glossyPreview .previewBody b{background:#f2ead6;color:#0c1420}
+.glossyPreview .previewFooter{border-color:#f2ead633;color:#d6e4de}
 .previewBody { display: flex; align-items: center; justify-content: space-between; margin-top: 35px; }
 .previewBody strong { font-size: clamp(19px,2.5vw,30px); font-weight: 500; line-height: 1.1; letter-spacing: -1px; }
 .previewBody em { font-family: Georgia,serif; color: var(--orange); }
