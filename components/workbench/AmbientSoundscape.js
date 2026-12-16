@@ -18,7 +18,7 @@ const TRAIN_CONFIG = {
 };
 
 const AMBIENT_DEFAULTS = {
-  volumes: { metro1: 0.4, metro2: 0.45, city: 0.4 },
+  volumes: { metro1: 0.4, metro2: 0.45, city: 0 },
   gazeFocus: 1.2,
   zoomPower: 1.0,
   distanceRolloff: 1.1,
@@ -155,9 +155,10 @@ export default function AmbientSoundscape({
 
     (async () => {
       try {
-        const [cityBuf, metroBuf] = await Promise.all([
-          loadBuffer(ctx, AUDIO_URLS.city),
+        const cityEnabled = AMBIENT_DEFAULTS.volumes.city > 0;
+        const [metroBuf, cityBuf] = await Promise.all([
           loadBuffer(ctx, AUDIO_URLS.metroReal),
+          cityEnabled ? loadBuffer(ctx, AUDIO_URLS.city) : Promise.resolve(null),
         ]);
         if (cancelled) return;
 
@@ -236,7 +237,7 @@ export default function AmbientSoundscape({
           channels: {
             metro1: makeTrainChannel(metroBuf),
             metro2: makeTrainChannel(metroBuf),
-            city: makeLoopChannel(cityBuf, 0),
+            city: cityBuf ? makeLoopChannel(cityBuf, 0) : null,
           },
         };
         unlock();
@@ -258,6 +259,7 @@ export default function AmbientSoundscape({
       if (!nodesRef.current) return;
       const { channels, roomFilter, master } = nodesRef.current;
       Object.values(channels).forEach((ch) => {
+        if (!ch) return;
         if (ch.source) {
           try { ch.source.stop(); } catch {}
           ch.source.disconnect();
@@ -316,6 +318,7 @@ export default function AmbientSoundscape({
       roomFilter.frequency.setTargetAtTime(AMBIENT_DEFAULTS.insideFilterHz, now, 0.2);
       ['metro1', 'metro2', 'city'].forEach((k) => {
         const ch = channels[k];
+        if (!ch) return;
         ch.gain.gain.setTargetAtTime(0, now, 0.12);
         if (justLeftWindow && (k === 'metro1' || k === 'metro2')) {
           if (ch.leaveActive) { stopCut(ch.leaveSrc, ch.leaveGain); ch.leaveActive = false; ch.leaveSrc = null; ch.leaveGain = null; }
@@ -495,7 +498,7 @@ export default function AmbientSoundscape({
     }
 
     // City bed
-    {
+    if (channels.city) {
       const { score, pan } = scores.city;
       const dominanceMul = Math.pow(score / maxScore, AMBIENT_DEFAULTS.dominance);
       const cityVol = volumes?.city ?? AMBIENT_DEFAULTS.volumes.city;
