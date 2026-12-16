@@ -137,19 +137,79 @@ const ROOM_HORN_PATTERNS = [
 ];
 
 let sharedHornCtx = null;
-function playDistantHorn(vehicleType = 0, muffled = false) {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!sharedHornCtx) sharedHornCtx = new AudioCtx();
-    if (sharedHornCtx.state === 'suspended') {
-      sharedHornCtx.resume().catch(() => {});
-      return;
-    }
-    if (sharedHornCtx.state !== 'running') return;
+const DOG_BARK_URLS = ['/audio/ambient/dog-bark-1.mp3', '/audio/ambient/dog-bark-2.mp3'];
+const barkBuffers = new Map();
+let barkLoadPromise = null;
 
-    const now = sharedHornCtx.currentTime;
+function getAudioCtx() {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedHornCtx) sharedHornCtx = new AudioCtx();
+  if (sharedHornCtx.state === 'suspended') {
+    sharedHornCtx.resume().catch(() => {});
+    return null;
+  }
+  if (sharedHornCtx.state !== 'running') return null;
+  return sharedHornCtx;
+}
+
+function ensureBarkBuffers(ctx) {
+  if (barkLoadPromise) return barkLoadPromise;
+  barkLoadPromise = Promise.all(
+    DOG_BARK_URLS.map(async (url) => {
+      try {
+        const res = await fetch(url);
+        const arr = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr);
+        barkBuffers.set(url, decoded);
+      } catch {
+        // Ignore decode/fetch errors
+      }
+    }),
+  );
+  return barkLoadPromise;
+}
+
+function playDistantDogBarks(muffled = false, volMul = 1, muffleHz = 480) {
+  if (volMul <= 0) return;
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    ensureBarkBuffers(ctx);
+    const loaded = DOG_BARK_URLS.map((u) => barkBuffers.get(u)).filter(Boolean);
+    if (!loaded.length) return;
+
+    const buffer = loaded[Math.floor(Math.random() * loaded.length)];
+    const now = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(muffled ? muffleHz : 18000, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volMul * (muffled ? 0.5 : 1), now);
+
+    src.connect(lowpass);
+    lowpass.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+  } catch {
+    // Ignore audio errors when blocked by browser policy
+  }
+}
+
+function playDistantHorn(vehicleType = 0, muffled = false, volMul = 1, muffleHz = 460) {
+  if (volMul <= 0) return;
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
     const isHeavy = vehicleType === 2 || vehicleType === 5;
     const voice = isHeavy
       ? HORN_VOICES[2]
@@ -170,14 +230,14 @@ function playDistantHorn(vehicleType = 0, muffled = false) {
 
     const lowpass = sharedHornCtx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.setValueAtTime(muffled ? 460 : 1050, now);
+    lowpass.frequency.setValueAtTime(muffled ? muffleHz : 1050, now);
 
     // Multi-tap distant city echo tail
     const delay = sharedHornCtx.createDelay(0.6);
     delay.delayTime.setValueAtTime(0.24, now);
     const echoFilter = sharedHornCtx.createBiquadFilter();
     echoFilter.type = 'lowpass';
-    echoFilter.frequency.setValueAtTime(muffled ? 380 : 820, now);
+    echoFilter.frequency.setValueAtTime(muffled ? Math.max(220, muffleHz * 0.82) : 820, now);
     const echoFeedback = sharedHornCtx.createGain();
     echoFeedback.gain.setValueAtTime(0.38, now);
     const echoGain = sharedHornCtx.createGain();
@@ -188,7 +248,7 @@ function playDistantHorn(vehicleType = 0, muffled = false) {
 
     const env = sharedHornCtx.createGain();
     env.gain.setValueAtTime(0.0001, now);
-    const basePeak = (0.038 + Math.random() * 0.011) * (isHeavy ? 1.1 : 1);
+    const basePeak = (0.038 + Math.random() * 0.011) * (isHeavy ? 1.1 : 1) * volMul;
     const peak = muffled ? basePeak * 0.375 * (roomChoice?.loud ?? 1) : basePeak;
     const attack = roomChoice && roomChoice.loud > 1.1 ? 0.028 : 0.05;
     let maxEnd = 0;
@@ -702,17 +762,42 @@ export default function DistantBridge({
     invalidate();
   });
 
+  const hornIntervalMs = 5500;
+  const dogIntervalSec = 10.5;
+  const dogOutsideIntervalSec = 9.5;
+
   useEffect(() => {
     if (!roomMuffled || settings.visible === false || carSpeed <= 0) return undefined;
     const timer = window.setInterval(() => {
       if (!document.hidden) {
         const cars = simRef.current.cars;
         const pick = cars.length ? cars[Math.floor(Math.random() * cars.length)].type : 0;
-        playDistantHorn(pick, true);
+        playDistantHorn(pick, true, 1.3, 440);
       }
-    }, 5000);
+    }, hornIntervalMs);
     return () => window.clearInterval(timer);
-  }, [roomMuffled, settings.visible, carSpeed]);
+  }, [roomMuffled, settings.visible, carSpeed, hornIntervalMs]);
+
+  useEffect(() => {
+    if ((!active && !roomMuffled) || settings.visible === false) return undefined;
+    let timer = null;
+    const isMuffled = !active;
+    const scheduleNext = () => {
+      const baseMs = (isMuffled ? dogIntervalSec : dogOutsideIntervalSec) * 1000;
+      const delayMs = baseMs * (0.75 + Math.random() * 0.5);
+      timer = window.setTimeout(() => {
+        if (!document.hidden) {
+          const vol = isMuffled ? 0.15 : 0.2;
+          playDistantDogBarks(isMuffled, vol, 260);
+        }
+        scheduleNext();
+      }, delayMs);
+    };
+    scheduleNext();
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [active, roomMuffled, settings.visible, dogIntervalSec, dogOutsideIntervalSec]);
 
   useFrame((state, delta) => {
     if (!active || settings.visible === false || carSpeed <= 0) return;
@@ -753,7 +838,7 @@ export default function DistantBridge({
               car.flashCooldown = 3.5 + hash01(nowSec * 13.7 + k) * 3.0;
               if (nowSec - simRef.current.globalHonkAt > 3.0) {
                 simRef.current.globalHonkAt = nowSec;
-                playDistantHorn(car.type, false);
+                playDistantHorn(car.type, false, 1.3, 440);
               }
             }
           } else {
