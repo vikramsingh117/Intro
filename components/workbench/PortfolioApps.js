@@ -2,6 +2,7 @@
 // Shared callbacks let those app views open physical room objects while profile and contribution links stay external.
 import dynamic from 'next/dynamic';
 import { loadAboutJourney } from './loadAboutJourney';
+import BehindTheScenes from './BehindTheScenes';
 import { contributions } from '../../lib/contributions';
 import { trackInteraction } from '../../lib/visitor-analytics';
 import styles from '../../styles/Workbench.module.css';
@@ -158,5 +159,5 @@ function Projects() {
   </div>;
 }
 export default function PortfolioApps({ title, visible=true, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, cityReady=true, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, onGuideEvent }) {
-  return title==='My Work'?<Work onOpenUpliance={onOpenUpliance}/>:title==='Projects'?<Projects/>:<AboutJourney visible={visible} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange} workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard} onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={cityReady} onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn} radioPlaying={radioPlaying} onGuideEvent={onGuideEvent}/>;
+  return title==='My Work'?<Work onOpenUpliance={onOpenUpliance}/>:title==='Projects'?<Projects/>:title==='Behind the Scenes'?<BehindTheScenes/>:<AboutJourney visible={visible} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange} workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard} onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={cityReady} onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn} radioPlaying={radioPlaying} onGuideEvent={onGuideEvent}/>;
 }

@@ -639,6 +639,7 @@ export default function ProductWorkbench() {
       let node=target instanceof Element?target:null;
       while(node&&node!==element){
         const style=window.getComputedStyle(node);
+        if(node.hasAttribute?.('data-window-body'))return true;
         if(/auto|scroll/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+1)return true;
         node=node.parentElement;
       }

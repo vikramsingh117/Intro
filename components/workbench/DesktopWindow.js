@@ -61,7 +61,7 @@ export default function DesktopWindow({ title, desktopRef, active, minimized, zI
         <button ref={close} onClick={backAction || onClose} aria-label={backAction ? 'Back to About Me room' : `Close ${title}`}>×</button>
       </div>
     </header>
-    <div className={`${styles.windowBody} ${title==='About Me'?styles.journeyBody:title==='AI Assistant'?styles.assistantBody:title==='Terminal'?styles.terminalBody:title==='GitHub'||title==='LeetCode'?styles.profileBody:styles.windowContent}`}><WindowBackContext.Provider value={setBackAction}>{children}</WindowBackContext.Provider></div>
+    <div data-window-body="true" className={`${styles.windowBody} ${title==='About Me'?styles.journeyBody:title==='AI Assistant'?styles.assistantBody:title==='Terminal'?styles.terminalBody:title==='GitHub'||title==='LeetCode'?styles.profileBody:styles.windowContent}`}><WindowBackContext.Provider value={setBackAction}>{children}</WindowBackContext.Provider></div>
     {!maximized && ['n','e','s','w','ne','nw','se','sw'].map(edge=><div key={edge} className={styles.resizeHandle} data-native-cursor data-edge={edge}
       role={edge==='se'?'button':undefined} tabIndex={edge==='se'?0:undefined} aria-label={edge==='se'?`Resize ${title}. Use arrow keys to resize.`:undefined}
       onKeyDown={event=>keyboard(event,true)} onPointerDown={event=>begin(event,edge)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={()=>{gesture.current=null;}} />)}

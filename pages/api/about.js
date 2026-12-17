@@ -38,7 +38,8 @@ export default async function handler(req, res) {
     transport: "SSE",
   });
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Use GET for runtime metadata or POST to ask a question." }); }
-  const { prompt, history = [], visitorContext } = req.body || {};
+  const { prompt, history = [], visitorContext, temperature } = req.body || {};
+  const activeTemp = Number.isFinite(temperature) ? Math.min(1, Math.max(0.1, Number(temperature))) : GENERATION_CONFIG.temperature;
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1000) return res.status(400).json({ error: "Please ask a question of 1–1,000 characters." });
   if (!Array.isArray(history) || history.length > 8 || history.some(item => !item || !["user", "assistant"].includes(item.role) || typeof item.text !== "string" || item.text.length > 6000)) return res.status(400).json({ error: "Please start a new conversation." });
   if (visitorContext !== undefined && visitorContext !== null && (typeof visitorContext !== "object" || Array.isArray(visitorContext))) return res.status(400).json({ error: "Invalid visitor context." });
@@ -98,7 +99,7 @@ export default async function handler(req, res) {
     const model = client.getGenerativeModel({
       model: configuredModel,
       systemInstruction: masterPrompt + "\n\nRésumé:\n" + profile + "\n\nRepository context:\n" + repositoryContext + (visitorSummary ? "\n\nCurrent visitor context (observed for this question):\n" + visitorSummary : ""),
-      generationConfig: GENERATION_CONFIG,
+      generationConfig: { ...GENERATION_CONFIG, temperature: activeTemp },
     }, { timeout: 18000 });
     const contents = history.map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.text }] }));
     // Gemini conversations must begin with a user turn.

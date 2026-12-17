@@ -17,7 +17,22 @@ const AssetCreditsPanel = dynamic(
   () => import('./AssetCredits').then(mod => {
     const AssetCredits = mod.default;
     const { FireflyCredit } = mod;
-    return function CreditsPanel() { return <><AssetCredits /><FireflyCredit /></>; };
+    return function CreditsPanel() {
+      const [paused, setPaused] = useState(false);
+      const [rollKey, setRollKey] = useState(0);
+      return (
+        <div className={styles.creditsStage}>
+          <div className={styles.creditsControls}>
+            <button type="button" onClick={() => setPaused(p => !p)}>{paused ? '▶ Play' : '⏸ Pause'}</button>
+            <button type="button" onClick={() => { setPaused(false); setRollKey(k => k + 1); }}>↺ Replay</button>
+          </div>
+          <div key={rollKey} className={styles.creditsTrack} data-paused={paused}>
+            <AssetCredits />
+            <FireflyCredit />
+          </div>
+        </div>
+      );
+    };
   }),
   { ssr: false }
 );
@@ -26,9 +41,19 @@ const GitHubSnapshot = dynamic(() => import('./GitHubSnapshot'), { ssr: false })
 const LeetCodeSnapshot = dynamic(() => import('./LeetCodeSnapshot'), { ssr: false });
 const History = dynamic(() => import('./History'), { ssr: false });
 
-const APP_LABELS = { 'About Me': 'My Journey', History: 'Build Log' };
+const APP_LABELS = { 'About Me': 'My Journey', History: 'Build Log', 'Behind the Scenes': 'BTS' };
 const appLabel = title => APP_LABELS[title] || title;
-const apps=[['About Me',<AboutIcon key="about"/>],['Projects','⌘'],['AI Assistant','✳'],['Terminal','>_'],['Credits','ⓘ'],['Task Manager','▥'],['History','↺'],['My Work','▰']];
+const apps=[
+  ['Projects','⌘'],
+  ['AI Assistant','✳'],
+  ['Terminal','>_'],
+  ['Task Manager','▥'],
+  ['GitHub','GH'],
+  ['Behind the Scenes','◈'],
+  ['About Me',<AboutIcon key="about"/>],
+  ['My Work','▰'],
+  ['History','↺'],
+];
 function AboutIcon() {
   return <svg viewBox="0 0 48 48" aria-hidden="true">
     <path fill="#f3d99d" d="M24 8l4 6 7 2-5 5 1 8-7-4-7 4 1-8-5-5 7-2z" opacity=".35"/>
@@ -90,14 +115,15 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
   return <div ref={workspace} tabIndex={-1} className={styles.desktopWorkspace} onContextMenu={contextMenu} onKeyDown={event=>{if((event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))&&interactive){event.preventDefault();event.stopPropagation();setMenu({x:24,y:100,width:workspace.current.offsetWidth});return;}if(event.key==='Escape'&&top){event.preventDefault();event.stopPropagation();if(top!=='About Me')close(top);}}}>
     <div className={styles.desktopTop}><span>VIKRAM / BEYOND HOURS</span><button ref={exitRef} data-analytics="semantic" onClick={onLeave}>← Back to desk</button></div>
     <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} data-guide-target={title==='About Me'?'about-me':undefined} ref={node=>{shortcuts.current[title]=node;}} data-analytics="semantic" onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{appLabel(title)}</button>)}
-      {PROFILE_LINKS.map(link=>link.title==='GitHub'||link.title==='LeetCode'?<button key={link.title} ref={node=>{shortcuts.current[link.title]=node;}} data-analytics="semantic" onClick={()=>open(link.title)} aria-label={`Open ${link.title}`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}</button>:<a key={link.title} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} profile (opens in a new tab)`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}<small className={styles.externalAppArrow} aria-hidden="true">↗</small></a>)}
+      <button ref={node=>{shortcuts.current.Credits=node;}} data-analytics="semantic" onClick={()=>open('Credits')}><span className={styles.appIcon} data-app="Credits">ⓘ</span>Credits</button>
+      {PROFILE_LINKS.filter(link=>link.title!=='GitHub').map(link=>link.title==='LeetCode'?<button key={link.title} ref={node=>{shortcuts.current[link.title]=node;}} data-analytics="semantic" onClick={()=>open(link.title)} aria-label={`Open ${link.title}`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}</button>:<a key={link.title} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} profile (opens in a new tab)`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}<small className={styles.externalAppArrow} aria-hidden="true">↗</small></a>)}
       <a href="mailto:vikramandanshu@gmail.com" aria-label="Email Vikram"><span className={styles.appIcon} data-app="Email">@</span>Email</a>
     </div>
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} activeWindow={top} musicPlaying={musicPlaying}/>
     <MonitorCat />
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
-      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='History'?<History active={interactive && !window.minimized && visible} reduced={reduced}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
+      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title} onOpenApp={app => { if (app === 'upliance') onOpenUpliance?.(); else open(app); }}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='History'?<History active={interactive && !window.minimized && visible} reduced={reduced}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
         title={window.title} visible={visible && !window.minimized} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={room?.cityReady!==false}

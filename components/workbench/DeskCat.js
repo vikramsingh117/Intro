@@ -58,7 +58,7 @@ const RUN_SPEED_END = 3.65;
 
 const SPOTS = {
   sleepStart: { x: 3.15, y: DESK_Y, z: 1.18 },
-  notebookTop: { x: -1.7, y: NOTEBOOK_TOP_Y, z: 0.65 },
+  notebookTop: { x: -1.42, y: NOTEBOOK_TOP_Y, z: 0.65 },
   deskBack: { x: -2.35, y: DESK_Y, z: -2.05 },
   windowSill: { x: -2.55, y: SILL_Y, z: -2.82 },
   deskReturn: { x: -2.35, y: DESK_Y, z: -1.85 },
@@ -136,6 +136,7 @@ function playCatSound(kind = 'meow') {
 export default function DeskCat({
   interactive = true,
   outside = false,
+  optimised = false,
   reduced = false,
   onHover,
 }) {
@@ -210,6 +211,28 @@ export default function DeskCat({
     },
     [texture],
   );
+
+  // Spawn a new sleeping cat on the desk if Optimise is toggled while the cat is inside the monitor.
+  const prevOptimisedRef = useRef(optimised);
+  useEffect(() => {
+    if (prevOptimisedRef.current === optimised) return;
+    prevOptimisedRef.current = optimised;
+    const sim = simRef.current;
+    if (sim.state === 'inMonitor') {
+      sim.state = 'sleeping';
+      sim.x = SPOTS.sleepStart.x;
+      sim.y = SPOTS.sleepStart.y;
+      sim.z = SPOTS.sleepStart.z;
+      sim.stateStartMs = performance.now();
+      sim.lastTickMs = sim.stateStartMs;
+      sim.outsideWasOpen = false;
+      sim.lastAnim = '';
+      sim.lastFrame = -1;
+      setHovered(false);
+      setCatState('sleeping');
+      invalidate();
+    }
+  }, [invalidate, optimised]);
 
   // Trigger return journey when user exits the window view.
   useEffect(() => {
@@ -337,8 +360,8 @@ export default function DeskCat({
         sim.x += (dx / dist) * step;
         sim.z += (dz / dist) * step;
         sim.y =
-          sim.x < -0.6
-            ? DESK_Y + (NOTEBOOK_TOP_Y - DESK_Y) * Math.min(1, (-0.6 - sim.x) / 0.6)
+          sim.x < -0.4
+            ? DESK_Y + (NOTEBOOK_TOP_Y - DESK_Y) * Math.min(1, (-0.4 - sim.x) / 0.6)
             : keyboardArcY(sim.x);
         anim = 'walk';
         frame = Math.floor(elapsed * MOTION_FPS) % FRAMES_BY_ANIM.walk;
