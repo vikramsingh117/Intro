@@ -18,15 +18,9 @@ const AssetCreditsPanel = dynamic(
     const AssetCredits = mod.default;
     const { FireflyCredit } = mod;
     return function CreditsPanel() {
-      const [paused, setPaused] = useState(false);
-      const [rollKey, setRollKey] = useState(0);
       return (
         <div className={styles.creditsStage}>
-          <div className={styles.creditsControls}>
-            <button type="button" onClick={() => setPaused(p => !p)}>{paused ? '▶ Play' : '⏸ Pause'}</button>
-            <button type="button" onClick={() => { setPaused(false); setRollKey(k => k + 1); }}>↺ Replay</button>
-          </div>
-          <div key={rollKey} className={styles.creditsTrack} data-paused={paused}>
+          <div className={styles.creditsTrack}>
             <AssetCredits />
             <FireflyCredit />
           </div>
