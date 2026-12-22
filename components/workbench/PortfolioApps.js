@@ -101,6 +101,29 @@ function Projects() {
           <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
         </div>
       </div>
+      <div className={styles.extensionCard}>
+        <div className={styles.extensionPreview} aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+            <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
+            <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
+            <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
+            <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+            <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
+            <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
+            <rect x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+            <rect x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
+            <rect x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
+          </svg>
+        </div>
+        <small>03 / OFFLINE ANDROID APP · REVERSE ENG.</small>
+        <strong>MoneyManager</strong>
+        <p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS scan.</p>
+        <p className={styles.appStack}>Java · Smali · Android · Apktool · SQLite</p>
+        <div className={styles.extensionLinks}>
+          <ExternalLink href="https://github.com/vikramsingh117/MoneyManager">View on GitHub</ExternalLink>
+        </div>
+      </div>
     </div>
     <article><small>CHROME WEB STORE</small><h3>Browser extensions</h3>
       <p>Published Chrome extensions built for developer focus and everyday tab workflows.</p>

@@ -161,7 +161,25 @@ export default function SimplePortfolio() {
               <div className={styles.projectCopy}><p className={styles.tags}>NEXT.JS · REDIS · DOCKER · JWT</p><h3>Personal portfolio</h3><p>A serverless application maintained since 2022, with CDN caching, authentication, and a résumé-grounded AI assistant.</p><a href="#ask" className={styles.projectLink}>Try the portfolio assistant <span>↗</span></a></div>
             </article>
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>03 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.projectLabel}><span>03 / OFFLINE ANDROID APP</span><span>REVERSE ENG.</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+                  <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
+                  <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
+                  <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
+                  <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+                  <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
+                  <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
+                  <rect x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+                  <rect x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
+                  <rect x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · SMALI · ANDROID · APKTOOL · SQLITE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer">MoneyManager ↗</a></h3><p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS parsing.</p><div className={styles.cardDetails}><ProjectDetails>Built by compiling custom Java via javac → D8 → baksmali into Smali and patching the Axio/Walnut APK with Apktool. Includes side-by-side package install, SQLite-backed month-grouped search, and zero cloud telemetry.</ProjectDetails></div><a href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+            </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>05 / CHROME EXTENSION</span><span>WEB STORE</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
@@ -179,7 +197,7 @@ export default function SimplePortfolio() {
               <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · CSS</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer">LeetCode Classic Dot ↗</a></h3><p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/leetcode-ui" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
             </article>
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>04 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.projectLabel}><span>05 / CHROME EXTENSION</span><span>WEB STORE</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
