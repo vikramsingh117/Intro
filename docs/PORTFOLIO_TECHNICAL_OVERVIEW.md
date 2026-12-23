@@ -1,35 +1,36 @@
 # Portfolio concepts and technical architecture
 
-**Vikram Singh · Technical overview · 24 November 2026**
+**Vikram Singh · Technical overview · 23 December 2026**
 
-This portfolio combines a readable professional website with an interactive 3D workspace. Its most distinctive engineering work is the coordination between a Three.js scene, a real HTML desktop, browser input, procedural animation, and server-backed features. The room is an interface to the portfolio: objects lead to work, conversations, drawings, visitor contributions, and small playful interactions.
+This portfolio combines a readable professional website with an interactive 3D workspace. Its most distinctive engineering work is the coordination between a Three.js scene, a real HTML desktop, browser input, custom GLSL shaders, procedural geometry and audio, sprite choreography, and server-backed features. The room is an interface to the portfolio: objects lead to work, conversations, drawings, visitor contributions, and connected playful systems.
 
-This document explains the implementation for someone reviewing the project, discussing it in an interview, or extending the code. It describes implemented behavior, explains why the techniques matter, and separates measured results from design intent. Source links point to the relevant files in this repository.
+This document explains the implementation for someone reviewing the project, discussing it in an interview, or extending the code. It describes implemented behavior, explains why the techniques matter, and separates measured benchmark results from design intent. Source links point to the relevant files in this repository.
 
 ## 1. The product concept
 
 There are two experiences for different visitor needs:
 
 - **Simple** presents work, experience, education, contributions, and contact information in a conventional, readable layout.
-- **After Hours** presents a personal workspace that visitors can explore. The monitor contains portfolio applications, the Upliance appliance presents work examples, and the notebook contains technical scratch work and personal doodles.
+- **After Hours** presents a personal workspace that visitors can explore at `/after-hours` (the legacy `/workbench` alias was removed). The monitor contains portfolio applications, the Upliance appliance presents work examples, the notebook contains technical scratch work and personal doodles, and a timeline switches both the 2D story and physical 3D room across 2021, 2025, and 2026.
 
 The landing page makes that choice explicit. Visitors who want information quickly can use Simple; visitors who want to explore can enter the room. This keeps the playful experience from becoming the only route to professional information.
 
-The room also gives interactions a physical meaning. A notebook can be opened and torn, paper can become throwable balls, a radio controls music, a photo frame opens a closer view, and a window leads to a night city. These are connected behaviors rather than isolated hover effects.
+The room also gives interactions physical continuity. A notebook can be opened, flipped, and torn; torn sheets become throwable paper balls aimed at a basketball hoop whose scores pulse room lighting and trigger monitor confetti; a desk cat wakes, crosses the desk, and leaps inside the projected monitor; a hanging ceiling light and projector drag on physical constraints; a window sideloads an animated exterior skyline, multi-track trains, and procedural bridge traffic behind a rising roller shutter. Standalone lab/inspection routes (`/city`, `/cars`, `/cat`) also surface inside the desktop **Behind the Scenes** application.
 
-**Sources:** [Home](../pages/index.js), [Simple](../pages/simple.js), [After Hours](../pages/after-hours.js), [ProductWorkbench](../components/workbench/ProductWorkbench.js).
+**Sources:** [Home](../pages/index.js), [Simple](../pages/simple.js), [After Hours](../pages/after-hours.js), [ProductWorkbench](../components/workbench/ProductWorkbench.js), [City workspace](../pages/city.js), [Vehicles inspector](../pages/cars.js), [Cat motions](../pages/cat.js).
 
 ## 2. Architecture at a glance
 
 | Layer | Implementation | Responsibility |
 | --- | --- | --- |
-| Application | Next.js 12 Pages Router and React 18 | Routes, shared providers, UI state, API endpoints |
-| Visual styling | CSS Modules and global styles | Responsive layouts, themed cursors, focus states, desktop windows |
-| 3D rendering | Three.js and React Three Fiber | Models, cameras, lights, materials, raycasting, animation |
-| 2D rendering | HTML, SVG and Canvas 2D | Desktop apps, generated screen textures, notebook artwork, sprites |
-| Server data | MongoDB Node driver | Notes, photos, visits, chat activity and admin queries |
-| Assistant | Google Generative AI SDK | Streamed answers using curated portfolio context |
-| Notifications | Server-side ntfy requests | Best-effort alerts for selected activity |
+| Application | Next.js 12 Pages Router and React 18 | Routes (`/`, `/simple`, `/after-hours`, `/city`, `/cars`, `/cat`, `/privacy`), shared providers, UI state, API endpoints |
+| Visual styling | CSS Modules and global styles | Responsive layouts, themed cursors, focus states, desktop windows, zoom-to-eye lens transitions |
+| 3D rendering | Three.js and React Three Fiber | Models, cameras, hoisted lights, instanced geometry, custom shaders, raycasting, demand animation |
+| 2D rendering | HTML, SVG, and Canvas 2D | Projected desktop apps, generated screen/board/note textures, notebook spreads, pixel rooms, sprite animations |
+| Audio | Web Audio API and HTML Audio | Spatial multi-train/ambient soundscape, synthesized vehicle horns, cat meow, radio static and loop, mascot alphabet voice |
+| Server data | MongoDB Node driver | Shared sticky notes, visitor photos, production visit analytics, chat observability, authenticated admin queries |
+| Assistant | Google Generative AI SDK | Streamed SSE answers with curated portfolio context, opt-in visitor context, and deterministic résumé fallback |
+| Notifications | Server-side ntfy requests | Best-effort alerts for photos, live India visit timelines, new sticky notes, and completed chat requests |
 
 ```mermaid
 flowchart TD
@@ -37,8 +38,8 @@ flowchart TD
     Home --> Room[After Hours room]
     Room --> Scene[Three.js scene and camera]
     Room --> Desktop[Projected HTML desktop]
-    Scene --> Objects[Notebook appliance lights radio and city]
-    Desktop --> Apps[About Me work projects assistant terminal photos and tools]
+    Scene --> Objects[Notebook appliance lights radio cat and city]
+    Desktop --> Apps[My Work Projects AI CLI Terminal Task Manager BTS History About Me]
     Apps --> API[Next.js API routes]
     Objects --> API
     API --> DB[(MongoDB)]
@@ -46,457 +47,396 @@ flowchart TD
     API --> Alerts[ntfy notifications]
 ```
 
-React coordinates application state and lifecycle. Frame-sensitive work, including camera movement, physics, projection matrices, and material changes, uses refs and frame callbacks instead of updating React state for every rendered frame.
+React coordinates application state and lifecycle. Frame-sensitive work—including camera movement, physics substeps, projection matrices, sprite sheets, particle buffers, audio spatialization, and material changes—uses refs and `useFrame` callbacks instead of updating React state on every rendered frame. Hover labels likewise publish through a dedicated `useSyncExternalStore` store (`useRoomHoverStore`) so hovering objects does not re-render `ProductWorkbench`.
 
-**Sources:** [Dependencies](../package.json), [Application providers](../pages/_app.js), [Scene](../components/workbench/WorkbenchScene.js), [Database connection](../lib/mongodb.js).
+**Sources:** [Dependencies](../package.json), [Application providers](../pages/_app.js), [Scene](../components/workbench/WorkbenchScene.js), [Hover store](../components/workbench/RoomHoverLabel.js), [Database connection](../lib/mongodb.js).
 
 ## 3. A real desktop inside a 3D monitor
 
-The monitor's desktop is an actual HTML interface, perspective-projected onto a screen in the 3D scene. This is one of the project's most substantial technical details.
+The monitor's desktop is an actual HTML interface, perspective-projected onto a screen plane in the 3D scene. This is one of the project's most substantial technical details.
 
-The scene converts a desktop coordinate system of 1280 by 780 pixels into the monitor's local screen plane. It then combines the screen's world transform, the camera's inverse world matrix, the projection matrix, and a viewport transform. The resulting matrix is applied to the desktop element through CSS `matrix3d`.
+`Monitor` in [WorkbenchScene](../components/workbench/WorkbenchScene.js) converts a `1280 × 780` CSS pixel coordinate space into the monitor's local screen plane (`pixelsToScreen`). Each frame when needed, it multiplies a viewport transform, `camera.projectionMatrix`, `camera.matrixWorldInverse`, and `screen.current.matrixWorld`, then sets element `[10]` of the matrix to `1` so the CSS `matrix3d(...)` remains invertible for browser pointer hit-testing.
 
 Conceptually:
 
 ```text
-Desktop pixels
+Desktop pixels (1280 × 780)
     → monitor local coordinates
     → world coordinates
     → camera coordinates
     → projected viewport coordinates
-    → CSS matrix3d
+    → CSS matrix3d (with invertible z-scale)
 ```
 
-As the camera moves, the HTML desktop remains attached to the screen. A cached matrix and viewport size avoid repeating the CSS transform write when the projection has not changed. The implementation also keeps the CSS matrix invertible so browser hit testing continues to work.
+A cached matrix and viewport size avoid repeating the CSS `transform` write when nothing has moved. From the same projected corners, `Monitor` calculates `--screen-edge-x` and `--screen-edge-y` to feather the HTML boundary by roughly one display pixel (because DOM elements sit outside WebGL MSAA/SMAA), publishes the monitor center (`data-screen-x`, `data-screen-y`) for the guided shadow cursor, and computes `--mobile-desktop-width`, `--mobile-touch`, and `--mobile-font` CSS variables so portrait mobile layouts stay legible inside the visible monitor surface.
 
-This preserves familiar browser capabilities: selectable text, inputs, scrolling, keyboard controls, and React applications. Rebuilding all of those capabilities as 3D meshes would be much more complex.
+This preserves native browser capabilities: selectable text, textareas, scrolling, keyboard controls, iframes, and React apps. When a render-space glasses effect (`pixel`, `crayon`, or `sketch`) is worn, `ProductWorkbench` hides the live HTML surface (`opacity: 0`) to reveal the static Three.js monitor texture (`workbench-about-pixel.svg`) underneath so it participates in the WebGL postprocessing pass; focusing the monitor clears the glasses and restores the live HTML desktop.
 
-The HTML desktop is outside the WebGL postprocessing pipeline. Consequently, it has its own approximately one-display-pixel edge mask to soften its perimeter without blurring its contents. The screen projection also determines mobile control sizes, compensating for how large the projected desktop actually appears on the device. When a render-space glasses effect is active, the live HTML surface temporarily hides and reveals the existing Three.js monitor wallpaper underneath. That static fallback participates in the same Pixelated, Crayon, or Sketch pass as the room; opening the monitor removes the glasses and restores the live desktop.
+A dedicated `MonitorBounceLight` (`pointLight` at `[1.4, -1.05, 1.5]`, `#5e61b0`) adjusts spill intensity around the desk depending on whether the monitor is active, which `roomYear` is mounted, and whether `optimised` mode is active.
 
-**Why it is interesting:** it joins two rendering systems into one coherent interface, while retaining the strengths of each.
+**Why it is interesting:** it joins WebGL 3D space and the DOM layout/accessibility engine into one coherent interface while retaining the strengths of both.
 
-**Sources:** `Monitor` in [WorkbenchScene](../components/workbench/WorkbenchScene.js), [DesktopWorkspace](../components/workbench/DesktopWorkspace.js), [DesktopWindow](../components/workbench/DesktopWindow.js), [Workbench styles](../styles/Workbench.module.css).
+**Sources:** `Monitor` and `MonitorBounceLight` in [WorkbenchScene](../components/workbench/WorkbenchScene.js), [DesktopWorkspace](../components/workbench/DesktopWorkspace.js), [DesktopWindow](../components/workbench/DesktopWindow.js), [Workbench styles](../styles/Workbench.module.css).
 
-## 4. Camera behavior and spatial navigation
+## 4. Camera behavior, spatial navigation, and guided cursors
 
-The room camera uses OrbitControls for orbiting and zooming. Panning is disabled, and distance, azimuth, and polar-angle limits keep movement within a deliberate range. The general room view targets the original desk-centered point at `[0, 0.2128, -0.51]`.
+### Orbit, wheel-to-focus, and rollback
 
-On desktop, mouse movement reveals a right-edge zoom scale synchronized with the same `6–24` camera-distance boundaries. The home camera distance reads as `1×`; dragging, wheel zoom, and keyboard adjustments update the scale together. Quantized movement produces a short, rate-limited Web Audio dot without attaching audio work to automatic camera transitions.
+The room camera uses `OrbitControls` with panning disabled and bounded distance (`6–24`), polar angle (`0.75–1.55` rad), and azimuth (`-22°` to `1.2` rad) targeting `[0, 0.2128, -0.51]`. On desktop, moving a fine pointer reveals a right-edge zoom scale (`DesktopZoomControl`) synchronized through `roomZoomBridge`; the initial room distance reads as `1×`, and user zoom ticks emit a rate-limited `600 Hz` sine dot via Web Audio without firing during programmatic camera transitions.
 
-Focusable room objects also participate in camera zoom. Beginning an inward wheel or trackpad gesture over the monitor, notebook, photo, Upliance, window, sticky notes, or WORK / BUILD board latches that object's stable group-level hover target. The camera aims toward the object's measured world-space bounds while OrbitControls' cursor-relative dolly keeps the pointer ray connected to the gesture. Crossing the focus threshold invokes the same action as clicking the object; lamps, the radio, drawers, glasses, and other toggle-only props deliberately remain click actions.
+Focusable room objects participate in zoom gestures: beginning an inward wheel/trackpad scroll over the monitor, notebook, photo, Upliance, window, or WORK / BUILD board latches that object's group-level hover target (`userData.roomZoomFocus`). `Camera` captures its starting `position`, `target`, and zoom multiplier, pulls `controls.target` toward the object's measured world bounds while `OrbitControls.zoomToCursor` keeps the pointer ray anchored, and commits focus once either `ROOM_FOCUS_PROGRESS` (`0.78`) or a `ROOM_FOCUS_ZOOM_DELTA` (`0.15×`) burst is reached.
 
-Before object-directed zoom begins, the camera stores its position and look target. If the visitor stops before committing focus or moves off the target, the tentative move rolls back to that exact zoom over three seconds. Its easing begins at one tenth of linear speed and accelerates, while the line of sight returns separately and smoothly to the desk center. The return is interruptible: a new orbit drag, wheel gesture, touch gesture, or zoom-scale adjustment promotes the current interpolated camera state to the next reference instead of blocking input until the animation finishes. Ordinary outward zoom eases the look target back to the desk over 1.35 seconds rather than snapping it there.
+If the visitor stops or moves off the target before committing, an uncommitted aim rolls back over 3 seconds (`0.1 * t + 0.9 * t²` easing) while the line of sight returns to the desk center. That return is interruptible: any new drag, wheel, touch gesture, or zoom-bar drag promotes the current interpolated pose as the new baseline rather than blocking input. Ordinary outward room zooms ease the look target back to desk center over `1.35` seconds. Entering any focused view clears latched aim state and canvas hover identifiers so returning to the room immediately restores clean cursor-relative zooming.
 
-The glossy DOM cursor mirrors this gesture without jumping directly to the room viewport center. The multiplier gained since the object aim began maps to a progressively closer point between the physical pointer and the viewport center, so each inward wheel change visibly advances the cursor. A typical `.15×` commitment moves it roughly one quarter of that path. Cancellation or commitment glides it back to the physical pointer position. The operating-system pointer cannot be moved by the browser, so hit testing continues at its real location; the latched room target prevents that distinction from dropping focus as the camera reframes. Completed Web Animations release their fill state so normal pointer movement immediately resumes control.
+### Cursor-directed window zoom and exit gestures
 
-Opening a notebook, monitor, photo, appliance, note, board, or city view temporarily changes the camera's position and look target. Transitions interpolate position, target, and field of view. Returning from a focused object to the main 3D scene explicitly restores the default desk-centered `1×` room camera. Focused-to-focused navigation, such as opening a notebook from the monitor and closing it back to the monitor, retains its parent return path instead of resetting to the room.
+In focused views, distances are computed dynamically from viewport aspect ratio and FOV (with Upliance aligning along its measured screen panel normal). Once the window camera arrives (`outsideArrived`), the visitor can drag to look around within aspect-aware yaw/pitch limits and scroll/pinch to zoom smoothly up to `WINDOW_MAX_ZOOM_SCALE = 2.85` (starting at `WINDOW_DEFAULT_ZOOM = 0.10`).
 
-Entering any focused view also clears the tentative zoom target, saved aim position, rollback animation, custom-cursor aim, and canvas hover identifier. This cleanup applies to both wheel-committed and clicked focus. Consequently, the first ordinary room zoom after returning has no stale object target and OrbitControls resumes its normal cursor-relative dolly toward the visitor's current pointer ray.
+To make window zooming feel anchored to what the visitor is inspecting, `Camera` computes normalized screen offsets `(nx, ny)` at the cursor and shifts `look.targetYaw` and `look.targetPitch` proportionally to the change in tangent half-FOV (`dTanX`, `dTanY` × `1.4`) when zooming in, and scales those look offsets back toward center when zooming out. Both FOV (`stepWindowZoom`) and look orientation smooth via exponential decay (`1 - exp(-14 * dt)`).
 
-Focus distances are calculated from the field of view and viewport aspect ratio. For example, a tall mobile viewport needs a different camera distance to fit a screen or notebook spread. The appliance focus is based on its measured display dimensions and surface normal, so the camera approaches the physical panel rather than an arbitrary location.
+Focused views exit on Escape, the visible back control, clicking outside (where applicable), browser Back (`useFocusHistory` pushes a same-URL history entry), pinch-in / Safari gestures, or outward wheel scrolling over non-scrollable regions. Wheel capture at the workbench boundary prevents Chromium `Ctrl+wheel` trackpad pinches or Safari gestures from triggering native browser page zoom while keeping wheel events inside `[data-window-body]` or scrollable containers strictly bound to content scrolling.
 
-While a focused view is active, ordinary orbit and inward zoom controls are disabled. An outward mouse-wheel over non-scrollable space, Chromium trackpad-pinch, Safari gesture, or two-finger touch gesture exits through the same close action used by Escape and the visible back control. Plain wheel input over a vertically scrollable text, app, or editor region always remains content scrolling, even after that region reaches its top or bottom boundary; reaching the end of an article never doubles as a close gesture. These gestures are captured at the workbench boundary so projected HTML surfaces such as the monitor and Upliance display cannot fall through to native browser page zoom. The monitor additionally has a click-outside layer behind its projected screen. Paper aiming also pauses camera movement. Reduced-motion preferences shorten the experience by applying final states without the usual animated movement.
+### Custom cursor, scroll hint, and guided shadow cursors
 
-Browser history participates in this model. A same-URL history entry represents an open focused view; pressing Back first exits that view before leaving the portfolio route.
+- **`ThemeCursor`**: Renders a single `translate3d` layer (`#cursor`) so the themed cursor and rotating glow stay locked without trailing lag. On `glossy` (After Hours) targets it triggers a 90° diamond rotation; during wheel/zoom events (`cursor-zoom`) it rotates the icon (`±45°`) and resets after `450 ms`; during object-aimed zoom (`room-zoom-cursor`) it glides toward the viewport center (`1 - exp(-delta / 0.5)`) and releases Web Animations fill state on finish so physical mouse motion resumes cleanly; and over unloaded objects (`data-cursor-loading`) it renders a `Loading…` pill that pulses (`cursor-loading-pulse`) if clicked early.
+- **Guided `ShadowCursor` and `PaperFlick` arc**: On fine-pointer devices without reduced motion, `ProductWorkbench` schedules a one-time WAAPI-animated ghost cursor (`ShadowCursor`) after `2` seconds of readiness across three progressive steps (`monitor` → `about_me` → `timeline_2025`), reading projected monitor coordinates or live DOM targets. `isShadowCursorOnTarget()` uses `4 px` hysteresis (`HOVER_HYSTERESIS_PX`) so CSS hover scale transforms do not flicker at button edges, and `ProductWorkbench` logs `guide_followed` or `guide_ignored` analytics events. Separately, a pointer-following mouse-wheel `Zoom` / `Zoom out` indicator appears after `450 ms` of cursor stillness (pulsing every `2 s` in window view) and dismisses on scroll. When picking up a paper ball, `PaperFlick` plays its own ghost cursor and parabolic ball guide aimed toward the hoop's projected screen coordinates (`canvas.dataset.hoopX/Y`).
 
-**Why it is interesting:** navigation state, browser history, responsive composition, and physical camera movement agree about where the visitor is.
+**Sources:** `Camera` in [WorkbenchScene](../components/workbench/WorkbenchScene.js), [ProductWorkbench](../components/workbench/ProductWorkbench.js), [DesktopZoomControl](../components/workbench/DesktopZoomControl.js), [Zoom math](../components/workbench/cameraZoom.mjs), [Focus history](../components/workbench/useFocusHistory.js), [ThemeCursor](../components/ThemeCursor.js), [ShadowCursor](../components/workbench/ShadowCursor.js), [Shadow hover hysteresis](../components/workbench/shadowCursorHover.mjs), [PaperFlick](../components/workbench/PaperFlick.js).
 
-**Sources:** `Camera` in [WorkbenchScene](../components/workbench/WorkbenchScene.js), [Desktop zoom control](../components/workbench/DesktopZoomControl.js), [Zoom mapping](../components/workbench/cameraZoom.mjs), [Focus history](../components/workbench/useFocusHistory.js), [After Hours transition](../components/AfterHoursTransition.js).
+## 5. Asset loading and window shutter sideloading
 
-## 5. Asset loading follows what visitors need first
+### Critical-path room preloading
 
-The loading strategy gives the initial room screens priority over decorative and secondary artwork.
+The loading strategy prioritizes interactive entry over decorative and exterior assets:
 
-1. The shared preloader prepares Simple and the After Hours code.
-2. The monitor model, appliance model, appliance display, and actual monitor preview textures load first.
-3. Other room assets load afterward, including the firefly GLTF and its referenced binary and textures. Scene readiness waits for the two primary screens before revealing the room through its entry transition, while the home-page readiness card waits for the full tracked room-asset list.
-4. The notebook mounts after those screens are ready and loads the supplied doodle images.
-5. The appliance showcase SVGs preload automatically after the room assets and notebook images have settled. They load sequentially with idle scheduling and low image fetch priority, without requiring a visit to the appliance.
+1. `AfterHoursPreload` (mounted in `_app.js`) waits until the chooser or `/simple` loads, prefetches `/simple`, and only then imports `PreloadAssets`, `WorkbenchScene`, and `/after-hours`.
+2. `PreloadAssets` loads `14` room GLTF/GLB models through a shared `RoomGLTFLoader` (configured with `MeshoptDecoder` so R3F `useLoader` cache keys match identically across preloading and scene components) and `3` room textures (`ASSET_COUNT = 17`). Audio, exterior city, train, and bridge assets are deliberately excluded from blocking this count.
+3. On `/` (`ThemeChooser`), the After Hours card fills by completed asset count (capped at `99%` until scene code also resolves) rather than raw bytes; clicking early queues entry and enters automatically once ready via `AfterHoursTransition`.
+4. Once `ASSET_COUNT` settles (or when `FirstRoomFrame` observes 4 rendered frames after `screensReady`), `PreloadAssets` and `loadAboutJourney` use `requestIdleCallback` to warm the dynamic chunks for `AboutJourney`, `History`, `TaskManager`, `Terminal`, `GitHubSnapshot`, `LeetCodeSnapshot`, `AssetCredits`, `AboutChat`, and timeline logos without mounting them.
+5. Once `uplianceReady` settles, `Upliance` independently preloads its showcase SVGs one frame at a time via `requestIdleCallback` so artwork failures or slow fetches never suspend the appliance model itself.
 
-About Me starts importing in the background when `FirstRoomFrame` signals readiness after four rendered frames, once the monitor and appliance screens are ready. It does not wait for a monitor click. `loadAboutJourney` shares a cached import promise with the dynamically loaded app and clears that promise after a failed request so a later attempt can retry. The same background phase preloads the BUILD / WORK icon images and the 2026 Upliance badge using their final URLs, so opening the timeline can reuse the browser cache instead of revealing the marks progressively. A background failure does not block room entry. This phase does not mount the app, run its decorative introduction, or load the historical portfolio iframes.
+### Byte-tracked window shutter sideloading
 
-Preloading uses the same loader paths and cache keys as the live scene. The home card's progress is based on completed assets, not downloaded bytes. A small image and a large model therefore each count as one completed asset. The preloader reports visual completion separately from full completion so renderer restarts can wait for models and textures without being held open by radio-audio buffering.
+Instead of shipping the city and multi-track trains inside the initial loading gate, `WorkbenchScene` triggers `preloadCityBundle()` and `CityGLTFLoader` only after `screensReady` (`monitorReady && (!currentRoom || uplianceReady)`).
 
-The background SVG loader is independent of the appliance's visible work page. Its artwork can become ready before the visitor opens it, but it cannot prevent the appliance's initial model and screen from appearing. Image failures fall back to the text presentation rather than suspending the appliance.
+- **`cityLoader.js` & `cityLoadProgress.mjs`**: `preloadCityBundle()` fetches `/models/city/optimized.gltf` and `/models/train/optimized.gltf` using `fetch` + `response.body.getReader()`, reports exact received bytes to `sharedCityLoadTracker` (using `Content-Length` when uncompressed or `KNOWN_CITY_ASSET_BYTES` fallback), parses each GLTF's `buffers` and `images` URIs (`extractGltfAssetUrls`), and concurrently streams every referenced `.bin` and `.webp` dependency into in-memory `blob:` URLs. `CityGLTFLoader` attaches a `LoadingManager.setURLModifier` that resolves those `blob:` URLs locally without a second network request, then revokes the object URLs 1 second after both city and train models resolve (`onModelResolved`).
+- **Synchronized 3D & 2D roller shutters (`WindowShutter.js`, `PixelDeskScene.js`)**: While the exterior downloads, an 18-slat 3D interior roller shutter (`WindowShutter`) covers the window and smoothly rises into its top cassette proportional to `sharedCityLoadTracker` (`CITY_DOWNLOAD_WEIGHT = 0.94`, releasing the final `0.06` once `CitySkyline` and `CityTrain` finish mounting). `stepShutterOpen()` enforces velocity bounds (`minStep` and `maxStep`) so fast network bursts still glide smoothly, and `computeShutterSlatLayout()` clips slats seamlessly as they enter the cassette. Inside About Me's SVG desk, `PixelWindowShutter` subscribes to the exact same external store so the 2D and 3D shutters open in lockstep. While loading, hovering the window displays `Window · loading city…` and blocks premature exterior camera focus.
 
-This addresses a common performance mistake: putting every optional texture behind the same loading boundary as the object needed immediately.
+**Sources:** [AfterHoursPreload](../components/AfterHoursPreload.js), [PreloadAssets](../components/workbench/PreloadAssets.js), [Room GLTF loader](../components/workbench/gltfLoader.js), [About Me & app preloader](../components/workbench/loadAboutJourney.js), [City sideloader](../components/workbench/cityLoader.js), [Shutter progress & kinematics](../components/workbench/cityLoadProgress.mjs), [WindowShutter](../components/workbench/WindowShutter.js), [Upliance](../components/workbench/Upliance.js).
 
-**Sources:** [About Me loader](../components/workbench/loadAboutJourney.js), [Scene readiness](../components/workbench/WorkbenchScene.js), [Portfolio app loader](../components/workbench/PortfolioApps.js), [AfterHoursPreload](../components/AfterHoursPreload.js), [PreloadAssets](../components/workbench/PreloadAssets.js), [Upliance](../components/workbench/Upliance.js), [Notebook](../components/workbench/Notebook.js).
+## 6. Rendering pipeline, shadow caching, and performance profiles
 
-## 6. Rendering only the work that changed
+### Demand rendering and avoiding shader recompile storms
 
-### Demand rendering
+The Three.js `<Canvas>` uses `frameloop="demand"`, `alpha: false`, `powerPreference: 'high-performance'`, and `ACESFilmicToneMapping`. Static scenes render zero WebGL frames until pointer input, camera transitions, physics, or timed actors call `invalidate()`.
 
-The scene uses React Three Fiber's `frameloop="demand"`. A new frame is requested when movement or a visual change needs it. Camera damping, active physics, transitions, and other animations continue requesting frames while active; static parts do not need to force a permanent animation loop.
+During profiling (`PERFORMANCE_FINDINGS.md`), mounting lights inside `<Suspense>` gates caused Three.js scene light counts (`NUM_POINT_LIGHTS`, etc.) to change in three waves as models streamed in, forcing every PBR shader in the room to recompile three times—compounded by `gl.debug.checkShaderErrors` triggering synchronous ANGLE D3D11 `getProgramInfoLog` pipeline stalls. Three architectural fixes eliminated these stalls:
 
-Demand rendering is an optimization opportunity, not a guarantee that the whole room is always idle. An active animation can still keep frames running.
+1. **Disable production shader debug checks**: In `onCreated`, `WorkbenchScene` sets `gl.debug.checkShaderErrors = false` when `process.env.NODE_ENV === 'production'`.
+2. **Hoist and pool lights synchronously**: `DeskLamp`, `CeilingLight`, `Fireflies`'s `strikerLight`, `MonitorBounceLight`, and `CityExterior`'s warm/cool lights plus pre-allocated streetlight (`2`) and train (`2 × 3`) `pointLight` pools all mount synchronously outside `<Suspense>` so light counts stay constant from frame 1.
+3. **Avoid cube shadow maps and transmission double renders**: `DeskLamp` and `CityExterior` replaced 6-face omnidirectional `pointLight` cube shadows with single-frustum downward/directional `spotLight`s paired with non-shadow fill lights, and `DeskGlasses` / `CeilingLight` replaced `transmission > 0` with glossy transparent `clearcoat` physical materials (`transmission = 0`) to prevent Three.js from re-rendering the entire opaque scene into an offscreen transmission buffer every frame.
 
-### Cached shadows
+### Cached stationary shadows
 
-Stationary-light shadows are cached. The cache tracks shadow-casting objects, their world transforms, geometry position and index versions, instance transforms, material identity, and relevant light changes. A dirty scene requests a shadow-map refresh; an unchanged scene can reuse the existing result.
+`StationaryShadows` runs [shadowCache.mjs](../components/workbench/shadowCache.mjs) at frame priority `0.5` (after `useFrame` animations at `0` and before `NightEffects` postprocessing at `1`). It sets `light.shadow.autoUpdate = false` on marked stationary lights (`userData.cacheStationaryShadow`) and tracks all visible shadow casters' world matrices, geometry/index/instanceMatrix version numbers, and materials. Shadows only recompute when dirty, and always execute a final refresh when motion settles.
 
-This matters because a small visible change can otherwise cause expensive shadow rendering for the rest of the room. The held paper ball is deliberately excluded from shadow casting and receiving while being dragged. Its shadow behavior returns for the thrown ball. The gesture thresholds, launch velocity calculation, and flight simulation remain unchanged.
+To keep stationary shadow maps valid during continuous animations:
+- **Held paper balls** set `castShadow = false` and `receiveShadow = false` while dragged (`preparePaperMeshes`), restoring normal shadows upon release.
+- **Notebook turning leaves** disable shadow casting/receiving to prevent self-shadow acne across closely stacked curved faces.
+- **Fireflies** disable `castShadow` and `receiveShadow` completely rather than forcing shadow map refreshes across the room while flying.
+- **Ceiling light** shade sets `castShadow = false` to avoid magnifying oversized ceiling silhouettes from nearby fill lights, and exits its `InstancedMesh` wire update early once `wireSettled` becomes true.
 
-Firefly meshes cast but do not receive shadows. Because their parent transforms move continuously, they opt into a lower-priority shadow interval of `1/15` second. This preserves moving silhouettes while preventing the three tiny animated actors from forcing every cached shadow map to refresh at display frame rate.
+### Static instancing, procedural fog, and postprocessing
 
-### Rendering quality
+- **Room shell instancing (`CozyRoom.js`)**: `StaticBlocks` merges 18 room shell, trim, and desk-leg boxes and 8 window frame boxes into two `InstancedMesh` draw batches with per-instance matrices and vertex/instance colors.
+- **Noise-texture fog (`CityFog.js`)**: Replaced 18 procedural planes computing 12 `sin()` hash ops per fragment with 7 planes sampling a single cached `128×128` tileable 2-octave `DataTexture` (`RedFormat`, `RepeatWrapping`), clipping fragments with `worldZ >= -3.5` and fading smoothly from `-5.5` to `-3.5` so clouds stay strictly behind the window glass regardless of city scale or rotation.
+- **Postprocessing & native WebGL2 MSAA (`NightEffects` in `CityExterior.js`)**: In full-quality mode, `NightEffects` allocates a `HalfFloatType` `WebGLRenderTarget` using native WebGL2 MSAA (`samples = Math.min(4, maxSamples)` when `maxSamples > 0`), only falling back to `SMAAPass` (enabled once lookup textures finish loading) when `samples === 0`. Because 4× MSAA resolves subpixel highlights before bloom, `UnrealBloomPass` adjusts its threshold (`0.9` vs `1.05` non-MSAA) and scales strength by `1.15×` to match visual bloom intensity. The three render-space lens passes (`LensPixelatedPass`, `LensCrayonPass`, `LensSketchPass`) are **lazily instantiated** and inserted before `OutputPass` only when first worn. Viewport resizes update existing composer render targets instead of rebuilding passes.
+- **DPR & `Optimise` mode (`WorkbenchScene.js`, `ProductWorkbench.js`)**: Normal room views render at DPR `1`, raising to `[1, 1.5]` during `notebook || upliance || workBoard` close-ups (and `[1, 1.5]` on `/city`). `Optimise` mode—enabled by default in local development and toggled at bottom center in production—replaces the WebGL context behind a direction-aware opaque cover (`covering` → `loading` until `FirstRoomFrame` observes 4 rendered frames → `revealing`, guarded by a 15-second watchdog). It bypasses postprocessing (`NightEffects`), shadows, WebGL MSAA, extra exterior/firefly lights, dust motes, and background animations, starts at DPR `1`, and uses `AdaptivePerformanceDpr` (ignoring demand-loop idle deltas `> 0.1 s`) to step DPR down toward `0.6` only under sustained `< 42 FPS` load before recovering toward `1` above `57 FPS`. On slow startups (`FpsMeter` measuring `< 20 FPS` within the first 4 seconds), `workbench:slow-start` highlights the Optimise button and displays a 6-second recommendation toast.
 
-The normal postprocessing sequence is scene rendering, bloom, output conversion, and SMAA antialiasing. Three optional glasses passes sit between bloom and output conversion. SMAA is enabled after its lookup textures are ready. Existing render targets resize with the viewport instead of rebuilding the entire pipeline. The general room renders at device pixel ratio `1`; notebook, Upliance, and 2025 WORK / BUILD projector close-ups may increase up to `2` for readable detail. The standalone city workspace uses a device-aware cap of `1.5`.
+### Render-space glasses and zoom-to-eye transitions
 
-The Optimise control is an uncapped performance profile, not an FPS limiter. It bypasses the postprocessing chain, turns off shadows and WebGL MSAA, removes nonessential city/firefly lights and background motion, and begins at DPR `1` even for close-up views. While active frames remain below the target rate, it steps DPR down to a floor of `0.6`; it recovers toward `1` after sustained headroom. Idle gaps in the demand-rendered loop do not count as slow frames, preventing the controller from reducing quality simply because the scene was still.
+Four procedurally constructed pairs of glasses sit beside the sticky-note pad in the 2026 room (`DeskGlasses.js`), each built with clearcoat transparent lenses (`transmission = 0`) and selectable via click or keyboard:
 
-Changing this profile recreates the WebGL scene because antialiasing and related renderer options are construction-time settings. The workbench first fades to an opaque cover, then keeps that cover in place while the replacement scene resolves its primary screens, tracked visual models and textures, and notebook images. A separate `FirstRoomFrame` probe requests and observes four frames after those conditions are satisfied. Only that probe tells `ProductWorkbench` to reveal the replacement, so the projected monitor HTML cannot appear by itself while the Three.js room is still suspended. Visual-loader failures settle the readiness gate rather than trapping the visitor behind the cover, and a 15-second watchdog is a final recovery path rather than the normal timing mechanism. The Optimise hover description previews the exact quality trade, and the opaque cover uses direction-specific status copy: enabling lists the shadows, postprocessing, antialiasing, extra lights, motion, and resolution work being removed; disabling lists the corresponding full-quality features being restored.
+| Desk pair | Visual treatment | Implementation |
+| --- | --- | --- |
+| Vintage round wire | Full-screen backdrop blur | CSS `backdrop-filter: blur(4px)` on `.glassesFullEffect` (remains available in Optimised mode) |
+| Chunky pixel frames | 2.5D pixelation with edges | `LensPixelatedPass` (extends `RenderPixelatedPass` at pixel size `7`, depth/normal edge lighting) |
+| Mismatched pastel frames | Saturated quantized crayon | `LensCrayonPass` (palette quantization, dual diagonal pastel strokes, depth/normal charcoal outlines) |
+| Angular monochrome frames | Graphite sketch shading | `LensSketchPass` (luminance tonal ramp, shadow hatching, Sobel image edges + depth/normal outlines) |
 
-### Render-space glasses
+Putting on any pair triggers a coordinated **zoom-to-eye animation** (`Workbench.module.css`): `.glassesFrames` sweeps upward from below the viewport and scales from `0.45` through `1.05` to `3.4` (`750 ms` `glassesOn`, reversing over `500 ms` on `glassesOff`) while fading the frame out and bringing the full-screen `.glassesFullEffect` or WebGL shader pass (`LensPixelatedPass`, `LensCrayonPass`, `LensSketchPass` outputting full-screen without dual-lens masks) to full opacity (`NightEffects` coordinates `lensCenterY` and `lensOpacity` uniforms). Wearing non-blur glasses in Optimised mode shows an explicit notice (`This lens effect needs full quality`), and opening the monitor or Upliance automatically removes worn glasses.
 
-Four separate pairs of glasses sit beside the sticky-note pad. Each is a real selectable room object with its own desk model and matching worn frame:
+Additionally, `PhotoFrame` computes a `384 × 384` Canvas 2D Sobel edge pass over `/images/workbench-framed-photo.webp` for its resting muted silhouette, cross-fading smoothly (`1.45 s` cubic ease) to the original color photograph when focused.
 
-Optimised mode bypasses the WebGL postprocessing chain, so the pixel, crayon, and sketch lens effects require full-quality mode. Blur remains available because it is implemented with CSS backdrop filtering rather than a render pass. The affected desk hover labels, mascot hint, worn-glasses notice, and Optimise transition copy all state this limitation; selecting the `Optimised` control restores those three effects.
-
-| Pair | Visual treatment |
-| --- | --- |
-| Vintage round wire frames | CSS backdrop blur, clipped to the two lenses |
-| Chunky pixel frames | A reduced-resolution beauty buffer with nearest sampling plus depth- and normal-derived one-pixel edges |
-| Mismatched pastel frames | Quantized, saturated color with layered pastel strokes and geometry-aware outlines |
-| Angular monochrome frames | White/grey tonal shading, graphite hatching, image edges, and depth/normal outlines |
-
-The render-space variants extend Three.js's `RenderPixelatedPass`. They render low-resolution beauty, depth, and normal buffers, then composite the result over the incoming full-resolution frame only inside two screen-space lens masks. Pixel frames use a stepped mask; Crayon uses an ellipse; Sketch uses a squarer angular mask. Their saved tuning values live in `lensSettings.js`, while final room positions live in `propPlacement.js`; no runtime tuning controls ship in the room.
-
-Wearing and removing a pair coordinate CSS and WebGL animation. On entry, the non-blur mask begins below the viewport, moves upward, and increases opacity with the physical frame. On removal, it moves and fades downward with the frame before the pass disables. This avoids the effect appearing at screen center before the glasses arrive or remaining behind after the frame leaves. Reduced motion applies the final state immediately.
-
-The photo frame uses an additional Canvas 2D technique: a Sobel edge calculation produces a muted outline version of the supplied photo. Focusing the frame fades toward the original color image.
-
-**Sources:** [Shadow cache](../components/workbench/shadowCache.mjs), [StationaryShadows](../components/workbench/StationaryShadows.js), [Paper rendering](../components/workbench/paperRendering.mjs), `NightEffects` in [CityExterior](../components/workbench/CityExterior.js), [Pixel lens pass](../components/workbench/LensPixelatedPass.js), [Crayon lens pass](../components/workbench/LensCrayonPass.js), [Sketch lens pass](../components/workbench/LensSketchPass.js), [Desk glasses](../components/workbench/DeskGlasses.js), [PhotoFrame](../components/workbench/PhotoFrame.js).
+**Sources:** [WorkbenchScene](../components/workbench/WorkbenchScene.js), [StationaryShadows](../components/workbench/StationaryShadows.js), [Shadow cache](../components/workbench/shadowCache.mjs), [CozyRoom](../components/workbench/CozyRoom.js), [CityExterior](../components/workbench/CityExterior.js), [CityFog](../components/workbench/CityFog.js), [DeskGlasses](../components/workbench/DeskGlasses.js), [GlassesOverlay](../components/workbench/GlassesOverlay.js), [Pixel lens pass](../components/workbench/LensPixelatedPass.js), [Crayon lens pass](../components/workbench/LensCrayonPass.js), [Sketch lens pass](../components/workbench/LensSketchPass.js), [PhotoFrame](../components/workbench/PhotoFrame.js), [Workbench styles](../styles/Workbench.module.css).
 
 ## 7. Responsive hover without sacrificing precise interaction
 
-An object can contain many meshes. Treating each of them as a hover target creates unnecessary ray intersections and can make the hover state churn as the pointer crosses internal parts.
-
-The room now separates two input paths:
+Treating every mesh inside a multi-part prop as a hover raycast target causes redundant ray intersections and hover label churn across internal submeshes. `InteractiveObject` separates input into two paths:
 
 | Input | Picking strategy | Purpose |
 | --- | --- | --- |
-| Unpressed mouse or pen movement | One cached world-space bounding box for each wrapped interactive object | Stable, inexpensive hover |
-| Clicks, pressed movement and captured drags | Existing mesh targets and picking rules | Preserve specific actions and gestures |
-| Touch | Existing picking path | Preserve touch interaction behavior |
+| Unpressed mouse or pen movement | One cached world-space bounding box per wrapped `InteractiveObject` (`roomHoverOnly`) | Fast, churn-free hover and `Box3Helper` outline |
+| Clicks, pressed movement, and captured drags | Mesh-level targets and precomputed local `roomHitboxes` | Preserves tile clicks, dragging, and `userData.precisePicking` (such as the tearable notebook sheet) |
+| Touch | Existing mesh/object picking rules | Preserves tap interaction |
 
-For ordinary hover, a group-level raycast returns the object as a single target and stops recursive traversal into its children. Existing mesh hitbox optimizations remain available for the other input path, and meshes marked for precise picking, such as the tearable page, retain that behavior.
+`roomEvents` in `WorkbenchScene` marks `state.raycaster.roomHoverOnly` via `isRoomHover()`, allowing `installObjectHover()` to return the wrapped group immediately without descending into child meshes. Static props compute their outline bounds once; `moving` props (notebook, ceiling light, wall notes, projector) update their `Box3` before rendering (`priority = -0.25`) only when world matrices or geometry versions change. Hover label and outline visibility updates are guarded against redundant writes.
 
-The same bounds support the outline. Static objects do not rebuild their outline bounds every frame. Moving objects check descendant transforms and geometry versions, updating the box only when those values change. Hover state writes and outline visibility changes are guarded against redundant updates.
+**Measured microbenchmark (`tests/room-hover.test.mjs` / earlier synthetic check):** 5,000 hover picks against a 200-mesh object took ~89 ms with per-mesh hitboxes vs ~1 ms with the group hover path (isolated CPU benchmark, not full-frame production FPS).
 
-The cursor and its rotating glow share one translated DOM layer. There is no independent trailing position for the glow; hovering changes its rotation. The paper-throw overlay uses a native cursor. Touch and reduced-motion users do not receive the animated custom cursor.
-
-**Measured evidence:** a local synthetic benchmark of 5,000 hover picks against a 200-mesh object took approximately 89 ms using the previous per-mesh hitboxes and 1 ms using the group hover path. This is an isolated CPU microbenchmark, not a production FPS or end-to-end latency result. The visitor's observed smoothness is useful feedback, but broader device performance still needs browser profiling.
-
-**Sources:** [Room hover](../components/workbench/roomHover.mjs), [InteractiveObject](../components/workbench/InteractiveObject.js), [Mesh hitboxes](../components/workbench/roomHitboxes.mjs), [ThemeCursor](../components/ThemeCursor.js), [Hover regression tests](../tests/room-hover.test.mjs).
+**Sources:** [InteractiveObject](../components/workbench/InteractiveObject.js), [Room hover](../components/workbench/roomHover.mjs), [Mesh hitboxes](../components/workbench/roomHitboxes.mjs), [Hover tests](../tests/room-hover.test.mjs).
 
 ## 8. A notebook with physical continuity
 
-The notebook combines generated scratch-work pages, a tear-instruction page, and four supplied doodle images. Screenshot chrome is cropped at render time, and each doodle fills its leaf with its original ruled or white background. Page edges and scraps use colors chosen to match the source paper.
+The notebook combines year-specific procedural scratch-work spreads (`notebookPagesForYear`), a tear-instruction sheet at index 3, and four WebP doodle pages (`doodles-1..4.webp`, reduced 90.5% from PNGs) at indices 4–7. Each year returns eight entries (`2021` Mumbai→Chennai/Pokémon modding/map-to-idea; `2025` graduation/Hash Code/systems/20+ projects; `2026` Upliance/Fibonacci/agent-harness), keeping tear indices and `localStorage` (`cozy-notebook`) state compatible across year transitions.
 
-A canvas texture represents a spread. Left and right textures sample separate halves through texture repetition and offsets. Page turns animate a sheet around the binding; the cover has a separate opening and revisit motion.
+`drawNotebook.js` replaces `9 × 6,500` synchronous Canvas2D grain `fillRect` calls with a single cached `256 × 256` tileable `CanvasPattern` (`getPaperGrainTile()`), draws onto a single transient `1200 × 840` spread canvas, and slices left and right halves into `600 × 840` `CanvasTexture`s (`anisotropy: 4`) instead of duplicating full-spread uploads.
 
-Tearing deforms a subdivided plane. The deformation progressively releases the binding edge and lifts the paper as the drag progresses. Each page has a deterministic tear profile with different widths and notches, so its remaining scrap is stable and distinct.
-
-A successful tear:
-
-1. Records the removed leaf.
-2. Adds a paper ball to a queue.
-3. Keeps the notebook open.
-4. Reveals the next surviving sheet when one exists.
-
-Page navigation skips runs of removed leaves. The visual turn still includes their remaining strips together with the surviving sheet, maintaining the sense that those pages once existed. The reverse-page lookup accounts for consecutive tears. When the final visible sheet has been removed, the backing uses the notebook cover's muted green rather than displaying a stale page image.
-
-The notebook's open state and selected page are stored locally. The torn-page list and ball inventory are React state for the current mounted experience; they should not be described as durable cross-device storage.
-
-**Why it is interesting:** the visual model and the interaction state remain consistent across tearing, backward navigation, and multiple missing leaves.
+Dragging the right page in `Notebook` deforms a `16 × 32` subdivided `PlaneGeometry` via `deformTearingPage()`, releasing the binding edge as drag reaches `tearThreshold` (`max(72, min(width, height) * 0.18)`). Each page has a deterministic ragged scrap profile (`tornEdgeWidth`). Tearing records the leaf in `tornPages`, appends a ball to `paperInventory`, keeps the notebook open, and advances to the next surviving sheet. Reverse navigation and flip animations (`notebookTurnLeaves`, `visibleLeftPage`) skip consecutive torn gaps while still flipping their remaining ragged strips; if every sheet is removed, the backing displays the cover's muted green (`#354d43`) rather than stale paper. Notebook open/page state persists in `localStorage`; torn pages and paper inventory are session React state.
 
 **Sources:** [Notebook](../components/workbench/Notebook.js), [Page data](../components/workbench/notebookPages.js), [Drawing code](../components/workbench/drawNotebook.js), [Paper geometry and navigation](../components/workbench/notebookPaper.mjs), [Notebook tests](../tests/notebook-paper.test.mjs).
 
-## 9. Paper balls and lightweight physics
+## 9. Paper balls, basketball scoring, and lightweight physics
 
-A torn sheet becomes an inventory item. The visitor selects a ball, drags it in the aiming overlay, and releases a flick. The implementation samples recent pointer movement to calculate a screen-relative velocity, then transforms the launch direction through the camera's orientation into world space.
+Torn sheets and the three starter balls (`PaperPile`) enter `paperInventory`. Clicking the pile (or bottom-left ball icon) raises a ball smoothly (`0.32 s` cubic ease) to `PAPER_AIM_DISTANCE = 2.3` in front of the camera (`paperAim.mjs`), opening the `PaperFlick` aiming overlay. Dragging away from the ball rotates the camera within room OrbitControls bounds (`rotatePaperCamera`); dragging on the ball tracks recent pointer samples over a `100 ms` window and launches the ball in camera-aligned world space (`6.534 * clamp(speed / 0.9, 0.4, 2.5)`), with keyboard arrows also supported for accessibility.
 
-The flight simulation is custom, lightweight physics rather than a general rigid-body engine. It applies gravity, drag, desk or floor contact, wall bounds, bounce damping, friction, and velocity-based rotation. Bounded substeps reduce tunnelling during slower frames. Balls eventually enter a sleeping state when movement is small enough.
+`PaperBalls` runs custom lightweight physics (`stepBody` with gravity `9.8`, air drag, desk surface vs floor contact, room wall bounces, rolling rotation, and `1/120 s` bounded substeps to prevent tunneling) until velocity drops below sleep threshold. Thrown balls remain mounted at rest, and `BasketballHoop` / `basketball.mjs` provide swept backboard collision, torus rim collision, and downward crossing detection (`crossedHoop`) calibrated across responsive `hoopForWidth` desktop (`x: -7.85, y: 2.5, z: -2.02`) and mobile (`x: -6.35, y: 2.85, z: -1.86`) placements.
 
-Thrown balls stay mounted, retaining their resting positions. The next inventory item can be used afterward. During aiming, pointer capture keeps the drag connected to the overlay even if the mouse leaves the original ball location.
+Scoring a basket (`onBasket`) drives three coordinated effects over `3,000 ms` (`CELEBRATION_MS`):
+- `useBasketPulse` dips and recovers `DeskLamp` and `CeilingLight` brightness (`celebrationLight`), while `kickLightRope()` nudges the ceiling rope.
+- `Upliance` wakes its lid and LEDs (`celebrating={true}`).
+- `MonitorConfetti` paints a 64-particle `384 × 232` `NearestFilter` confetti canvas burst onto the monitor screen plane (using a static scatter under reduced motion).
 
-The drag performance change targets rendering cost: the held ball does not invalidate stationary shadow maps. Once thrown, its normal shadow behavior is restored. This avoids changing the established throwing mechanic to address a rendering problem.
+Once the final ball is flicked, if the visitor has not yet seen the tear hint (`notebook-tear-hint-shown`), `ProductWorkbench` waits 3 seconds (unless focused elsewhere) and automatically opens the notebook to the tear instruction page (`refillPage`) so visitors discover how to make more balls.
 
-**Sources:** [PaperFlick](../components/workbench/PaperFlick.js), [PaperBalls](../components/workbench/PaperBalls.js), [Paper inventory state](../components/workbench/paperInventoryState.mjs), [Shadow regression test](../tests/paper-rendering.test.mjs).
+**Sources:** [PaperBalls](../components/workbench/PaperBalls.js), [PaperFlick](../components/workbench/PaperFlick.js), [PaperPile](../components/workbench/PaperPile.js), [Paper inventory](../components/workbench/paperInventoryState.mjs), [Paper aim](../components/workbench/paperAim.mjs), [Paper rendering](../components/workbench/paperRendering.mjs), [BasketballHoop](../components/workbench/BasketballHoop.js), [Basketball physics](../components/workbench/basketball.mjs), [MonitorConfetti](../components/workbench/MonitorConfetti.js), [Basket light pulse](../components/workbench/useBasketPulse.js).
 
-## 10. Upliance as an interactive work presentation
+## 10. Upliance CAD optimization and interactive display
 
-The appliance is an optimized CAD-derived model with preserved semantic parts. Its lid remains a separate assembly, light guides can change emission, and the display is replaced with a controlled screen surface.
+The Upliance appliance (`public/models/upliance/interactive.glb`) started as a ~240 MB CAD OBJ assembly (`1,946,197` triangles) with 60 separate flat-color materials. The first simplification pass reduced it to `4,491,216` bytes (`186,504` triangles across `65` draw calls). A second consolidation pass (`PERFORMANCE_FINDINGS.md`, `optimize-upliance.mjs`) merged compatible primitives, baked all 60 `baseColorFactor` hues into `Uint16` normalized `COLOR_0` vertex color attributes under two shared PBR materials (`Body_Matte`, `Body_Metal`) plus `LightGuides` and `ScreenPanel`, simplified geometry, and compressed attributes with `EXT_meshopt_compression`.
 
-Hovering opens the lid and activates the lights and display. Focusing the appliance keeps it awake and presents portfolio work on the physical screen. The work pages combine text and SVG artwork in generated canvas textures. Frame sequences advance after camera arrival, pause their advancement when the document is hidden, and respect reduced motion.
+- **Final `interactive.glb` metrics:** `616,084` bytes (`-86.3%` vs `4.49 MB`), `32,728` triangles (`-82.5%`), and `6` primitives/draw calls (`-90.8%`) while preserving identical bounding box dimensions and separately addressable `JarLid` and `LightGuides` nodes.
 
-The LED ring uses 56 instances rather than 56 separately managed draw objects. The HTML interaction surface is projected onto the physical display, allowing clicks on either side of the screen to change pages. Keyboard arrows also navigate, and clicking outside or pressing Escape returns to the desk.
+Hovering or focusing `Upliance` smoothly lifts `LidPivot` (`-0.57π` rad), illuminates the `LightGuides`, activates a `56`-instance `InstancedMesh` blue LED ring with a single shared `MeshStandardMaterial`, adds a local blue spill `pointLight`, and fades on the angled display panel. Focusing projects a dynamic `clipPath` polygon onto `.uplianceSurface` so clicking left/right halves or pressing Arrow keys cycles four work pages (`overview`, `upliance app`, `upliance mobile app`, `internal tool orchestrator`), pairing text and independently preloaded SVG frame sequences (`1.5 s` interval paused when `document.hidden` or reduced-motion) onto `1200 × 740` `CanvasTexture`s (`anisotropy` up to `8`).
 
-The appliance illustrates portfolio work; it is not connected to a live cooking device or recipe backend.
+**Sources:** [Upliance](../components/workbench/Upliance.js), [Work content](../components/workbench/uplianceWork.js), [Artwork preloader](../components/workbench/uplianceArtwork.mjs), [Appliance optimizer](../scripts/optimize-upliance.mjs), [Model README](../public/models/README.md).
 
-### Model optimization evidence
+## 11. The projected desktop, apps, and mascot
 
-The asset documentation records a reduction from approximately 1,946,197 triangles to 186,504, about a 90.4% reduction. The interactive GLB is documented as 4,491,216 bytes. Optimization combines compatible parts, simplifies geometry, removes unused data, and quantizes attributes while retaining the nodes needed for animation. It does not require an external runtime decoder.
+### Window manager, taskbar, and active applications
 
-The city and other room assets also use optimized textures. Color maps use lossy WebP where appropriate; data maps use lossless encoding, and resized normal maps are renormalized. Source files, attribution, and optimization scripts are retained. These are documented asset-pipeline figures, not claims about current network transfer time.
+`DesktopWorkspace` provides overlapping draggable, resizable, minimizable, maximizable, and focus-ordered `DesktopWindow` instances inside the `1280 × 780` projected coordinate space (`localPoint`), plus a keyboard-accessible right-click `DesktopContextMenu` (toggle icons, refresh icon entrance animation, open apps, show desktop) and taskbar controls. Closing an app unmounts its component; minimizing preserves state; mobile layouts enlarge touch targets (`--mobile-touch`, `--mobile-font`) and switch to plain backdrop geometry.
 
-**Sources:** [Upliance](../components/workbench/Upliance.js), [Work content](../components/workbench/uplianceWork.js), [Asset documentation](../public/models/README.md), [Appliance optimizer](../scripts/optimize-upliance.mjs), [City optimizer](../scripts/optimize-city.cjs), [Room optimizer](../scripts/optimize-room.cjs).
+Active shortcuts and apps in `DesktopWorkspace` (`DC` order):
+- **Portfolio & work:** **My Work** (Upliance, Office Solutions, Cribble Org with handoff to physical Upliance), **Projects** (Go Web Crawler, Personal Portfolio, **MoneyManager** offline-first reverse-engineered Android app built via `javac → D8 → baksmali → Smali` + `Apktool`, Chrome Web Store extensions *LeetCode Classic Dot* and *Tab Reminder*, and open-source PRs), **About Me** (`My Journey`), **GitHub**, **LeetCode** (app button), LinkedIn, and Email. *(Note: the earlier monitor `Photos` shortcut was retired from `DesktopWorkspace`, leaving the physical desk `PhotoFrame` as the room's photograph experience while `/api/photos` and `Photos.js` remain in the repo.)*
+- **AI & simulated system tools:** **AI Assistant** (observability-rich CLI), **Terminal** (session-only virtual Linux filesystem + real authenticated `sudo` MongoDB console), and **Task Manager** (2-second local-only browser/WebGL diagnostics via `collectSystemInformation`, app task killer, and live chapter-aware Room dashboard).
+- **Engineering showcases & attribution:**
+  - **History (`Build Log`, `History.js`):** Embeds the recorded side-by-side comparison video (`/videos/side-by-side-comparison.webm`) from `BENCHMARK_COMPARISON.md`, auto-pausing when the window is minimized or unfocused while preserving manual user pauses (`programmaticPause` ref), alongside headline metrics (`20.85 → 5.49 MB`, `23.8 → 30 FPS`, `183 → 12` heavy stutters `>50 ms`, `91.6 → 58.3 MB` heap) and the top 3 optimization summaries.
+  - **Behind the Scenes (`BTS`, `BehindTheScenes.js`):** An interactive engineering lab window combining: (1) a live embedded `/cars` OrbitControls 3D vehicle studio iframe, (2) a `CatSpriteCarousel` stepping through all 16 desk/monitor cat sprite animations (`autoScroll` pausing on hover, manual frame stepping), and (3) a `/city` studio preview card with direct launcher.
+  - **Credits (`AssetCredits.js` & `DesktopWorkspace.js`):** Renders third-party model attributions inside `.creditsStage` / `.creditsTrack` as a continuous 36-second rolling movie credits sequence (`@keyframes creditsRoll`) that pauses on hover and degrades to a normal scrollable panel under `prefers-reduced-motion`.
 
-## 11. The desktop is a small application environment
+### Stateful SVG `DesktopMascot` and `MusicMascot`
 
-The projected desktop has window state, application focus, minimize and close behavior, dragging, resizing, and taskbar controls. Minimized windows retain their component state; closing a window removes it. Mobile layouts use larger controls and different window geometry rather than simply shrinking desktop controls.
+`DesktopMascot` upgraded from static geometric shapes to **`GitHubMascotSprite`** paired with a procedural pixel-block SVG/CSS `steps(1, end)` animation compiler (`lib/mascotStudioArt.js` + `lib/mascotGithubStates.json`, preserving the `85 × 65` torso and `107 × 86` sprite viewport):
 
-The applications include work and project information, an AI assistant, a terminal, photos, task management, and asset credits. External shortcuts open the supplied professional profiles.
+- **Context-reactive poses:** Automatically switches poses based on desktop state: `greeting-fluid` / `idle-fluid` / `thinking-fluid` on the empty desktop, `waiting-for-you-fluid` when showing a hint, `running-commands-fluid` when `Terminal`, `Task Manager`, `GitHub`, `LeetCode`, or `History` is focused, `using-tool` (`My Work`, `Projects`, `Credits`) or `using-tool-fluid` for other windows, `done-fluid` for 5 seconds when exiting the monitor back to the room, and transitional outro clips (`outro-walk-stop`, `outro-packup`, `outro-ready`).
+- **Music & speech:** `MusicMascot` transitions through `putting` / `on` / `removing` headphone animations when radio playback is enabled after a user toggle. Clicking the mascot cycles unseen room/app hints revealed character-by-character using a synthetic alphabet Web Audio voice (`useMascotVoice`, `mascotVoice.mjs`), paginated dynamically via `CanvasRenderingContext2D.measureText` (`paginateHint`) on mobile after `MascotPixel` loads.
+- **Taskbar stroll & `MonitorCat` interaction:** When no window is open, the mascot strolls along `--walk-look` bounds (`walk` state flipped by `walkDirection`). When `MonitorCat` is active (`window.__monitorCatBounds`), `DesktopMascot` clamps its right walk boundary to `catBounds.left - 14`, becomes progressively more likely over 18 seconds (`sinceHitMs`) to wander toward the cat, emits `monitorcat:mascot-near` on arrival (`waitingForPunch`), and recoils left when receiving `monitorcat:punch-hit` (`justHit`)!
 
-Task Manager opens on its first, default System Information tab, designed as a live diagnostics surface rather than analytics collection. While that tab is selected and the document is visible, lightweight values and a short foreground FPS sample refresh every two seconds; static graphics capability and the expensive isolated-memory probe are cached instead of recreated on every poll. The dashboard groups browser and device capabilities, display state and accessibility preferences, origin-wide storage estimates, network hints, navigation/resource timing, available memory readings, and WebGL limits. Unsupported or privacy-restricted fields say `Not exposed` instead of guessing. Storage is explicitly labelled origin-wide rather than per-tab, memory remains unavailable unless the browser already exposes a suitable API, and no permission prompts are triggered. Values live only in the mounted React component: they are neither persisted nor sent to `/api/visit`. Visitors can refresh immediately or copy a plain-text report to their own clipboard.
+### About Me: pixel room, layout editor, and 3D bridge
 
-The Room tab is a live scene dashboard rather than a static inventory. It resolves the selected timeline chapter and groups the visible scene into environment, live controls, interactive objects, and fixtures. Its cards reflect render quality, city and shared-note readiness, light and radio state, notebook position, worn glasses, projector power, available paper balls, and basket score. Chapter-specific objects are omitted when they are not mounted in the selected year.
+`AboutJourney` presents an interactive SVG desk (`PixelDeskScene`) on a shared `480 × 240` canvas across three cyclic timeline stops (`2021`, `2025`, `2026`; month offsets `2`, `56`, `60`).
 
-The terminal is a browser simulation with a session-only virtual filesystem, command history, completion, path navigation, and supported command parsing. Commands such as `ping` and `sudo` are simulated. It cannot execute host shell commands or access a visitor's files. App listings such as `ps` and `top` reflect open portfolio windows rather than invented operating-system process metrics; the separate Task Manager diagnostics are clearly browser-reported capability estimates.
+- **Single-source manifest & `?pixel-editor=1`:** `pixelRoomLayout.mjs` defines `{ x, y, width, height }` placements per year, transforming both SVG artwork groups (`PixelItem`) and HTML hotspot buttons (`objectBoxAt`, `placePixelBox`). Appending `?pixel-editor=1` to `/after-hours` enables `PixelLayoutEditor` with live sliders, numeric fields, selection outlines, `localStorage` draft persistence (`pixel-room-layout-draft-v3`), and one-click JSON export.
+- **Shared ceiling & projector physics (`ceilingLightBridge.js`, `usePixelCeilingDrag.js`, `projectorMotion.mjs`):** Dragging the 2D pixel ceiling light in `2026` routes SVG-scaled deltas through `ceilingLightBridge.api` into the real 3D Verlet rope simulation in `CeilingLight.js`, while `usePixelFireflies` synchronizes the 2D pixel fixture, quadratic SVG cord curve (`data-pixel-rope`), hotspot transform, striker flicker opacity, and `projectFirefly()` landmark projections (`inverse-distance-squared` weighting from 3D world waypoints onto 2D SVG landmarks) with the live 3D `Fireflies` swarm (`liveFireflies` map). Similarly, dragging the 2026 2D pixel projector uses the same `resistedPull()` hyperbolic curve and damped cosine release as the 3D `WorkBuildBoard` projector.
+- **Year embeds & `WindowBackContext`:** `2021` and `2025` computer monitors embed separately deployed archived portfolios (`portfolioHistory.js`) beside chapter margin notes (`PortfolioYearNotes`); `2026` embeds `/simple` directly inside an in-monitor iframe with 2026 side notes and a full-page link. `WindowBackContext` lets the window `×` button and `Escape` exit in-app close-ups before closing About Me.
 
-The mascot adds stateful feedback: waking, sleeping, walking, exercise, music poses, and hints. Hints use short, single-purpose sentences so the character-by-character presentation does not hold the visitor unnecessarily. The opening rotation points to the radio first, the About Me timeline second, and the Optimise/full-quality toggle third; later hints cover room objects and desktop apps without repeating About Me. Mobile hints are measured with the pixel font and paginated into the available space. They overlay the desktop without resizing the shortcut grid when opened. Its per-letter synthetic voice now plays at 60% of its previous level.
+**Sources:** [DesktopWorkspace](../components/workbench/DesktopWorkspace.js), [DesktopWindow](../components/workbench/DesktopWindow.js), [DesktopContextMenu](../components/workbench/DesktopContextMenu.js), [PortfolioApps](../components/workbench/PortfolioApps.js), [History](../components/workbench/History.js), [BehindTheScenes](../components/workbench/BehindTheScenes.js), [TaskManager](../components/workbench/TaskManager.js), [System diagnostics](../lib/system-info.js), [Terminal](../components/workbench/Terminal.js), [Terminal engine](../components/workbench/terminalEngine.mjs), [AssetCredits](../components/workbench/AssetCredits.js), [DesktopMascot](../components/workbench/DesktopMascot.js), [GitHubMascotSprite](../components/workbench/GitHubMascotSprite.js), [Mascot art compiler](../lib/mascotStudioArt.js), [MusicMascot](../components/workbench/MusicMascot.js), [AboutJourney](../components/workbench/AboutJourney.js), [PixelDeskScene](../components/workbench/PixelDeskScene.js), [Pixel layout manifest](../components/workbench/pixelRoomLayout.mjs), [Pixel fireflies & ceiling sync](../components/workbench/pixelFireflies.js), [Ceiling light bridge](../components/workbench/ceilingLightBridge.js), [Pixel ceiling drag](../components/workbench/usePixelCeilingDrag.js), [WorkBuildBoard](../components/workbench/WorkBuildBoard.js), [Work board tiles](../components/workbench/workBoardTiles.mjs).
 
-**Sources:** [DesktopWorkspace](../components/workbench/DesktopWorkspace.js), [DesktopWindow](../components/workbench/DesktopWindow.js), [Terminal engine](../components/workbench/terminalEngine.mjs), [TaskManager](../components/workbench/TaskManager.js), [DesktopMascot](../components/workbench/DesktopMascot.js), [Mascot behavior](../components/workbench/mascotBehavior.mjs), [Mascot voice hook](../components/workbench/useMascotVoice.js), [Voice synthesis](../components/workbench/mascotVoice.mjs).
+## 12. Lighting, fireflies, dust motes, and room props
 
-### About Me: a pixel room through time
+- **Draggable hanging ceiling light (`CeilingLight.js`, `lightRope.mjs`):** A 32-segment constrained Verlet rope (`1/120 s` substeps in full quality, `1/60 s` and 12 constraint iterations in Optimised mode) suspends the bar fixture (`HANG_HEIGHT = 7.2`, ceiling `24`), settles to sleep when quiet (`wireSettled` early-out skips `InstancedMesh` updates), and updates an `InstancedMesh` of 32 cylinder segments plus shade tilt (`±0.3` rad). Dragging uses pointer capture on a camera-facing plane; basketball scores call `kickLightRope()`, and a firefly strike triggers an asymmetric dual-dip flicker (`53 → 0.06× → 0.86× → 0.025× → recover`).
+- **Firefly swarm (`Fireflies.js`, `fireflyChoreography.mjs`):** Three `SkeletonUtils.clone` instances of `/models/firefly/optimized.gltf` (`2,310` tris, `38` joints, 512/256px WebP maps) follow a 36.5-second `CatmullRomCurve3` choreography across plant, monitor, chair, Upliance, ceiling light, and radio. Only one `strikerLight` (`pointLight` hoisted outside `<Suspense>`) illuminates surfaces along the striker's route; firefly meshes disable shadow casting/receiving, tick via a `45 ms` interval (`!document.hidden`), and pause automatically when `roomFocused || reduced || optimised`.
+- **Plant dust motes (`DustMotes.js`):** Renders 36 additive radial sprite points (`32×32` cached `CanvasTexture`) slowly rising and swaying around the floor plant (`[-6.65, 0.2]`), hidden/paused in `2021`, `roomFocused`, `reduced`, or `optimised` modes.
+- **Radio (`Radio.js`):** Starts off on entry, begins playback (`cozy-nordic-quiet-spot.m4a`) inside user gesture handlers (`RADIO_VOLUME` scaled by `musicVolume`), emits a brief Web Audio bandpass-filtered white-noise static burst (`1400 Hz`, `140 ms`) on toggles, animates three floating transparent 3D music notes, and smoothly fades out over `520 ms` when transitioning into the `2021` room before hiding.
+- **Stool & drawer (`Stool.js`, `GlassesDrawer.js`):** `Stool` procedurally elongates its lower legs by 30% in world space below `seatBase = 2.5` while keeping the upper seat undeformed; `GlassesDrawer` slides along Z with quintic easing.
+- **Note on retired props:** Earlier iterations included an exterior AC-130 `FlyingPlane` in `WorkbenchScene` and a subway station; both were retired from the live room (replaced by the distant skyline, bridge, traffic, and elevated multi-track trains).
 
-About Me fills the monitor with an SVG desk scene and a compact year selector. Its artwork uses stepped paths, supplied profile and internship logos, CSS Modules, and the bundled pixel font. It adds no rendering library or sprite-sheet dependency. A decorative loading bar and opening zoom introduce the room; the bar is timed presentation, not download progress.
+**Sources:** [CeilingLight](../components/workbench/CeilingLight.js), [Light rope physics](../components/workbench/lightRope.mjs), [DeskLamp](../components/workbench/DeskLamp.js), [Fireflies](../components/workbench/Fireflies.js), [Firefly choreography](../components/workbench/fireflyChoreography.mjs), [DustMotes](../components/workbench/DustMotes.js), [Radio](../components/workbench/Radio.js), [Stool](../components/workbench/Stool.js), [GlassesDrawer](../components/workbench/GlassesDrawer.js).
 
-Each logical SVG item is positioned through `pixelRoomLayout.mjs` on the shared 480 × 240 scene. The `2021`, `2025`, and `2026` sections expose copy-paste-friendly `{ x, y, width, height }` entries for the window, desk, lamp, notebook, computer, WORK / BUILD board, radio, chair, and year-specific props. `PixelDeskScene` applies the same transform to the art and derives interactive hotspot bounds from it, so repositioning or resizing an item does not require editing path data or manually realigning its button. Omitting an item from a year hides it. The source bounds live separately in `PIXEL_ITEM_BOUNDS` and normally do not need art-direction edits.
+## 13. Streamed AI assistant CLI, observability, and visitor context
 
-Appending `?pixel-editor=1` to the portfolio URL enables the owner layout editor without exposing controls in the ordinary experience. The editor supports SVG-item or dropdown selection, live `x`, `y`, `width`, and `height` sliders with numeric inputs, a selection outline, per-year/all-year reset, and a copy-ready JSON block containing every year. Drafts persist locally under `pixel-room-layout-draft-v3`, so a refresh does not discard unfinished placement work. Interactive object clicks select their owning item while editor mode is active rather than triggering the room action.
-
-Example final-position handoff:
-
-```js
-'2025': {
-  lamp: { x: 121, y: 113, width: 54, height: 53 },
-  notebook: { x: 156, y: 148, width: 51, height: 24 },
-  'work-board': { x: 308, y: 92, width: 57, height: 69 },
-}
-```
-
-The timeline has three major stops, represented internally as month offsets `2`, `56`, and `60`. Previous/next buttons and arrow keys cycle through **2021 → 2025 → 2026 → 2021**, including reverse wrapping. Animation direction follows the selected arrow even when the year wraps. Navigation is guarded during the introduction and active transition.
-
-| Chapter | Scene and content |
-| --- | --- |
-| 2021 | The shared monitor, chair, keyboard, left-drawer desk and toggleable desk lamp, plus a notebook, daylight window and chalk height mark at 5′2″. The notebook presents school and college beginnings, entrance exams, Pokémon modding, and doodles. |
-| 2025 | The same monitor, chair, keyboard, drawer desk, window, lamp and notebook positions. The WORK / BUILD board sits separately at `{ x: 308, y: 92, width: 57, height: 69 }`. The plant and radio use their 2026 placements, the window is rainy, and the height mark reads 5′4″. |
-| 2026 | The same persistent furniture and notebook/lamp positions plus a night window, floor-standing plant, hoop, desk radio, sticky notes, ceiling light above upliance, a small generic faceless portrait replacing the WORK / BUILD board, a supplied Upliance logo badge on the appliance, and a 5′6″ mark. Object placement follows the corresponding 3D room. |
-
-`Presence` retains departing year-specific SVG groups until the half-second transition finishes. CSS keyframes scale those items through intermediate pop-in and pop-out shapes, with staggered arrivals contained within the same 500 ms interval. The WORK / BUILD board is logically limited to 2025, so it now receives the same pop-out treatment when leaving that chapter instead of disappearing after the layout swap. The monitor, chair, keyboard, drawer desk, lamp and notebook reuse the same positions without presence animations. Window weather crossfades with the year. Reduced motion skips these transitions and the introduction. SVG artwork is paired with labelled HTML buttons positioned over interactive objects; hotspot coordinates follow their owning layout items. The pixel lamp's lit state follows the physical desk lamp, and its hotspot invokes the registered 3D lamp action in every year. Removing the WORK / BUILD item from 2026 also removes its associated historical-board hotspots.
-
-The 2021 and 2025 monitors embed separately deployed historical portfolios, with chapter notes beside them and an external full-page link. Their URLs and Git history references are maintained in `portfolioHistory.js`. Embedding still depends on the remote deployment allowing framing and public access; the parent app cannot override a remote framing policy. The 2026 monitor instead performs a 1.2-second zoom, closes About Me, and returns to the real 3D room—the current portfolio.
-
-The early notebooks open into a single illustrated two-page spread rather than a multi-page reader. LeetCode opens a zoom followed by a dashboard of supplied screenshot values, including 534 solved problems and a contest rating of 1,471. GitHub displays the shared contribution list for Kestra, MCPJam Inspector, and Claude Agent SDK for Python. Both views identify saved data: they do not fetch live statistics or claim the numbers and contribution statuses are verified snapshots of the selected year.
-
-The window's `WindowBackContext` lets an open detail register a back action. The window × and Escape return from details before closing About Me; focus returns to the selected room object. In 2026, the notebook and upliance hand control to their physical 3D counterparts while preserving the mounted app for the return trip. Radio and ceiling-light clicks call registered room actions, and their displayed states follow the real room controls.
-
-**Sources:** [AboutJourney](../components/workbench/AboutJourney.js), [PixelDeskScene](../components/workbench/PixelDeskScene.js), [Timeline and object data](../components/workbench/journeyTimeline.mjs), [JourneyNotebook](../components/workbench/JourneyNotebook.js), [LeetCodeSnapshot](../components/workbench/LeetCodeSnapshot.js), [Contributions](../lib/contributions.js), [Portfolio history](../components/workbench/portfolioHistory.js), [Journey styles](../styles/AboutJourney.module.css).
-
-## 12. Lighting sound and smaller physical interactions
-
-The hanging light has a simulated rope with connected segments and a moving fixture. Dragging changes its motion, and the simulation can settle to sleep. Instanced cord segments visualize the changing rope without creating a new object for each segment on every frame.
-
-The radio starts off, including when entering from Home. Playback begins directly inside the radio's click, tap, or keyboard activation so it follows browser interaction rules. Leaving the room disposes playback resources. Radio toggles also produce a short static effect using Web Audio. The looped music level is set independently and is 50% below its previous room mix.
-
-Three rigged fireflies add a small procedural story to the room. Each instance is a skeleton-safe clone of the same low-poly GLTF, with independent wing speed, route pacing, hover frequency, animation timing, and formation offsets. The imported model is normalized to a maximum dimension of `0.1232` scene units. Its geometry is already approximately 1,900 triangles, so optimization preserves the rig rather than decimating it. The two largest base-color maps were reduced from 2048×2048 to 512×512, bringing the complete local model directory from approximately 3.2 MB to 1 MB. These are asset-directory measurements, not network-transfer timings.
-
-Their 36.5-second choreography uses five-second travel phases but limits the stop at the end of the monitor to 1.5 seconds. The group begins above the plant, crosses the desk, and circles the monitor before two continue to Upliance while the third travels to the chair, switches from its flight clip to its landed-idle clip, and walks a small three-second path across the seat. At Upliance, one of the pair flies upward toward the outside edge of the ceiling-light shade rather than its central cord. The collision uses a fast ease-out trajectory and a temporary body roll to throw the insect backward, applies an impulse to the existing rope simulation, and produces two unequal extended flicker dips across the bulb material, spotlight, and fill light before the insect returns to its companion. The chair firefly then takes a slower seven-second route toward the radio while the pair begins its five-second return, allowing the three to reunite there before returning to the plant. Catmull–Rom curves provide the larger paths. Per-firefly nonlinear pace offsets preserve common departure and arrival points while letting individuals lead or trail in between; distinct wing speeds and sinusoidal hover frequencies further prevent synchronized-looking motion. Reduced-motion mode leaves the group stationary near the plant.
-
-Their model meshes are cast-only shadow participants: `castShadow` is enabled while `receiveShadow` remains disabled. The shared stationary-light cache samples their continuous movement at 15 FPS and still forces a final refresh after motion settles.
-
-Each firefly combines the model's emissive material with a small tone-mapping-independent emissive core and a local point light. The existing bloom pass turns the core into a soft halo, while the point light lets the insects subtly illuminate nearby surfaces throughout the route. Their bodies do not receive shadows, preserving their glow and local illumination. Because this is a continuously active animation, it requests frames from the otherwise demand-rendered scene while enabled. The model is **Lowpoly Firefly** by Caledhril, licensed under CC BY 4.0; its attribution is also exposed in the desktop Credits application.
-
-Other interactions include four directly wearable glasses pairs on the desktop, a city view with a flying aircraft, and generated paper surfaces for notes. These details demonstrate lifecycle management: animations, render targets, audio, streams, and event listeners need cleanup as well as startup.
-
-**Sources:** [CeilingLight](../components/workbench/CeilingLight.js), [Radio](../components/workbench/Radio.js), [Fireflies](../components/workbench/Fireflies.js), [Firefly license](../public/models/firefly/license.txt), [Asset credits](../components/workbench/AssetCredits.js), [DeskGlasses](../components/workbench/DeskGlasses.js), [GlassesOverlay](../components/workbench/GlassesOverlay.js), [FlyingPlane](../components/workbench/FlyingPlane.js).
-
-## 13. A streamed portfolio assistant
-
-The assistant is available through the website UI and the desktop app. The browser sends a question and a bounded conversation history to `/api/about`. The server combines a system instruction, curated résumé text, and a maintained repository description before requesting streamed generation.
+The assistant shares one React component (`AboutChat`) and API endpoint (`/api/about`) across Simple (flip card paired with illustrative `AssistantJourney`) and After Hours (terminal-style AI CLI).
 
 ```mermaid
 sequenceDiagram
-    participant UI as Assistant UI
-    participant API as API route
-    participant Model as Gemini
+    participant UI as AboutChat UI / CLI
+    participant Info as system-info / analytics
+    participant API as /api/about
     participant DB as MongoDB
-    UI->>API: Question and bounded history
-    API->>API: Validate and rate limit
-    API->>DB: Start chat activity record
-    API->>Model: Curated context and conversation
-    Model-->>API: Generated text chunks
-    API-->>UI: SSE delta events
-    API-->>UI: Done or error event
-    API->>DB: Store response mode and completion status
+    participant Gemini as Gemini Stream
+    UI->>Info: Collect device snapshot if visitor-info query
+    UI->>API: Prompt, bounded history (≤8), temp, optional visitorContext
+    API->>API: Validate, rate-limit (15/min/IP), sanitize visitorContext
+    API->>DB: Lookup visitHistory (2s timeout) + start chatbot_requests record
+    API->>Gemini: System instruction + résumé + repo + visitorSummary
+    Gemini-->>API: Stream chunks
+    API-->>UI: SSE delta / done / error events
+    API->>DB: Store response, tokens, latency, finishReason
+    API->>Alerts: notifyChatResponse via ntfy (completed only)
 ```
 
-The response uses Server-Sent Events with `delta`, `done`, and `error` messages. The browser reconstructs events across network chunks rather than assuming each network read contains a complete message. Disconnects abort provider work, and timeout handling bounds request lifetime. After the stream is consumed, the final aggregated Gemini response contributes provider-reported prompt, candidate, and total token counts plus its finish reason. The `done` event also carries the configured model and server duration; the browser adds request-to-first-text and full round-trip timing.
+### CLI harness and observability controls (`AboutChat.js`)
 
-Simple keeps the conversational assistant card. The After Hours monitor presents the same state and endpoint as a terminal-style AI CLI. Its runtime strip shows model, SSE transport, bounded context use, and session token totals. Every completed assistant turn has an observability row for input/output/total tokens, server latency, time to first text, round-trip latency, and finish reason. The server-owned master prompt is available from `GET /api/about` and displayed in a read-only expandable file view; résumé and repository knowledge are not included in that response. Local `/help`, `/prompt`, `/model`, `/stats`, and `/clear` commands do not enter model history. The input supports command recall, multiline prompts, and request cancellation. `GET /api/about` also reports whether a provider key is configured, so the CLI identifies résumé fallback as its active engine instead of claiming the configured Gemini model is ready. Fallback turns report their reason and unavailable token counts instead of fabricated estimates. Generated replies accept either the project-specific `GEMINI_KEY` name or the conventional `GEMINI_API_KEY` alias.
+- **Slash commands & controls:** Embedded CLI mode supports `/help`, `/prompt` (fetches read-only server `masterPrompt` via `GET /api/about` without exposing résumé/repo text), `/model`, `/temp <0.1–1.0>` (also cyclable in the header status strip between `0.2`, `0.4`, and `0.8`), `/trace` (toggles raw SSE event timeline logs `+t ms request_start / first_token / done`), `/stats`, `/clear`, `Tab` command completion, `↑`/`↓` command history recall (last 30 inputs), multiline `Shift+Enter`, and in-flight cancellation (`AbortController` / `^C`).
+- **Metrics, rich formatting, & action chips:** Completed turns display a proportional TTFT-to-total visual timeline bar, `in` / `out` / `total` provider tokens, estimated `tok/s`, `server` latency, `ttft`, `round-trip`, and `finish` reason. `FormattedMessage` renders fenced code blocks, bold, inline code, links, and lists; `replyActions()` extracts up to 3 contextual action chips (`Explore Upliance ↗`, `Open Projects ↗`, `Open BTS ↗`, `Open GitHub ↗`, `Open LeetCode ↗`, `Open My Work ↗`) that either open desktop apps directly in After Hours or link to `/simple` / profiles.
+- **Deterministic fallback with simulated streaming:** When no provider key is set (`providerConfigured === false`) or Gemini fails before sending any delta, `/api/about` streams a `resume` fallback answer (`resumeAnswer` or `visitorFallbackAnswer`) tagged with unavailability reasons rather than fabricated token counts. `AboutChat` detects topic keywords (`cachedCardMeta`) to render categorized fallback badges/tags and reveals cached text 3 words at a time every `18 ms` so fallback replies stream smoothly rather than flashing instantaneously.
 
-If generation fails before any text arrives, the server can provide a labelled curated résumé answer. The fallback metadata distinguishes a missing server key from provider unavailability without exposing secrets or raw provider errors. A failure after partial output produces an interruption message instead of silently replacing the existing reply.
+### Opt-in visitor context pipeline (`visitor-question.mjs`, `visitor-context.mjs`)
 
-Important implementation limits:
+When a visitor asks what the site knows about them (matched by `VISITOR_INFO_PATTERN` in `visitor-question.mjs`, e.g., `"What do you know about me?"`, `"What is my IP / city / GPU?"`), `AboutChat` calls `collectVisitorDeviceInfo()` (skipping the 700 ms FPS sample) and `getSessionActivity()`, attaching an optional `visitorContext` payload:
+1. On the server, `sanitizeVisitorContext()` strictly allowlists 25 scalar fields (`browser`, `platform`, `cores`, `memory`, `gpuRenderer`, `viewport`, `screen`, `storageUsed`, etc.) and strips control characters, capping `sessionInteractions` (`0–10000`).
+2. `extractServerVisitorInfo()` resolves IP (trusting `x-vercel-forwarded-for` / `x-forwarded-for` only when `process.env.VERCEL === '1'`), decodes Vercel geo headers (`x-vercel-ip-city`, `country`, `timezone`), and maps `IN-*` region codes via `INDIA_REGIONS`.
+3. `lookupVisitHistory()` hashes the IP with SHA-256, queries `visitor_totals` and `visitor_activity` with `maxTimeMS: 2000`, and passes either formatted context to Gemini's `systemInstruction` or generates a structured deterministic `visitorFallbackAnswer()` when Gemini is unavailable.
 
-- The endpoint uses curated text context, not a vector database or live repository retrieval.
-- Prompt instructions constrain intended behavior but are not a guaranteed security boundary.
-- The model identifier can be configured server-side; naming a configured model does not prove provider availability.
-- Rate limiting is process-local, not distributed across all server instances.
-- The visual assistant-journey replay is illustrative, not live model-internal telemetry.
-- The UI conversation is not restored from server history after a reload, even though chat activity is recorded server-side.
-- Provider token counts describe the complete submitted context, including system instruction and bounded history, not only the visitor's latest sentence.
+**Implementation limits:** Curated text context only (no vector DB or live repo retrieval); rate limiting (`15 req/min/IP`) is process-local; `chatbot_requests` records persist best-effort in MongoDB without IP addresses and notify `ntfy` only on completed runs.
 
-**Sources:** [AboutChat](../components/AboutChat.js), [Assistant API](../pages/api/about.js), [Profile knowledge](../lib/profile.js), [Curated context](../lib/assistant-context.js), [Chat activity](../lib/chat-activity.js), [AssistantJourney](../components/AssistantJourney.js).
+**Sources:** [AboutChat](../components/AboutChat.js), [Assistant API](../pages/api/about.js), [Visitor context builder](../lib/visitor-context.mjs), [Visitor question matcher](../lib/visitor-question.mjs), [System diagnostics](../lib/system-info.js), [Profile knowledge](../lib/profile.js), [Curated context](../lib/assistant-context.js), [Chat activity](../lib/chat-activity.js), [AssistantJourney](../components/AssistantJourney.js).
 
-## 14. Shared notes photos and ownership
+## 14. Shared notes, ownership, and photo pipeline
 
-### Notes on the wall
+- **Wall notes (`StickyNotes.js`, `NoteProjection.js`, `useStickyNotes.js`, `/api/wall-notes`):** Sticky notes are active in the `2025` room. Writing and editing project an interactive HTML paper editor (`512 × 512`) onto the desk pad or wall note plane (`NoteProjection`, using a hoisted `PIXELS_MATRIX` and skipped DOM writes when unchanged). Notes render deterministically onto `512 × 512` `CanvasTexture`s with paper fibers, creases, folded corners, and creation dates (`noteDate`), dragging along the wall plane (`z = -3.075`) with width-responsive `clampNotePosition`. MongoDB stores up to 200 latest notes (`≤ 240` chars), polling every `15 s` while visible and idle; mutations authenticate via SHA-256 hashes of browser ownership tokens (never returned in reads) and use insert-only IDs for retry idempotency.
+- **Photos (`Photos.js`, `/api/photos`):** Retains validated JPEG/thumbnail storage (`≤ 1280 px`, `< 600 KB`, `320 px` thumbnails) in MongoDB with cursor pagination (`40` per batch), `nosniff` image headers, explicit camera stream teardown on blur/unmount, and browser-token ownership deletion. While removed from the projected monitor shortcut grid, the endpoint and `AdminView` collection remain active.
 
-Wall notes are real shared data backed by MongoDB. Visitors write text on a projected paper editor, then place it on the room wall. The editor's projection uses the sticky-note pad's final position, rotation, and scale, so the HTML writing surface and its 3D source remain aligned. Its hover wrapper updates world bounds when the pad transform changes. Moving a wall note intersects the pointer ray with the wall plane and clamps the resulting coordinates to the allowed area.
+**Sources:** [StickyNotes](../components/workbench/StickyNotes.js), [NoteProjection](../components/workbench/NoteProjection.js), [Notes hook](../components/workbench/useStickyNotes.js), [Notes API](../pages/api/wall-notes.js), [Photos](../components/workbench/Photos.js), [Photos API](../pages/api/photos.js).
 
-Ownership uses a browser token whose hash is stored with the record. Read responses expose whether that browser can edit a note, without returning the stored ownership hash. Mutations filter by both note ID and owner hash. Repeated creates use the same ID and insert-only fields, preventing duplicate notes during retries.
+## 15. Analytics, live India visit alerts, and the admin boundary
 
-This is browser ownership, not a user account system. Clearing the browser token loses those editing rights. Polling refreshes shared state while respecting visibility and editing activity.
+- **Client batching & server deduplication (`/api/visit`, `visitor-analytics.js`):** Tracks route views, semantic interactions (`data-analytics="semantic"` prevents duplicate generic clicks inside monitor apps), room state changes (`useTrackedState` skips initial baseline setup), and typed drafts/commands (redacting `sudo` credentials and omitting photo bytes). Events batch every `4 s` and flush via beacon on hide; `visit.js` accepts production requests only (`VERCEL_ENV === 'production'`), rejects bots and cross-site origins, and atomically updates `visitor_activity` using MongoDB pipeline `$max` on `durationSeconds`/`activeSeconds` and `$slice` (`1,000` events) on `$setUnion` of events so retries never double-count.
+- **Live India visit timelines (`lib/photo-notifications.js`):** When an India visit (`country === 'IN'`) lands or appends events/duration, `notifyIndiaVisit()` sends a best-effort `ntfy` update keyed by `sequence_id: visitId`, summarizing state, landing path, elapsed vs active duration, and a chronologically sorted `formatTimeline(events)` log (`HH:MM:SS` IST, truncated from the front to stay within `3,000` characters). Separate ntfy alerts fire once on new photo uploads, new sticky-note inserts, and completed chat requests (`3 s` timeout, no retry queue).
+- **Authenticated admin console (`AdminView.js`, `AdminVisitors.js`, `/api/admin/*`):** Completely separate from simulated terminal commands. Typing `sudo <numeric password>` in `Terminal` hides the input as `type="password"`, strips credentials from history/analytics, and hits `/api/admin/session` (`scrypt` + constant-time verification, `5` attempts / `15 min` process-local limiter, HMAC-signed `15 min` `HttpOnly` `SameSite=Strict` cookie). `AdminView` queries `/api/admin/data` across 5 allowlisted collections (`visitor_activity`, `chatbot_requests`, `visitor_totals`, `wall_notes`, `photos`) with fixed sort-field allowlists, `80`-char regex-escaped search, pagination (`25` records; per-IP visit timelines in pages of `10`), and IST/UTC timestamps while omitting photo binary payloads and ownership hashes.
 
-### Photos and camera capture
-
-The Photos app supports image selection and browser-camera capture. A captured image is previewed before explicit sharing. Camera tracks are stopped when the relevant view is no longer active. The client produces bounded JPEG images and thumbnails; the server validates encoded size, JPEG structure, and dimensions before storing binary data.
-
-The gallery uses cursor pagination with creation time and ID, returning batches of 40. Browser ownership controls deletion. The API validates requests, bounds writes, and avoids exposing owner hashes in public records.
-
-**Sources:** [StickyNotes](../components/workbench/StickyNotes.js), [Note projection](../components/workbench/NoteProjection.js), [Notes hook](../components/workbench/useStickyNotes.js), [Notes API](../pages/api/wall-notes.js), [Photos](../components/workbench/Photos.js), [Photos API](../pages/api/photos.js), [Database connection](../lib/mongodb.js).
-
-## 15. Analytics notifications and the admin boundary
-
-The portfolio tracks semantic interactions, route views, visit duration, and visible-tab active time. Events are batched, and page-exit beacons improve the chance of sending final activity. Server-side records deduplicate batches and merge cumulative durations rather than simply adding every retry.
-
-About Me uses this same event pipeline: `journey_open`, `journey_year`, `journey_object`, `journey_back`, `journey_link`, and `journey_enter_portfolio`. Targets identify the chapter, object, year transition, or contribution project. Link tracking covers the archive full-page links and GitHub/detail links wired in `AboutJourney`; it does not observe navigation inside the external iframes. Object events record requested actions, not proof that a remote page loaded or a physical transition completed.
-
-These metrics have limits: an IP address is not a unique person, visible-tab time is not guaranteed attention, and beacon delivery is not guaranteed. Interaction analytics avoid typed arguments and message contents; chat questions and responses are stored separately as chat activity. The privacy page describes the data practices.
-
-Notifications are server-side, best-effort ntfy requests with a timeout. A notification failure does not turn a successful data write into a failed upload. There is no durable retry queue in the current notification helper.
-
-There is also an authenticated admin data path, separate from simulated terminal privileges. Password verification uses scrypt and constant-time comparison. Sessions use an HMAC-signed, expiring cookie with HttpOnly and SameSite restrictions, and Secure in production. Admin data queries authenticate first, use an allowlist of collections, paginate results, and omit selected large or ownership fields.
-
-The terminal-launched admin console provides dataset-wide observability rather than page-local table controls. Each collection exposes an explicit server-side sort allowlist, ascending or descending order, an 80-character escaped text search across collection-specific fields, refresh timestamps, result counts, and pagination. Visitor activity remains grouped by IP with aggregate visits, active time, and interaction counts; matching visits can be searched before grouping, then expanded into paginated per-IP timelines. The API maps public sort names to fixed MongoDB fields and constructs escaped literal regular expressions, preventing arbitrary field selection or operator injection.
-
-This is an important distinction: simulated `sudo` does not grant access to server data. The real admin APIs enforce their own authentication.
-
-**Sources:** [VisitorAnalytics](../components/VisitorAnalytics.js), [Client analytics](../lib/visitor-analytics.js), [Visit API](../pages/api/visit.js), [Notifications](../lib/photo-notifications.js), [Admin authentication](../lib/admin-auth.js), [Admin session API](../pages/api/admin/session.js), [Admin data API](../pages/api/admin/data.js), [Admin console](../components/workbench/AdminView.js), [Visitor drill-down](../components/workbench/AdminVisitors.js), [Admin styles](../styles/AdminView.module.css), [Privacy page](../pages/privacy.js).
+**Sources:** [VisitorAnalytics](../components/VisitorAnalytics.js), [Client analytics](../lib/visitor-analytics.js), [Tracked room state](../components/workbench/useTrackedState.js), [Visit API](../pages/api/visit.js), [Notifications](../lib/photo-notifications.js), [Admin auth](../lib/admin-auth.js), [Admin session API](../pages/api/admin/session.js), [Admin data API](../pages/api/admin/data.js), [AdminView](../components/workbench/AdminView.js), [AdminVisitors](../components/workbench/AdminVisitors.js).
 
 ## 16. Accessibility and responsive interaction
 
-The experience includes keyboard selection for room objects, Enter activation, Escape exits, visible focus treatment, and semantic application controls. The persistent bottom room status shows hover or navigation context without repeating the former visible Enter-activation tip; keyboard instructions remain in the room's accessible label. Notebook text has a screen-reader representation rather than relying entirely on canvas textures. Hidden or inactive desktop regions use accessibility and interaction attributes to avoid exposing the wrong face or screen as active.
+The portfolio pairs visual spatial interactions with accessible alternatives: keyboard object cycling across active chapter objects (`availableRoomObjects` gated by `roomHasObject(roomYear)`), `Enter`/`Space` activation, `Escape` returns, `aria-live` status announcements for room year swaps, Optimise covers, Upliance work pages, and mascot hints, plus screen-reader `<article>` text mirroring the active 3D notebook spread. Touch users receive larger mobile monitor dimensions, `touchAction: 'none'` camera mappings, and mobile-repositioned hoop/projector framing (`MOBILE_HOOP_POSITION`, `MOBILE_WORK_BOARD_FRAME_OFFSET = 2.65`, `MOBILE_WORK_BOARD_LOOK_DOWN = 3`). `prefers-reduced-motion: reduce` disables animated transitions, CSS frame zooms, custom cursors, rolling credits motion, and ambient particle/sprite loops. Simple remains the zero-WebGL, conventional accessible counterpart.
 
-Touch interaction uses its own camera mappings and larger controls. Reduced-motion preferences affect camera movement, animation, and custom cursor behavior.
+**Sources:** [ProductWorkbench](../components/workbench/ProductWorkbench.js), [DesktopWindow](../components/workbench/DesktopWindow.js), [Basketball physics](../components/workbench/basketball.mjs), [Workbench styles](../styles/Workbench.module.css).
 
-These are implemented accommodations, not evidence of a completed accessibility audit. The spatial room still needs keyboard, screen-reader, contrast, zoom, and mobile-device testing. The Simple experience provides a conventional route to the same professional information.
+## 17. Verification, test coverage, and coding practices
 
-## 17. Verification and technical claims
+The repository includes 16 targeted Node test suites (`tests/*.test.mjs`) covering deterministic core logic without requiring a headless WebGL GPU context:
 
-The repository contains targeted tests for the virtual terminal, wall-note validation, notebook navigation and tearing, held-paper shadow behavior, and hover picking and bounds caching.
+- `artwork-loading.test.mjs`, `upliance-artwork.test.mjs` — SVG preload priority and fallback behavior.
+- `city-shutter.test.mjs` — GLTF dependency URL extraction, monotonic byte progress, and shutter slat kinematics.
+- `window-zoom.test.mjs` — window FOV scaling and exponential zoom stepping.
+- `room-hover.test.mjs`, `shadow-cursor-hover.test.mjs`, `shadow-motion.test.mjs` — coarse group-hover vs precise click picking, outline bounds caching, shadow cursor hysteresis, and stationary shadow invalidation.
+- `notebook-paper.test.mjs`, `paper-aim-flow.test.mjs`, `paper-pile.test.mjs`, `paper-rendering.test.mjs`, `basketball.test.mjs` — page deformation, multi-tear skipping, inventory consumption, held-ball shadow exclusion, and hoop scoring geometry.
+- `note-placement.test.mjs`, `wall-notes.test.mjs` — wall clamping, validation, and browser-token ownership.
+- `terminal-engine.test.mjs`, `visitor-context.test.mjs` — virtual filesystem parser, visitor-question regex matching, sanitization, and fallback summaries.
 
-```bash
-npm run lint
-node --test tests/*.test.mjs
-npm run build
+### Coding practices maintained in this codebase
+
+- Keep authored visual constants in source manifests (`propPlacement.js`, `lensSettings.js`, `citySettings.js`, `pixelRoomLayout.mjs`, `roomYears.mjs`) and strip temporary tuning UIs once accepted.
+- Separate React mode state from `useFrame` mutation refs (`transition`, `simRef`, `projection`, `lastProjection`, `rope`, `pixelDrag`) so rendered frames never trigger React re-renders.
+- Bound every allocated resource with explicit cleanup (`dispose()` on procedural geometries/materials/textures/render targets, `URL.revokeObjectURL` on sideloaded blobs, `AbortController` on fetch/SSE, `cancelAnimationFrame` / `clearInterval` / `clearTimeout`, pointer capture release, and Web Audio node/context teardown).
+- Gate all physics deltas (`Math.min(delta, 0.05)`) and pause background loops on `document.hidden`, `reduced`, `optimised`, or `roomFocused`.
+
+**Sources:** [Tests directory](../tests/), [Prop placement](../components/workbench/propPlacement.js), [Lens settings](../components/workbench/lensSettings.js).
+
+## 18. Interactive pixel cat across 3D and 2D (`DeskCat`, `MonitorCat`, `/cat`)
+
+One of the room's most intricate cross-renderer interactions is the pixel cat (`DeskCat` in 3D WebGL handing off seamlessly to `MonitorCat` inside the projected HTML desktop).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Sleeping: Desk right (at rest)
+    Sleeping --> Waking: Click (Web Audio meow)
+    Waking --> WalkToNotebook: Keyboard arc
+    WalkToNotebook --> AtNotebook: meowPaw clip
+    AtNotebook --> WalkToWindow: walkUp
+    WalkToWindow --> OnWindowSill: jumpUpBack -> facingBack
+    OnWindowSill --> ReturnJourney: Close window view
+    ReturnJourney --> RunToUpliance: walkDownRight -> runRight -> longJumpRight
+    RunToUpliance --> DeskRightIdle: lick -> jumpBackLeft
+    DeskRightIdle --> InMonitor: longJumpToMonitor + deskcat:enter-monitor
+    InMonitor --> MonitorCat: Landing -> licking -> sleeping / pet / swat mascot
 ```
 
-Lint checks source issues; unit tests exercise specific behavior; a build checks compilation and page generation. None of those alone prove smooth browser rendering or successful production database and provider connections.
+### 3D sprite-sheet billboard (`DeskCat.js`)
 
-The recent hover tests verify that coarse hover avoids child mesh picks while clicks retain their original targets. Bounds tests check idle reuse, movement, geometry deformation, and removed children. The held-paper test verifies that dragging preserves cached shadows and that thrown-paper movement invalidates them again.
+- **Zero-reallocation single sprite sheet:** Loads `/images/cat/cat-sheet.png` (`1024 × 1792`, `8 × 14` grid of `128 × 128` cells) with `NearestFilter` and `generateMipmaps = false`. Each animation switches rows (`ROW_FROM_BOTTOM`) and frames (`col`) via `texture.repeat` and `texture.offset`, supporting horizontal mirroring (`repeat.x = -1 / 8`, `offset.x = (col + 1) / 8`) and skipping UV writes when `(anim, frame, flipX)` is unchanged.
+- **Y-axis cylindrical billboarding:** Rotates only the inner `billboardRef` around Y (`Math.atan2(camX - sim.x, camZ - sim.z)`) whenever camera or cat XZ coordinates move, keeping the sprite crisp while standing vertically on desk surfaces.
+- **Choreography & demand-loop pacing:** Only clickable while `sleeping` (displaying an `#e8c595` `EdgesGeometry` box on hover). Clicking emits a synthesized Web Audio meow (`triangle` oscillator gliding `520 → 760 → 440 Hz` through an `1100 Hz` bandpass filter), runs a multi-timing `WAKE_SEQUENCE`, steps over the keyboard along a sinusoidal arc (`keyboardArcY`), meows on the notebook, and leaps onto the window sill (`facingBack`). Once the visitor looks outside and closes the window (`outsideWasOpen` → `!outside`), the cat jumps back down, dashes across the desk (`RUN_SPEED_START = 1.45` accelerating to `3.65`), leaps onto the Upliance lid for a slow `lick`, returns to the desk edge, and long-jumps left onto the monitor edge, dispatching `deskcat:enter-monitor`. Demand-frameloop ticks slow to `620–650 ms` while idle/sleeping and `125 ms` while traversing, pausing when `outside`, `inMonitor`, or `document.hidden`; toggling `Optimise` while `inMonitor` resets a sleeping cat onto the desk.
 
-The About Me implementation and circular-timeline update passed targeted ESLint and Git whitespace checks. No build or browser checks were run for those changes; visual transitions, iframe availability, and runtime performance remain owner-verified rather than established by those source checks.
+### Projected monitor handoff & mascot rivalry (`MonitorCat.js`, `/cat`)
 
-For performance validation, compare the same scene, device, viewport, cache state, and interaction before and after a change. Record frame timing and main-thread work during hover and dragging, and inspect network requests during initial loading. The synthetic hover result above should not be presented as a site-wide speedup.
+When `deskcat:enter-monitor` fires, `MonitorCat` mounts inside `DesktopWorkspace` using crisp pixelated frame PNGs (`/images/cat/<anim>/<frame>.png`), glides down onto the taskbar (`left: 1010, bottom: 48`), licks, and curls into `sleeping` (with click-to-wake and click-to-pet random idle cycling). While awake or sleeping on the taskbar, it publishes `window.__monitorCatBounds`. When `DesktopMascot` approaches within `catBounds.left - 26` and dispatches `monitorcat:mascot-near`, `MonitorCat` runs `quickWakePunch` → `punchLeft`, emitting `monitorcat:punch-hit` at frame 3 so `DesktopMascot` recoils leftward (`justHit`), before running `REVERSE_SLEEP_SEQUENCE` back to sleep. Both interactions log semantic analytics (`cat_click`, `cat_in_monitor`). All 23 extracted sprite motions can be inspected independently at `/cat` (`pages/cat.js`) or inside the **Behind the Scenes** desktop app.
 
-The curated assistant context and older asset notes can lag implementation changes. For current behavior, the component and API source files linked here are the more precise reference.
+**Sources:** [DeskCat](../components/workbench/DeskCat.js), [MonitorCat](../components/workbench/MonitorCat.js), [Cat preview page](../pages/cat.js), [BehindTheScenes](../components/workbench/BehindTheScenes.js), [DesktopMascot](../components/workbench/DesktopMascot.js).
 
-### Coding practices used in this project
+## 19. Exterior world, spatial soundscape, and procedural traffic
 
-- Keep authored scene values in named, source-controlled constants or data manifests. For example, the mobile projector frame and look offsets live beside the camera calculation; temporary tuning controls are removed once a value is approved.
-- Separate React state that represents a visitor-visible mode from frame-loop data. Camera interpolation, pointers, materials, and transient animation bookkeeping stay in refs so a rendered frame does not cause an avoidable React render.
-- Derive responsive camera distance from viewport aspect ratio and field of view, then keep deliberate crop behavior explicit. A mobile projection can preserve its full height while allowing horizontal crop, rather than relying on a fragile fixed distance.
-- Give every asynchronous or allocated resource an owner and cleanup path: abort or ignore stale fetches, stop media tracks, clear timers, release event listeners and pointer capture, and dispose temporary Three.js textures or geometry.
-- Prefer small, focused changes that preserve existing desktop behavior when solving a mobile issue. Check the staged diff for unrelated changes, run `git diff --check`, and run the agreed lint/build or targeted checks when the task scope permits. Record whether browser verification was performed rather than implying it.
-- Treat a performance mode as an uncapped quality profile. Remove expensive work first, use adaptive resolution only under sustained active-frame pressure, and profile before adding model LODs or more aggressive culling.
+Beyond the room window, `CityExterior` coordinates multiple layered world-space systems shared with the standalone `/city` studio (`CityStudio.js`, `CityControls.js`, `citySettings.js`):
 
-## 18. Technical details worth highlighting
+### Sky, sun glare, rain shaders, and horizon backdrop
 
-For a portfolio walkthrough or interview, the strongest explanations connect a constraint to a concrete solution:
+- **Year-tuned celestials & safe sun glare (`CityExterior.js`):** `2021` renders a 1-unit world-space sun with an ivory-to-gold halo and six warm camera-axis glare sprites (`SunGlare`) mounted only after `outsideArrived`. Three's built-in `Lensflare` is deliberately avoided because its framebuffer occlusion probe mis-interacts with the floating-point postprocessing target and produces cyan/magenta rings. `2025` floats four layered 2.5D parallax cloud formations (`rain-cloud-bank.webp`, `rain-cloud-wisp.webp`, stacking shadow, body, additive highlight, and underside sprites) plus single-draw-call GPU shader rain (`rainMaterial.js`)—76 clipped streaks and pulsing gravity-slip trickle drops on the interior window glass (`CozyRoom`) paired with 220 cylindrical-billboarded 3D exterior streaks (`CityRain`) mounted after `outsideArrived`. `2026` renders an alpha-cut `CrescentMoon` and `NightStars` (340 seeded points with twinkling vertex shader, horizon fade, and moon occlusion check).
+- **Far skyline & beacons (`CityBackdrop.js`):** Adds a `CanvasTexture` horizon haze plane (`renderOrder={-2}`) transparent at the top so `NightStars` and `CrescentMoon` remain clear, plus 9 instanced far skyscrapers (`renderOrder={1}`) with rooftop masts and HDR blooming red beacons (`toneMapped={false}`, `AdditiveBlending`) in front of the stars.
 
-1. **A usable desktop inside 3D:** projection matrices attach real HTML apps to a physical monitor while retaining browser input and accessibility features.
-2. **Fast hover with precise actions:** separate coarse hover bounds from click and drag picking, rather than reducing precision everywhere.
-3. **Rendering with awareness of change:** demand frames and shadow invalidation avoid work that does not affect the current image.
-4. **A complete paper interaction:** page deformation, missing-leaf navigation, deterministic scraps, inventory, and physics agree about what happened to each sheet.
-5. **An interactive CAD asset:** a large assembly is optimized while preserving meaningful parts for lid, light, and display behavior.
-6. **Loading based on perceived importance:** initial screens arrive before secondary art, while optional SVGs still become ready automatically in the background.
-7. **Real backend features with explicit boundaries:** shared notes and photos, streamed AI responses, authenticated admin views, and clearly labelled terminal simulation coexist without pretending to be the same kind of capability.
-8. **A timeline connected to the real room:** SVG object transitions, archived portfolio embeds, preserved app state, and physical-object callbacks turn biography into navigation.
-9. **Lifecycle discipline:** textures, geometries, pointer capture, event listeners, timers, audio, camera streams, and provider requests have explicit cleanup paths.
+### Configurable arc-bent viaducts & multi-track trains (`CityTrain.js`)
 
-The value of the project is the coordination across these systems. A convincing explanation should show how a visitor action travels through input handling, application state, rendering, and persistence, then explain the tradeoffs made to keep that interaction understandable and responsive.
+`CityTrain` loads `/models/train/optimized.gltf` once (`696,904` bytes total, `17,102` tris, `1024px` WebP map), strips wide ground shadow-catcher triangles from the viaduct (`bakeTrackGeometry`), merges configurable segment counts (`mergeTrackSegments`), and bends both viaducts and trains smoothly along circular arcs in the vertex shader (`applyArcBendShader` via `onBeforeCompile`, rotating both vertex positions and `objectNormal` by `bendAngle = z * uCurvature` and extending bridge pillars downward with `uPillarExtend`). Trains oscillate along arc length `s` with smooth station dwell (`tanh(2.2 * sin(phase)) / tanh(2.2)`), toggle nose headlight cones (`BEAM_VERTEX`/`BEAM_FRAGMENT`) and taillights on direction reversal, borrow pre-allocated pooled `pointLight`s (`trainLightPool`), pause automatically via `IntersectionObserver` + `document.hidden`, and publish normalized velocity/world position telemetry (`trainTelemetryRef`) every frame.
 
-## 19. City, mobile rendering, and mascot updates — November 24, 2026
+### Distant bridge, 6 procedural vehicle classes, & synthesized horns/dogs (`DistantBridge.js`, `bridgeVehicles.js`, `pages/cars.js`)
 
-- `/city` provides a dedicated workspace for the shared city model, window-camera view, orbit inspection, and placement, lighting, and cloud controls. The room uses the same city component. The original window camera remains at `[-3.2, 2.3, -2.1]`, looking toward `[-8.1, 4.7, -14]`, with a 45° field of view.
-- Layered procedural clouds hide the city base. The saved fog settings are height `1.6`, thickness `2.4`, spread `73`, and density `0.65`. A world-space fade from Z `-5.5` to `-3.5`, followed by clipping, keeps clouds behind the room window regardless of city scale or rotation.
-- Notebook turning leaves no longer cast or receive shadows, avoiding artifacts between their closely spaced faces. Notebook, Upliance, and WORK / BUILD projector close-ups use device pixel ratio up to 2, with matching postprocessing resolution. Optimise mode instead begins at DPR 1 and adapts down only under sustained load, while bypassing effects, shadows, MSAA, city/firefly lights, and background motion. Upliance artwork textures also use supported anisotropic filtering, capped at 8.
-- The mascot reveals hints character by character with a small synthetic alphabet voice. A–Z produce short sounds; spaces, digits, and punctuation remain silent, with extra timing pauses after punctuation. Audio unlocks on a mascot click, stops on dismissal or hidden/inactive views, and is disposed on unmount. Reduced-motion mode reveals text immediately without chatter. Final amplitude is 9% of the initial prototype. Mobile hints have no rectangular background or box shadow.
-- The approved mobile hoop placement is `x: -0.5`, `y: 2.85`, `z: -1.86`, `rotation: -90`, `size: 0.75`. The renderer, rim scoring, and backboard collision all use `hoopForWidth`; the desktop placement is unchanged. Temporary mobile placement sliders have been removed.
-- The 2025 ceiling projector draws its four-card board to a canvas texture and opens a dedicated camera view. On mobile, the camera frames the full projection vertically, intentionally permits horizontal crop, and shifts the view up while looking lower so the physical back control remains reachable. The approved values are `MOBILE_WORK_BOARD_FRAME_OFFSET = 2.65` and `MOBILE_WORK_BOARD_LOOK_DOWN = 3`; they are not user-facing runtime controls. The back control works in both desktop and mobile close-ups.
+- **Zero-asset procedural vehicles (`bridgeVehicles.js`):** Builds six distinct silhouettes—**Sedan**, **SUV**, **Box Truck**, **Sports Coupe**, **Hatchback**, and **City Bus**—entirely in code using `ExtrudeGeometry`, `CylinderGeometry`, and `mergeGeometries` deformed by `taperGeometry` (inward cabin tumblehome and tapered nose/tail). Each vehicle is split into three instanced draw batches per type: metallic-palette `bodyGeom` (per-instance colors), true-color vertex-tinted `trimGeom` (5-spoke alloy rims with brake cavities, interiors/dash/seats, grilles, wipers, door seams/handles, twin exhausts), and smoked `glassGeom` (`#334d6e`, `opacity: 0.72`). All vehicles can be inspected up close at `/cars` (`pages/cars.js`) and inside **Behind the Scenes**.
+- **Car-following simulation & Web Audio (`DistantBridge.js`):** Vehicles travel along `/models/bridge/bridge.gltf` (`bridge.bin` + tapered additive pole-light sprites) under a per-lane car-following model (`gap < minGap * 2.4` matches leading speed; close tailgating triggers double-pulse headlight flashes and synthesized dual-tone sawtooth horns routed through air-absorption bandpass/lowpass filters and a `0.24 s` delayed city echo). Inside the room (`roomMuffled`), horns switch to deeper muffled filters (`440 Hz` low-pass) alongside periodic randomized distant dog barks (`/audio/ambient/dog-bark-1.mp3`, `dog-bark-2.mp3`, low-passed at `260 Hz` inside vs full-band outside).
 
-Visual and listening verification is handled by the owner; no browser checks were performed for these changes. Lint and targeted notebook, artwork, shadow-motion, and basketball tests provide code-level validation.
+### Spatial Web Audio soundscape (`AmbientSoundscape.js`)
 
-## 20. Implemented: synchronize the About Me timeline with the physical room
+`AmbientSoundscape` initializes after `cityReady` and drives spatialized audio from `trainTelemetryRef` at ~20 Hz (`0.05 s` accumulator):
+- `metro-real.mp3` feeds two independent train channels (`metro1`, `metro2`), dynamically starting/stopping bounded `BufferSource` loop segments for departure (`leave`, `pathPct` 8–30%) and arrival (`arrive`, `pathPct` 72–93%) plus a bandpass-filtered (`1250 Hz`) white-noise steam burst at `triggerPct = 93`. (`city.wav` ambient bed is supported in code and currently turned off at volume `0`.)
+- Each channel computes camera-gaze alignment (`((dot + 1) * 0.5) ^ 1.2`), distance rolloff, FOV zoom boost (`45 / fov`), dominance scaling, and `StereoPannerNode` left/right panning, routed through a shared window `lowpass` filter (`420 Hz` inside → `18,000 Hz` outside). When `!outside`, ambient gain fades out cleanly, and `document.hidden` mutes master gain and immediately cleans up active train cuts so sound never drifts or leaks across tabs.
 
-**Status: implemented for the current procedural year assets.** The shared year manifest, lifted `roomYear`, desktop callback path, active-object gating, persistent furniture policy, synchronized desk lamp and notebook placement, interactive 2025 WORK / BUILD board, 2026 pixel photo frame, 2021 radio fade, near-black room swap, and year-specific window/light treatments are implemented. Selecting 2021, 2025, or 2026 in the monitor's About Me timeline selects that physical 3D room too. The initial room remains 2026. At a year request, the physical room darkens behind the still-readable projected monitor, commits the prop and atmosphere swap at peak darkness, then reveals the target room. Leaving About Me therefore exposes the selected year without a second change. The monitor, computer, chair, keyboard, drawer desk, desk lamp, room shell, projection, and camera remain mounted. Priority loading and pending/error UI remain design requirements if future external period assets are introduced.
+**Sources:** [CityExterior](../components/workbench/CityExterior.js), [CityBackdrop](../components/workbench/CityBackdrop.js), [CityTrain](../components/workbench/CityTrain.js), [Rain shader](../components/workbench/rainMaterial.js), [DistantBridge](../components/workbench/DistantBridge.js), [Procedural vehicles](../components/workbench/bridgeVehicles.js), [Cars inspector](../pages/cars.js), [AmbientSoundscape](../components/workbench/AmbientSoundscape.js), [City settings](../components/workbench/citySettings.js), [CityStudio](../components/workbench/CityStudio.js).
 
-### Ownership and scene definition
+## 20. Synchronized timeline and physical room
 
-`ProductWorkbench` owns the committed `roomYear` (`2026` initially). It passes `roomYear` and `onRequestYear` through `DesktopWorkspace` and `PortfolioApps` to `AboutJourney`, and passes `roomYear` to `WorkbenchScene`. About Me keeps its half-second SVG transition state locally and initializes its stop from the committed room year. The shared manifest defines the three stops, month mapping, visible actions, prop groups, and future asset slots. Because the implemented older-year props are procedural and require no asynchronous load, the commit is delayed only until the blackout reaches peak opacity. Readiness-gated commit remains the policy for future external assets.
+`ProductWorkbench` owns the committed `roomYear` (`2026` initially) and passes `roomYear` + `onRequestYear` into `AboutJourney`, while `roomYears.mjs` acts as the single manifest gating mounted 3D objects, keyboard cycle lists (`availableRoomObjects`), and registered room actions (`registerRoomAction`). Requesting a year triggers a monitor-preserving near-black room cover (`340 ms` darken → commit at peak darkness + `120 ms` hold → `600 ms` reveal, or immediate under reduced motion) without unmounting the Canvas, camera, or open About Me app. Ephemeral states (paper aiming, thrown flight, worn glasses, open physical focus, active celebrations) reset cleanly, and entering `2021` fades radio audio over `~520 ms` before hiding the radio while preserving notebook `localStorage` and sticky-note data.
 
-| Layer | 2021 | 2025 | 2026 |
+| Layer | 2021 (`College room`) | 2025 (`Graduation room`) | 2026 (`Current room`) |
 | --- | --- | --- | --- |
-| Persistent core | Room shell, drawer desk, window, notebook, toggleable desk lamp, monitor/computer, chair, keyboard, projection and camera | Same core | Same core |
-| Period props | Shared 3D city and plane with sunrise lighting | Shared radio and plant, animated rain and drifting layered 2.5D rain clouds over the shared city and plane, interactive four-card WORK / BUILD board | Shared city and plane beneath an illuminated crescent moon, current upliance, hoop, radio, fireflies, plant, ceiling light, sticky notes, glasses, paper balls, pixel photo frame and other current props |
-| Screen content | Historical portfolio and 2021 About Me art | Historical portfolio and 2025 About Me art | Current desktop and 2026 About Me art |
+| Persistent core | Room shell, desk, drawers, window, notebook, toggleable desk lamp, monitor/computer, chair, keyboard | Same core | Same core |
+| Active period props | Sunrise shared 3D city & horizon backdrop; interior daylight tint | Shared radio & plant; overcast rainy city, layered 2.5D parallax clouds, window glass streaks/droplets & 3D rain; desk & wall **Sticky Notes** (`MongoDB`) | Night city, crescent moon, stars, far beacons, multi-track trains, distant bridge + traffic; **WORK / BUILD** ceiling projector (live `/api/github-activity` 12-week heatmap, draggable spring return); **Ceiling Light**, **Upliance**, **DeskGlasses** (4 lenses), **PaperPile & Hoop**, **PhotoFrame**, **Fireflies**, **DustMotes**, **DeskCat** |
+| About Me screen | 2021 pixel room + archived early portfolio iframe + 5′2″ mark | 2025 pixel room + legacy portfolio iframe + sticky-pad/wall-note sync + 5′4″ mark | 2026 pixel room + `/simple` iframe with 2026 side notes + live 2D/3D ceiling rope & projector drag + 5′6″ mark |
 
-The monitor/computer, chair, keyboard and drawer desk intentionally do not vary by year in either representation. The same desk-lamp graphic, physical lamp model, and 2D notebook/lamp coordinates persist too. The physical window also keeps one city model and aircraft route mounted across all years, but its transform, camera framing, fog, and lighting now come from the approved per-year settings map. Material emissive strength, city lights, procedural fog, room lighting, glass overlays and aircraft fill shift from warm 2021 sunrise to cool 2025 rain to 2026 night. The complete window assembly is interior-only: its frame, center panes, sill, glass tint, and glass-local weather hide when exterior mode starts, preventing the narrow 2021 camera from being blocked by mullions. The 2025 interior glass keeps only an overcast tint, animated streaks moving at 1.3 times their original speed, and nine sparse two-layer droplets that make the glass surface readable; the former painted cloud strips are removed. Camera transition completion now emits a separate `outsideArrived` signal. Camera-relative exterior rain, sun glare, and aircraft motion use that settled signal rather than the initial window click, so none appears during the 1.45-second zoom. The former flat 2021 sun drawing is removed: the shared exterior now contains a world-space sun whose one-unit diameter approximately matches the normalized aircraft. Three's built-in `Lensflare` is intentionally not used because its temporary magenta framebuffer occlusion probe can be restored incorrectly through the floating-point postprocessing target, producing the observed cyan/magenta bullseye against clear sky. A depth-tested ivory-to-gold halo and explicit sun ring are joined by six low-opacity warm camera-axis sprites. Their factors extend past the opposite screen axis and use both glow and ring textures, restoring the longer optical trail without introducing another framebuffer pass. The sun mesh remains depth-tested in the shared world, while all halo, ring, and camera-axis glare sprites mount only in the settled exterior view so they cannot shine through the room walls. The 2025 sky alternates the authored transparent `rain-cloud-bank.png` and `rain-cloud-wisp.png` assets across four formations. Each formation stacks offset shadow, full-color body, additive highlight, and underside copies at slightly different depths, giving the silhouettes volume and parallax while retaining the supplied reference's asymmetric lobes and long wisps. They drift and bob slowly across the shared city and freeze under reduced motion. The 2026 moon is a larger alpha-cut illuminated crescent with a restrained cool halo and point light. The two rain fields never overlap the desk or the transition. The 2025 WORK / BUILD board is independent at its supplied 2D position. Its 3D counterpart is a ceiling projector that draws a textured four-card board on the wall. Hover and keyboard focus share the normal room affordances; activation opens a board-specific physical camera close-up, whose projection back control, click-outside layer, or Escape returns to the stored room viewpoint. The 2026 2D scene omits that board and its hotspots, using a separately positionable small photo frame in the area instead. The plant remains mounted in 2025 and 2026. No substitute historical computer or chair is planned. A separate year manifest keeps future period additions as data changes rather than scene rewrites.
+**Sources:** [Room year manifest](../components/workbench/roomYears.mjs), [AboutJourney](../components/workbench/AboutJourney.js), [PixelDeskScene](../components/workbench/PixelDeskScene.js), [ProductWorkbench](../components/workbench/ProductWorkbench.js), [WorkbenchScene](../components/workbench/WorkbenchScene.js), [CozyRoom](../components/workbench/CozyRoom.js), [WorkBuildBoard](../components/workbench/WorkBuildBoard.js), [Notebook pages](../components/workbench/notebookPages.js).
 
-`notebookPagesForYear` gives the shared physical notebook three year-specific opening spreads without changing its model or page mechanics. The 2021 set transcribes the 2D journey notebook's Mumbai-to-Chennai education path, VITEEE rank, abstract achievement marks, Pokémon-modding creature/Pokéball/handheld drawing, and map-to-new-idea sketch. The 2025 set transcribes graduation and CGPA notes, campus-first Hash Code result, LeetCode/Linux/Git practice, client-service-storage diagram, and the 20+ Vercel/project build log. The 2026 set keeps the existing Upliance, Fibonacci and agent-harness pages. Every set contains exactly eight entries: three year pages, the tear instruction at index 3, and the same four image-backed doodle leaves at indices 4–7. Page navigation, screen-reader content, torn-page inventory and saved localStorage page therefore remain aligned across a year change.
+## 21. Performance engineering and live GPU benchmarking
 
-### State and interaction policy
+The `perf/after-hours-optimization` optimization pass documented in [PERFORMANCE_FINDINGS.md](../PERFORMANCE_FINDINGS.md) and [BENCHMARK_COMPARISON.md](../BENCHMARK_COMPARISON.md) built an automated Playwright + Chromium WebGL instrumentation harness (`scripts/benchmark-compare.mjs` + `scripts/benchmark-hud.js`). The HUD script monkey-patches `WebGLRenderingContext` / `WebGL2RenderingContext` (`drawElements`, `drawArrays`, instanced draws, `bindFramebuffer`, `texImage2D`) and `PerformanceObserver('longtask')` before app boot to compare `main` vs optimized production builds side-by-side across an identical 22-second tour (`/` preload → `/after-hours` → camera drag → Upliance hover → window look/zoom → notebook flip).
 
-Changing years should reset *ephemeral physical interaction* state: cancel paper aiming and in-flight balls, clear celebration and hover/keyboard target, remove worn glasses, close an open physical focus or sticky-note editor, and settle the hanging light. The radio remains mounted and interactive in 2025 and 2026. Entering 2021 fades active music over roughly half a second before pausing it and hiding the radio. The existing notebook page and torn-page inventory, sticky-note data, and open desktop windows should be retained for the current visit; they can be used again when their objects return. Do not clear the notebook's existing localStorage entry. If a year change starts while About Me is on the monitor, close only incompatible physical overlays and keep the monitor camera and About Me window open. The shared projection anchor and interaction plane remain stable because the monitor itself is persistent.
+### Key asset, bundle, and runtime improvements recorded
 
-Gate scene actions from the manifest: the keyboard object list, hover targets, room action registry, camera focus destinations, and click handlers must not point to hidden props. When an object disappears or becomes inactive, its registration cleanup removes its action. The 2D timeline can continue showing its historical detail views; physical handoff is limited to objects enabled by the active manifest. The 2025 radio is the first older-year handoff. The current historical portfolio iframes remain on demand, not part of room asset loading.
+- **Bundle code-splitting & HTTP caching (`DesktopWorkspace.js`, `ProductWorkbench.js`, `next.config.js`):** Lazy-loaded secondary overlays (`GlassesOverlay`, `PaperFlick`) and desktop apps via `next/dynamic(..., { ssr: false })`, reducing `/after-hours` **First Load JS from `333 kB` to `131 kB` (`-60.7%`)**. Added immutable `Cache-Control` headers (`max-age=31536000`) for `/_next/static/*` and `/fonts/*`, and week-long SWR headers (`max-age=604800, stale-while-revalidate=2592000`) for `/models/*`, `/images/*`, `/audio/*`, and `/videos/*`.
+- **3D & 2D asset compression (`optimize-upliance.mjs`, `optimize-city.cjs`, `optimize-room.cjs`):** Applied Meshopt (`EXT_meshopt_compression`), geometry decimation, lossless/lossy WebP texture downscaling (renormalizing downsampled tangent-space normal maps), and dead asset removal (`50,505,788` bytes removed including retired `subway/` and duplicate PNGs), cutting total `public/` repository footprint from `112.3 MB` to `57.9 MB` (`-48.5%`).
 
-### Loading and transition sequence
+### Measured comparison summary (`BENCHMARK_COMPARISON.md` / `PERFORMANCE_FINDINGS.md`)
 
-1. Keep the first visit focused on the 2026 critical path. Load the physical monitor, initial display and only the models needed for the first visible 2026 frame. Move optional 2026 props out of the current global `PreloadAssets` list; the city already streams after the main room. Keep the radio audio file on its existing entry path only if initial progress is intended to include it; otherwise fetch it on first radio interaction and make that change explicit in the progress UI.
-2. Only after the visitor enters the monitor and About Me is active, schedule a low-priority prefetch of the nearest other year; focus on its year control is another intent signal. Mere background import or mounting of About Me must not start this prefetch. A deliberate year click takes priority over idle prefetch. Load that year's manifest URLs using the *same* GLTF and texture loader/cache keys as the mounted components. GLTF dependencies such as `.bin` and textures must be included by the loader, not counted as independent user-facing scene milestones.
-3. On a year request, retain the current room and 2D selected stop while the target's minimum visible asset set loads. Show a small in-context loading state on the timeline; do not reuse the homepage entry progress bar. Ignore stale completions using a monotonically increasing request ID when users rapidly request different years. If loading fails, keep the old physical year, restore the old 2D selection, and offer Retry.
-4. After assets and their first shader compilation are ready, stage the target group in the existing Canvas. The implemented procedural path darkens the physical room over 340 ms beneath the projected monitor, commits `roomYear` at peak darkness, holds briefly, and reveals over 600 ms. It does not remount the Canvas, camera, projected desktop, room shell, or shared notebook state. Window artwork, lighting, physical props, action registration, and radio visibility update at the concealed commit. Reduced motion makes the commit immediate. A polite status region announces the target year. Future asynchronous assets should join this same commit point after readiness succeeds.
-5. Keep the previous year's parsed assets in the browser/Three loader cache for quick back-and-forth, but unmount its meshes and release year-local animation, audio, listeners, timers, and temporary render targets. Do not call `useLoader.clear` or dispose shared cached geometry/materials during ordinary switches. Bound memory by avoiding prefetch of all years at once; measure cache retention and only add explicit eviction if profiling shows a real memory problem.
+*(Measured Dec 10–11, 2026 on local `next start` builds in headed Chromium `1440×900`, `ANGLE AMD Radeon(TM) Graphics D3D11`, fresh clean cache per run.)*
 
-Loading starts from an explicit intent or idle hint, not from merely landing on the page. Dynamic imports can split large year-specific React components; separate manifests and `Suspense` boundaries prevent an optional year from blocking 2026 entry. The homepage readiness count covers only the entry-critical set and reaches completion even if 2021/2025 assets have never been requested. A later timeline change has its own ready/error state. Browser HTTP caching and the Three loader cache make revisits fast within the same session; any longer-term guarantee depends on deployment cache headers.
+| Metric | Baseline (`main`) | Optimized | Measured Change |
+| --- | --- | --- | --- |
+| Total Network Transferred | `20.85 MB` | `5.49 MB` | **-73.7%** |
+| `/after-hours` First Load JS | `333 kB` | `131 kB` | **-60.7%** |
+| Avg FPS / 1% Low FPS (22s active tour) | `23.8 / 11.2 FPS` | `30.0 / 15.6 FPS` | **+26.1% avg · +39.3% 1% low** |
+| Dropped Frames (`>50 ms`) | `183` | `12` | **-93.4%** |
+| Avg Draw Calls / WebGL Frame | `776.3` | `280.6` | **-63.9%** |
+| Avg Triangles / WebGL Frame | `1,003,606` | `198,140` | **-80.3%** |
+| Texture Uploads (`texImage2D`) | `74.97 MB` | `31.31 MB` | **-58.2%** |
+| Load-Phase Long Tasks (`>50 ms`) | `22,641 ms` | `12,236 ms` | **-46.0%** |
+| JS Heap at End | `91.6 MB` | `58.3 MB` | **-36.4%** |
 
-### Implementation order and checks
-
-1. **Implemented for current procedural props:** define the shared year manifest and audit which current objects are year-specific. Future external models can extend the manifest asset slots.
-2. **Implemented for the synchronous first slice:** lift timeline state and wire the callback through the desktop, including reopen/back behavior and the historical monitor view.
-3. **Implemented for the current art set:** split the room into persistent core and keyed year prop groups. Persistent furniture stays mounted, the plant and radio span 2025/2026, 2025 has a functional four-card WORK / BUILD board, 2021 fades and hides the radio, and keyboard/click actions are gated against the active manifest.
-4. **Implemented for procedural switching:** conceal the physical swap behind a monitor-preserving near-black transition, with daylight/rain/night atmosphere changes and reduced-motion fallback. Build the priority loader, in-context pending/error UI, and stale-request guard when external year assets are introduced.
-5. Review cold-load network requests, initial progress completion, switching and rapid reversal, missing-asset fallback, focus and audio cleanup, reduced motion, mobile projection, and GPU memory on a lower-end device. The intended checks are behavioral acceptance criteria; no performance or visual result is claimed here.
-
-**Primary change points:** [AboutJourney](../components/workbench/AboutJourney.js), [Room year manifest](../components/workbench/roomYears.mjs), [2D item layout](../components/workbench/pixelRoomLayout.mjs), [Timeline data](../components/workbench/journeyTimeline.mjs), [DesktopWorkspace](../components/workbench/DesktopWorkspace.js), [PortfolioApps](../components/workbench/PortfolioApps.js), [ProductWorkbench](../components/workbench/ProductWorkbench.js), [WorkbenchScene](../components/workbench/WorkbenchScene.js), [3D WORK / BUILD board](../components/workbench/WorkBuildBoard.js), [Room shell and window weather](../components/workbench/CozyRoom.js), [PreloadAssets](../components/workbench/PreloadAssets.js), [Model inventory](../public/models/README.md).
-
-## 21. Window Backdrop, Distant Bridge, and Procedural Traffic
-
-- **Far skyline & beacons (`CityBackdrop.js`):** Renders a `CanvasTexture` horizon haze plane (`renderOrder={-2}`) that fades to transparent at the top so `NightStars` and `CrescentMoon` remain unobstructed, plus 9 left-side instanced far skyscrapers (`renderOrder={1}`, `#090e17` in 2026) with rooftop masts (`MAST_HEIGHT = 1.85`) and HDR blooming red beacons (`toneMapped={false}`, `AdditiveBlending`) positioned in front of `NightStars` (`renderOrder={-1}`).
-- **Bridge & tapered pole lights (`DistantBridge.js`):** Lazy-loads `/models/bridge/scene.gltf` (`3,984,468` bytes total with `scene.bin`) inside `CityExterior`, normalizes its scale/center, and renders tapered additive pole-light sprites (`ShaderMaterial` with per-point `aSize`) along the span. `FlyingPlane` was removed from `WorkbenchScene.js`, and window zoom was extended (`WINDOW_MAX_ZOOM_SCALE = 2.85`, `WINDOW_DEFAULT_ZOOM = 0.10` in `cameraZoom.mjs`).
-- **Procedural multi-type traffic & distant horn audio (`bridgeVehicles.js`, `pages/cars.js`):** Six vehicle silhouettes (**Sedan**, **SUV**, **Box Truck**, **Sports Coupe**, **Hatchback**, **City Bus**) are built procedurally via `ExtrudeGeometry` + `CylinderGeometry` + `mergeGeometries` and deformed with `taperGeometry` (inward cabin tumblehome and tapered nose/tail) across separate painted `bodyGeom`, true-color `trimGeom` (5-spoke rims, grilles, badges, wipers, door seams/handles, and interior cabins), and smoked `glassGeom` (`#334d6e`, `opacity: 0.72`). Vehicles use realistic muted metallic paints with two-tone secondary accents, drive along `carSpan` (`min(9.8, poleSpan + 3.0)`) in a per-lane car-following simulation with projected forward headlight beams, rear taillights, close-in headlight flashing, and synthesized Web Audio API distant dual-tone horns (varied voices/patterns + `0.24s` feedback echo, plus a quieter `460Hz` low-passed background mode when inside the 3D room). `/cars` (`pages/cars.js`) provides a dedicated OrbitControls vehicle inspection view with paint swatches, lighting, and headlight/taillight toggles. All vehicles, lights, and horns add `0` bytes of external network assets.
+**Sources:** [Performance findings report](../PERFORMANCE_FINDINGS.md), [Benchmark comparison report](../BENCHMARK_COMPARISON.md), [Benchmark runner](../scripts/benchmark-compare.mjs), [WebGL HUD probe](../scripts/benchmark-hud.js), [Next.js config](../next.config.js), [City optimizer](../scripts/optimize-city.cjs), [Room optimizer](../scripts/optimize-room.cjs).
