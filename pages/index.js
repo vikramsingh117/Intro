@@ -135,8 +135,12 @@ export default function ThemeChooser() {
                 strokeDashoffset={ringOffset}
               />
             </svg>
-            <svg className={styles.tourPlayTriangle} viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8.5 5.75a.9.9 0 0 1 1.38-.76l9.4 6.25a.9.9 0 0 1 0 1.52l-9.4 6.25A.9.9 0 0 1 8.5 18.25V5.75Z" />
+            <svg className={styles.tourPlayEmblem} viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 3.25 14.35 9.65 20.75 12 14.35 14.35 12 20.75 9.65 14.35 3.25 12 9.65 9.65 Z"
+                fill="currentColor"
+              />
+              <circle cx="12" cy="12" r="2.2" fill="#0c1420" />
             </svg>
           </span>
           <span className={styles.tourPlayMeta}>

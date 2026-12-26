@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { trackInteraction } from '../../lib/visitor-analytics';
 
-export default function useStickyNotes() {
+export default function useStickyNotes({ paused = false } = {}) {
   const [dragging, setDragging] = useState(false);
   const [notes, setNotes] = useState([]);
   const [ready, setReady] = useState(false);
@@ -36,6 +36,7 @@ export default function useStickyNotes() {
     }
   }, [apiRequest]);
   useEffect(() => {
+    if (paused) return undefined;
     mounted.current=true;
     const versionRef=requestVersion;
     try {
@@ -47,7 +48,7 @@ export default function useStickyNotes() {
     const visible=()=>{if(!document.hidden)refresh();};
     document.addEventListener('visibilitychange',visible);
     return ()=>{mounted.current=false;versionRef.current++;clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
-  }, [refresh]);
+  }, [paused, refresh]);
   const mutate = async (method,body,success) => {
     if(working.current)return;
     working.current=true;requestVersion.current++;setBusy(true);setError('');

@@ -33,9 +33,8 @@ const AssetCreditsPanel = dynamic(
 const AboutChat = dynamic(() => import('../AboutChat'), { ssr: false });
 const GitHubSnapshot = dynamic(() => import('./GitHubSnapshot'), { ssr: false });
 const LeetCodeSnapshot = dynamic(() => import('./LeetCodeSnapshot'), { ssr: false });
-const History = dynamic(() => import('./History'), { ssr: false });
 
-const APP_LABELS = { 'About Me': 'My Journey', History: 'Build Log', 'Behind the Scenes': 'BTS' };
+const APP_LABELS = { 'About Me': 'My Journey', 'Behind the Scenes': 'BTS' };
 const appLabel = title => APP_LABELS[title] || title;
 const apps=[
   ['Projects','⌘'],
@@ -46,7 +45,6 @@ const apps=[
   ['Behind the Scenes','◈'],
   ['About Me',<AboutIcon key="about"/>],
   ['My Work','▰'],
-  ['History','↺'],
 ];
 function AboutIcon() {
   return <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -58,7 +56,7 @@ function AboutIcon() {
     <path fill="#f5ca68" d="M38 7h2v8h-2zm-3 3h8v2h-8z"/>
   </svg>;
 }
-export default function DesktopWorkspace({ desktopRef, tourControlRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
+export default function DesktopWorkspace({ desktopRef, tourControlRef, tourActive = false, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
   const [windows,setWindows]=useState([]);
   const [menu,setMenu]=useState(null);
   const [iconsVisible,setIconsVisible]=useState(true);
@@ -146,14 +144,13 @@ export default function DesktopWorkspace({ desktopRef, tourControlRef, interacti
     <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} data-guide-target={title==='About Me'?'about-me':undefined} ref={node=>{shortcuts.current[title]=node;}} data-analytics="semantic" onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{appLabel(title)}</button>)}
       <button ref={node=>{shortcuts.current.Credits=node;}} data-analytics="semantic" onClick={()=>open('Credits')}><span className={styles.appIcon} data-app="Credits">ⓘ</span>Credits</button>
       {PROFILE_LINKS.filter(link=>link.title!=='GitHub').map(link=>link.title==='LeetCode'?<button key={link.title} ref={node=>{shortcuts.current[link.title]=node;}} data-analytics="semantic" onClick={()=>open(link.title)} aria-label={`Open ${link.title}`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}</button>:<a key={link.title} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} profile (opens in a new tab)`}><span className={styles.appIcon} data-app={link.title}>{link.icon}</span>{link.title}<small className={styles.externalAppArrow} aria-hidden="true">↗</small></a>)}
-      <a href="mailto:vikramandanshu@gmail.com" aria-label="Email Vikram"><span className={styles.appIcon} data-app="Email">@</span>Email</a>
     </div>
     <DesktopMascot ref={mascot} interactive={interactive} visible={visible} reduced={reduced} hasWindow={!!top} activeWindow={top} musicPlaying={musicPlaying}/>
-    <MonitorCat />
+    <MonitorCat tourActive={tourActive} />
     {windows.map((window,index)=><DesktopWindow key={window.title} title={window.title} desktopRef={desktopRef} active={interactive && top===window.title} minimized={window.minimized} zIndex={index+2}
       onFocus={()=>focus(window.title)} onClose={()=>close(window.title)} onMinimize={()=>minimize(window.title)}>
-      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title} onOpenApp={app => { if (app === 'upliance') onOpenUpliance?.(); else open(app); }}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='History'?<History active={interactive && !window.minimized && visible} reduced={reduced}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
-        title={window.title} visible={visible && !window.minimized} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
+      {window.title==='AI Assistant'?<AboutChat theme="dark" embedded active={interactive && !window.minimized && top===window.title} onOpenApp={app => { if (app === 'upliance') onOpenUpliance?.(); else open(app); }}/>:window.title==='Task Manager'?<TaskManager windows={windows} activeTitle={top} onFocus={focus} onClose={close} room={room}/>:window.title==='Terminal'?<Terminal windows={windows} onExit={()=>close('Terminal')}/>:window.title==='Credits'?<AssetCreditsPanel/>:window.title==='GitHub'?<GitHubSnapshot/>:window.title==='LeetCode'?<LeetCodeSnapshot desktop/>:<PortfolioApps
+        title={window.title} visible={visible && !window.minimized} reduced={reduced} roomYear={roomYear} wallNotes={wallNotes} onRequestYear={onRequestYear} projectorState={projectorState} onProjectorChange={onProjectorChange}
         workBoardDetail={workBoardDetail} onWorkBoardDetailShown={onWorkBoardDetailShown} onOpenWorkBoard={onOpenWorkBoard}
         onOpenUpliance={onOpenUpliance} onOpenNotebook={onOpenNotebook} onOpenNotes={onOpenNotes} onOpenWindow={onOpenWindow} cityReady={room?.cityReady!==false}
         onToggleLamp={onToggleLamp} lampOn={lampOn} onToggleRadio={onToggleRadio} onToggleCeiling={onToggleCeiling} ceilingOn={ceilingOn}

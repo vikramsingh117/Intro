@@ -22,6 +22,24 @@ export default function ThemeCursor() {
     let aimMotion = null;
     let zoomAngle = 0;
     let zoomResetTimer = null;
+    let tourIdleTimer = null;
+    const clearTourIdle = () => {
+      window.clearTimeout(tourIdleTimer);
+      delete node.dataset.idle;
+      delete document.documentElement.dataset.tourCursorHidden;
+    };
+    const scheduleTourIdle = () => {
+      window.clearTimeout(tourIdleTimer);
+      if (document.documentElement.dataset.tourActive !== 'true') {
+        clearTourIdle();
+        return;
+      }
+      tourIdleTimer = window.setTimeout(() => {
+        if (document.documentElement.dataset.tourActive !== 'true') return;
+        node.dataset.idle = 'true';
+        document.documentElement.dataset.tourCursorHidden = 'true';
+      }, 1200);
+    };
     const place = ([x,y]) => { node.style.transform = `translate3d(${x}px, ${y}px, 0)`; };
     const glide = (from,to,duration=480) => {
       if (!from || !node.animate) { place(to); return; }
@@ -62,6 +80,7 @@ export default function ThemeCursor() {
     const objectHover = event => { if (!event.target?.closest('[data-native-cursor]')) updateHover(event.target); };
 
     const hide = () => {
+      clearTourIdle();
       if (!visible && !document.documentElement.dataset.chooserCursor) return;
       visible = false;
       hoveredTarget = null;
@@ -104,6 +123,8 @@ export default function ThemeCursor() {
         visible = true;
         node.dataset.visible = "true";
       }
+      clearTourIdle();
+      scheduleTourIdle();
     };
     const roomZoomAim = event => {
       if (!media.matches) return;
@@ -172,6 +193,18 @@ export default function ThemeCursor() {
       }, 450);
     };
 
+    const onTourState = () => {
+      if (document.documentElement.dataset.tourActive === 'true') {
+        scheduleTourIdle();
+      } else {
+        clearTourIdle();
+        if (lastPointer && media.matches) {
+          visible = true;
+          node.dataset.visible = 'true';
+        }
+      }
+    };
+
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerover", enterIgnored, { passive: true });
     document.addEventListener("pointerout", leaveDocument, { passive: true });
@@ -180,6 +213,7 @@ export default function ThemeCursor() {
     window.addEventListener('cursor-zoom', onZoom);
     window.addEventListener('cursor-loading-pulse', pulseLoading);
     window.addEventListener('cursor-loading-clear', clearLoading);
+    window.addEventListener('afterhours:tour:state', onTourState);
     window.addEventListener("blur", hide);
     window.addEventListener("scroll", hide, { passive: true, capture: true });
     document.documentElement.addEventListener("pointerleave", hide);
@@ -195,6 +229,7 @@ export default function ThemeCursor() {
       window.removeEventListener('cursor-zoom', onZoom);
       window.removeEventListener('cursor-loading-pulse', pulseLoading);
       window.removeEventListener('cursor-loading-clear', clearLoading);
+      window.removeEventListener('afterhours:tour:state', onTourState);
       window.removeEventListener("blur", hide);
       window.removeEventListener("scroll", hide, true);
       document.documentElement.removeEventListener("pointerleave", hide);

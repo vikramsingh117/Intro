@@ -99,21 +99,24 @@
   position: absolute;
   left: 50%;
   top: 50%;
+  width: 68px;
+  height: 68px;
   transform: translate(-50%, -50%);
   z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
 .tourPlayButton {
+  position: relative;
   pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
   color: #f2ead6;
   cursor: pointer;
@@ -168,21 +171,24 @@
 .tourPlayButton[data-ready="true"] .tourRingFill {
   stroke: #eac595;
 }
-.tourPlayTriangle {
+.tourPlayEmblem {
   position: relative;
   z-index: 1;
   width: 24px;
   height: 24px;
-  margin-left: 3px;
   color: #f2ead6;
   filter: drop-shadow(0 2px 6px #0008);
-  transition: color .25s ease, transform .25s ease;
+  transition: color .25s ease, transform .38s cubic-bezier(.22,1,.36,1);
 }
-.tourPlayButton:hover .tourPlayTriangle {
+.tourPlayButton:hover .tourPlayEmblem {
   color: #eac595;
-  transform: scale(1.06);
+  transform: scale(1.08) rotate(45deg);
 }
 .tourPlayMeta {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -194,6 +200,7 @@
   box-shadow: 0 8px 22px #00000055;
   backdrop-filter: blur(8px);
   white-space: nowrap;
+  pointer-events: none;
 }
 .tourPlayMeta strong {
   font: 600 10px/1.1 monospace;

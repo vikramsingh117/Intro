@@ -22,7 +22,7 @@ function resized(rect, edge, dx, dy) {
   return {x,y,width,height};
 }
 export default function DesktopWindow({ title, desktopRef, active, minimized, zIndex, onFocus, onClose, onMinimize, children }) {
-  const [rect,setRect]=useState(title==='History'?{x:204,y:82,width:970,height:590}:title==='Terminal'?{x:285,y:135,width:900,height:540}:{x:210,y:100,width:900,height:540});
+  const [rect,setRect]=useState(title==='Behind the Scenes'?{x:174,y:76,width:1000,height:610}:title==='Terminal'?{x:285,y:135,width:900,height:540}:{x:210,y:100,width:900,height:540});
   const [backAction, setBackAction] = useState(null);
   const [maximized,setMaximized]=useState(false);
   const gesture=useRef(null), close=useRef(null), initialFocus=useRef(false);

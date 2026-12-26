@@ -53,14 +53,14 @@ export function stepLightRope(rope,elapsed,target,optimised=false){
   }
 }
 
-// A velocity impulse keeps a scored basket on the same simulation as hand dragging.
-export function kickLightRope(rope) {
+// A velocity impulse keeps a scored basket and lamp interactions on the same simulation as hand dragging.
+export function kickLightRope(rope, impulseX = .035, impulseZ = -.018) {
   if (!rope) return;
   const last = rope.points.length - 1;
   for (let i = 1; i <= last; i++) {
     const weight = (i / last) ** 3;
-    rope.previous[i].x -= .035 * weight;
-    rope.previous[i].z += .018 * weight;
+    rope.previous[i].x -= impulseX * weight;
+    rope.previous[i].z -= impulseZ * weight;
   }
   rope.asleep = false; rope.quiet = 0; rope.delay = 0;
 }

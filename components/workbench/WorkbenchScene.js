@@ -483,6 +483,19 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, tou
         offset.setFromSpherical(spherical).add(targetVec);
         glideCamera({ position: offset.toArray(), target, duration, fov: 42 });
       },
+      resetToHome({ zoomMultiplier = 1.0, azimuth, duration = 1.6, target = ROOM_TARGET } = {}) {
+        const targetVec = new Vector3(...target);
+        offset.copy(roomHome).sub(targetVec);
+        spherical.setFromVector3(offset);
+        if (Number.isFinite(azimuth)) {
+          spherical.theta = Math.max(ROOM_MIN_AZIMUTH, Math.min(ROOM_MAX_AZIMUTH, azimuth));
+        }
+        if (Number.isFinite(zoomMultiplier) && zoomMultiplier > 0) {
+          spherical.radius = Math.max(ROOM_MIN_DISTANCE, Math.min(ROOM_MAX_DISTANCE, homeDistance / zoomMultiplier));
+        }
+        offset.setFromSpherical(spherical).add(targetVec);
+        glideCamera({ position: offset.toArray(), target, duration, fov: 42 });
+      },
       lookOutside({ yaw = 0, pitch = 0, zoom = WINDOW_DEFAULT_ZOOM, rate = 2.6 }) {
         if (!windowLook.current.center) return false;
         tourWindowRate.current = rate;
@@ -517,6 +530,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, tou
     };
   }, [tourCameraRef, camera, gl, invalidate, roomHome]);
   useEffect(() => { if (orbit.current) orbit.current.enableDamping = !reduced; }, [reduced]);
+  useEffect(() => { if (!tourPaused) invalidate(); }, [tourPaused, invalidate]);
   const lookTarget = useRef(new Vector3(...ROOM_TARGET));
   useEffect(() => {
     const element=gl.domElement, look=windowLook.current, zoom=windowZoom.current;
@@ -818,10 +832,11 @@ function MonitorBounceLight({ desktop, roomYear, optimised }) {
 }
 export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, onOutsideArrivedChange, onSceneScreensReady, tourCameraRef, tourActive=false, tourPaused=false, tourCatWakeToken=0, tourHoldCatOnUpliance=false, tourHoldCatBeforeMonitor=false, tourUplianceHovered=false, onCatStateChange, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
   const { sceneReady } = useAfterHoursTransition();
+  const effectiveYear = tourActive ? '2026' : roomYear;
   const onRoomReady = useCallback(() => {
     sceneReady();
-    preloadAboutJourney();
-  }, [sceneReady]);
+    if (!tourActive) preloadAboutJourney();
+  }, [sceneReady, tourActive]);
   const paperOrbit = useRef(null);
   const [lightDragging,setLightDragging]=useState(false);
   const [fireflyLightHit,setFireflyLightHit]=useState(0);
@@ -834,13 +849,14 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
   const markMonitorReady=useCallback(()=>setMonitorReady(true),[]);
   const markUplianceReady=useCallback(()=>setUplianceReady(true),[]);
   const markOutsideArrived=useCallback(()=>{setOutsideArrived(true);onOutsideArrivedChange?.(true);},[onOutsideArrivedChange]);
-  const currentRoom=roomYear==='2026';
-  const graduationRoom=roomYear==='2025';
-  const atmosphere=ROOM_ATMOSPHERE[roomYear]||ROOM_ATMOSPHERE['2026'];
-  const showObject=id=>roomHasObject(roomYear,id);
+  const currentRoom=effectiveYear==='2026';
+  const graduationRoom=effectiveYear==='2025';
+  const atmosphere=ROOM_ATMOSPHERE[effectiveYear]||ROOM_ATMOSPHERE['2026'];
+  const showObject=id=>roomHasObject(effectiveYear,id);
   const exteriorSettled=outside&&outsideArrived;
   const screensReady=monitorReady&&(!currentRoom||uplianceReady);
   useEffect(()=>{if(screensReady)onSceneScreensReady?.(true);},[screensReady,onSceneScreensReady]);
+  useEffect(()=>{if(screensReady&&!tourActive)preloadAboutJourney();},[screensReady,tourActive]);
   const roomFocused=!!(photo||workBoard||entered||desktop||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
   useEffect(() => {
     if (screensReady) {
@@ -866,33 +882,33 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     <color attach="background" args={[atmosphere.background]} />
     <group onClick={event=>{if(notebook && event.delta<=5){event.stopPropagation();onNotebookExit();}}}>
     <NightEffects optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />
-    <CityExterior ready={screensReady} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={roomYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
+    <CityExterior ready={screensReady} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={effectiveYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
     <AmbientSoundscape ready={cityReady} enabled={!reduced} outside={outside} citySettings={citySettings} trainTelemetryRef={trainTelemetryRef}/>
     <hemisphereLight args={[atmosphere.sky,atmosphere.ground,outside?citySettings.ambient:atmosphere.ambient]} />
     <directionalLight userData={{cacheStationaryShadow:true}} position={[3,5,4]} intensity={atmosphere.directional} color={atmosphere.directionalColor} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-normalBias={.04} />
     <pointLight position={[-3.3,2,-2.5]} intensity={atmosphere.windowLight} distance={12} decay={2} color={atmosphere.windowColor} />
-    <MonitorBounceLight desktop={desktop} roomYear={roomYear} optimised={optimised} />
+    <MonitorBounceLight desktop={desktop} roomYear={effectiveYear} optimised={optimised} />
     <Suspense fallback={null}><InteractiveObject focused={keyboardTarget==='monitor'} label="Monitor · explore my work" onHover={onHover} onFocus={notebook ? onNotebookExit : onEnter}><Monitor basketScore={basketScore} reduced={reduced} onReady={markMonitorReady} onEnter={notebook ? onNotebookExit : onEnter} desktopRef={desktopRef} desktop={desktop} /></InteractiveObject></Suspense>
     <Suspense fallback={null}><Radio visible={showObject('radio')} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/></Suspense>
     {screensReady && showObject('photo') && <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover}/>}
-    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
+    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
     {screensReady && currentRoom && <Suspense fallback={null}><PaperBalls reduced={reduced} orbitControls={paperOrbit} onScore={onBasket} onMotionChange={onPaperMotionChange} aiming={aimingPaper} heldPaper={heldPaper} controls={paperControls} onThrown={onPaperThrown} canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><BasketballHoop/></Suspense>}
     {screensReady && showObject('paper-pile') && <Suspense fallback={null}><PaperPile inventory={paperInventory} aiming={aimingPaper} onPickUp={onPickUpPaper} keyboardFocused={keyboardTarget==='paper-pile'} registerRoomAction={registerRoomAction} onHover={onHover} interactive={!aimingPaper&&!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing}/></Suspense>}
     {graduationRoom && <StickyNotes api={stickyNotes} onHover={onHover} reduced={reduced} placement={stickyNotePlacement}/>}
     {graduationRoom && stickyNotes.editor && <NoteProjection editor={stickyNotes.editor} elementRef={noteEditorRef} placement={stickyNotePlacement}/>}
     {screensReady && <Suspense fallback={null}><Chair/></Suspense>}
-    {screensReady && roomYear!=='2021' && <Suspense fallback={null}><Plant/></Suspense>}
+    {screensReady && effectiveYear!=='2021' && <Suspense fallback={null}><Plant/></Suspense>}
     {currentRoom && <Fireflies optimised={optimised} paused={roomFocused} reduced={reduced} onLightHit={markFireflyLightHit}/>}
-    {currentRoom && <DustMotes visible={roomYear!=='2021'} paused={roomFocused} reduced={reduced} optimised={optimised}/>}
+    {currentRoom && <DustMotes visible={effectiveYear!=='2021'} paused={roomFocused} reduced={reduced} optimised={optimised}/>}
     {screensReady && currentRoom && <Suspense fallback={null}><Stool placement={propPlacement?.stool}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><Pascal placement={propPlacement?.pascal}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><DeskCat interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} outside={outside} optimised={optimised} reduced={reduced} onHover={onHover} tourPaused={tourPaused} tourWakeToken={tourCatWakeToken} holdOnUpliance={tourHoldCatOnUpliance} holdBeforeMonitor={tourHoldCatBeforeMonitor} onStateChange={onCatStateChange}/></Suspense>}
     {currentRoom && <Suspense fallback={null}><Upliance celebrating={celebrating} preloadArtwork={uplianceReady} onReady={markUplianceReady} keyboardFocused={keyboardTarget==='upliance'} tourHovered={tourUplianceHovered} registerRoomAction={registerRoomAction} controlsRef={uplianceControlsRef} focused={!!upliance} zoomComplete={uplianceArrived} workPage={upliancePage} onSelect={onUplianceSelect} placement={propPlacement?.upliance} reduced={reduced} interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} onHover={onHover}/></Suspense>}
     {showObject('ceiling-light') && <CeilingLight optimised={optimised} fireflyHit={fireflyLightHit} onPowerChange={onCeilingPowerChange} basketScore={basketScore} reduced={reduced} onDragging={setLightDragging} interactive={!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing} keyboardFocused={keyboardTarget==='ceiling-light'} registerRoomAction={registerRoomAction} onHover={onHover}/>}
-    <CozyRoom roomYear={roomYear} cityReady={cityReady} outside={outside} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} reduced={reduced} optimised={optimised} wearingGlasses={wearingGlasses} glassesPlacement={glassesPlacement} glassesLens={glassesLens} onWearGlasses={onWearGlasses} onWindowSelect={notebook ? onNotebookExit : onWindowSelect} onHover={onHover} />
+    <CozyRoom roomYear={effectiveYear} cityReady={cityReady} outside={outside} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} reduced={reduced} optimised={optimised} wearingGlasses={wearingGlasses} glassesPlacement={glassesPlacement} glassesLens={glassesLens} onWearGlasses={onWearGlasses} onWindowSelect={notebook ? onNotebookExit : onWindowSelect} onHover={onHover} />
     {showObject('work-board') && <WorkBuildBoard focused={workBoard} selectedTile={workBoardTile} keyboardFocused={keyboardTarget==='work-board'} registerRoomAction={registerRoomAction} onSelect={onWorkBoardOpen} onTileSelect={onWorkBoardTileSelect} onOpenUpliance={onOpenUplianceFromWorkBoard} onHover={onHover} onDragging={setProjectorDragging} projectorState={projectorState} onProjectorChange={onProjectorChange}/>}
-    {screensReady && <InteractiveObject moving focused={keyboardTarget==='notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}><Notebook roomYear={roomYear} onImagesReady={markNotebookImagesReady} onTear={onNotebookTear} canTear={true} tornPages={tornPages} focused={notebook} open={notebookOpen} onPageChange={onNotebookPageChange} page={notebookPage} reduced={reduced} onOpen={onNotebookOpen} /></InteractiveObject>}
+    {screensReady && <InteractiveObject moving focused={keyboardTarget==='notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}><Notebook roomYear={effectiveYear} deferDoodles={tourActive} onImagesReady={markNotebookImagesReady} onTear={onNotebookTear} canTear={true} tornPages={tornPages} focused={notebook} open={notebookOpen} onPageChange={onNotebookPageChange} page={notebookPage} reduced={reduced} onOpen={onNotebookOpen} /></InteractiveObject>}
     {screensReady && <Suspense fallback={null}><Keyboard /></Suspense>}
     <InteractiveObject focused={keyboardTarget==='desk-lamp'} label={lampOn ? "Lamp · turn off" : "Lamp · turn on"} onHover={onHover}><DeskLamp basketScore={basketScore} reduced={reduced} on={lampOn} registerRoomAction={registerRoomAction} onToggle={notebook ? onNotebookExit : onLampToggle} /></InteractiveObject>
     <pointLight position={[1.5,.15,.1]} color="#9cc8df" intensity={3} distance={5} />

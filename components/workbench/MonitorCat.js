@@ -50,7 +50,7 @@ const RANDOM_IDLES = [
   { anim: 'facingBack', count: 7, fps: IDLE_FPS },
 ];
 
-export default function MonitorCat() {
+export default function MonitorCat({ tourActive = false }) {
   const [phase, setPhase] = useState('hidden'); // hidden | landing | licking | sleeping | waking | idleLoop | punching
   const [anim, setAnim] = useState('longJumpRight');
   const [frame, setFrame] = useState(3);
@@ -58,6 +58,21 @@ export default function MonitorCat() {
   const resumePhaseRef = useRef('sleeping');
   const idleChoiceRef = useRef(0);
   const punchCooldownRef = useRef(0);
+  const tourActiveRef = useRef(tourActive);
+  tourActiveRef.current = tourActive;
+
+  useEffect(() => {
+    if (!tourActive) return;
+    setPhase((curr) => {
+      if (curr === 'sleeping' || curr === 'reverseSleep') {
+        idleChoiceRef.current = 0;
+        setAnim(RANDOM_IDLES[0].anim);
+        setFrame(0);
+        return 'idleLoop';
+      }
+      return curr;
+    });
+  }, [tourActive]);
 
   useEffect(() => {
     const active = phase !== 'hidden' && phase !== 'landing';
@@ -151,9 +166,16 @@ export default function MonitorCat() {
       const id = window.setInterval(() => {
         const step = Math.floor(((performance.now() - start) / 1000) * LICK_FPS);
         if (step >= 8) {
-          setPhase('sleeping');
-          setAnim('sleep');
-          setFrame(0);
+          if (tourActiveRef.current) {
+            idleChoiceRef.current = 0;
+            setPhase('idleLoop');
+            setAnim(RANDOM_IDLES[0].anim);
+            setFrame(0);
+          } else {
+            setPhase('sleeping');
+            setAnim('sleep');
+            setFrame(0);
+          }
         } else {
           setAnim('lick');
           setFrame(step);
@@ -224,7 +246,7 @@ export default function MonitorCat() {
           window.dispatchEvent(new CustomEvent('monitorcat:punch-hit'));
         }
         if (step >= 8) {
-          const next = resumePhaseRef.current || 'sleeping';
+          const next = tourActiveRef.current ? 'idleLoop' : (resumePhaseRef.current || 'sleeping');
           if (next === 'sleeping') {
             setPhase('reverseSleep');
             setAnim('wake');

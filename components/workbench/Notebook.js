@@ -8,7 +8,7 @@ import { notebookPagesForYear } from './notebookPages';
 import { deformTearingPage, visibleLeftPage, nextNotebookPage, notebookTurnLeaves, tornEdgeWidth } from './notebookPaper.mjs';
 
 export const NOTEBOOK_TARGET = [-1.7, -1.4, .65];
-export default function Notebook({ roomYear='2026', open, focused, page, reduced, onOpen, onPageChange, tornPages = [], canTear, onTear, onImagesReady }) {
+export default function Notebook({ roomYear='2026', open, focused, page, reduced, deferDoodles = false, onOpen, onPageChange, tornPages = [], canTear, onTear, onImagesReady }) {
   const cover = useRef(null), sheet = useRef(null), turn = useRef(null);
   const coverMotion = useRef(null), wasFocused = useRef(false);
   const tearSheet = useRef(null), tearGesture = useRef(null), suppressClickUntil = useRef(0);
@@ -54,6 +54,10 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
     });
   }, [pages]);
   useEffect(() => {
+    if (deferDoodles) {
+      onImagesReady?.();
+      return undefined;
+    }
     let cancelled = false;
     const entries = pages.filter(entry => entry.image);
     let remaining = entries.length;
@@ -80,7 +84,7 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
       return image;
     });
     return () => { cancelled = true; images.forEach(image => { image.onload = image.onerror = null; }); };
-  }, [pages, textures, invalidate, onImagesReady]);
+  }, [pages, textures, invalidate, onImagesReady, deferDoodles]);
   useEffect(() => () => textures.forEach(({left,right}) => {left.dispose();right.dispose();}), [textures]);
   useEffect(() => {
     if(page === shownPage) return;

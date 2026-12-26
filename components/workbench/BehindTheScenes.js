@@ -1,7 +1,10 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
+
+const History = dynamic(() => import('./History'), { ssr: false });
 
 const CAT_SLIDES = [
   { id: 'sleep', title: 'Sleeping', dir: 'sleep', frames: [0, 1, 2, 3], fps: 1.9, note: '4-frame breathing & Zz loop' },
@@ -191,13 +194,13 @@ const carouselBtnStyle = {
   cursor: 'pointer',
 };
 
-export default function BehindTheScenes() {
+export default function BehindTheScenes({ active = true, reduced = false }) {
   return (
     <div className={styles.appPanel}>
       <p className={styles.eyebrow}>BEHIND THE SCENES / LIVE LABS</p>
-      <h2>Interactive Props, Traffic &amp; Scene Tuning</h2>
+      <h2>Build Log, Interactive Props &amp; Scene Tuning</h2>
       <p className={styles.lead}>
-        Explore the live 3D procedural cars, the pixel cat’s sprite animations, and the outside city lighting studio directly below.
+        Review the room performance build log up top, or explore the live 3D procedural cars, the pixel cat’s sprite animations, and the outside city lighting studio below.
       </p>
 
       <div style={{ display: 'grid', gap: 18, marginTop: 14 }}>
@@ -209,9 +212,21 @@ export default function BehindTheScenes() {
             background: 'rgba(15, 20, 29, 0.72)',
           }}
         >
+          <small style={{ color: '#80b9ab', letterSpacing: 1, display: 'block', marginBottom: 10 }}>01 · PERFORMANCE BUILD LOG</small>
+          <History active={active} reduced={reduced} />
+        </article>
+
+        <article
+          style={{
+            border: '1px solid rgba(255,255,255,0.12)',
+            borderRadius: 12,
+            padding: 14,
+            background: 'rgba(15, 20, 29, 0.72)',
+          }}
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
             <div>
-              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>01 · PROCEDURAL 3D TRAFFIC (/CARS)</small>
+              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>02 · PROCEDURAL 3D TRAFFIC (/CARS)</small>
               <h3 style={{ margin: '2px 0 4px' }}>Bridge Vehicles &amp; Lighting Showcase</h3>
             </div>
             <a
@@ -251,7 +266,7 @@ export default function BehindTheScenes() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
             <div>
-              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>02 · PIXEL CAT SPRITES (/CAT)</small>
+              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>03 · PIXEL CAT SPRITES (/CAT)</small>
               <h3 style={{ margin: '2px 0 4px' }}>Desk &amp; Monitor Cat Animation Carousel</h3>
             </div>
             <a
@@ -276,7 +291,7 @@ export default function BehindTheScenes() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
             <div>
-              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>03 · FREE CAMERA &amp; LIGHTING (/CITY)</small>
+              <small style={{ color: '#80b9ab', letterSpacing: 1 }}>04 · FREE CAMERA &amp; LIGHTING (/CITY)</small>
               <h3 style={{ margin: '2px 0 4px' }}>Outside City, Bloom &amp; Bridge Tuner</h3>
             </div>
             <a

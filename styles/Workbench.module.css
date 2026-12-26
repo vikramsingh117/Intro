@@ -41,7 +41,9 @@
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   :global(html[data-chooser-cursor="true"]) .roomPage,
-  :global(html[data-chooser-cursor="true"]) .roomPage *{cursor:none!important}
+  :global(html[data-chooser-cursor="true"]) .roomPage *,
+  :global(html[data-tour-cursor-hidden="true"]) .roomPage,
+  :global(html[data-tour-cursor-hidden="true"]) .roomPage *{cursor:none!important}
 }
 .mobileNotebookBack{display:none}
 .paperFlickZone{position:absolute;left:var(--flick-start-x,50%);top:var(--flick-start-y,68%);width:var(--flick-distance,0);height:12px;transform:translateY(-50%) rotate(var(--flick-angle,0));transform-origin:left center;background:radial-gradient(circle,#e6c89acc 0 2px,transparent 2.5px) left center/18px 12px repeat-x;opacity:0;pointer-events:none;transition:opacity .12s,filter .12s}

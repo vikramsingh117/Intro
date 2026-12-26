@@ -101,11 +101,12 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     const api={
       start(){if(!rope.current||gesture.current)return false;pixelDrag.current={origin:rope.current.points[32].clone(),destination:rope.current.points[32].clone()};onDragging?.(true);return true;},
       move(dx,dy){const drag=pixelDrag.current;if(!drag)return;drag.destination.copy(drag.origin);drag.destination.x=Math.max(-4,Math.min(4,drag.origin.x+dx/25));drag.destination.y=Math.max(-ROPE_LENGTH,Math.min(-ROPE_LENGTH+6,drag.origin.y-dy/25));if(drag.destination.length()>ROPE_LENGTH)drag.destination.setLength(ROPE_LENGTH);rope.current.asleep=false;rope.current.quiet=0;invalidate();},
+      kick(impulseX = .072, impulseZ = .028){if(reduced||gesture.current||!rope.current)return false;wireSettled.current=false;kickLightRope(rope.current,impulseX,impulseZ);invalidate();return true;},
       end,
     };
     ceilingLightBridge.api=api;window.addEventListener('blur',end);
     return ()=>{window.removeEventListener('blur',end);end();if(ceilingLightBridge.api===api){ceilingLightBridge.api=null;ceilingLightBridge.x=ceilingLightBridge.y=0;}};
-  },[invalidate,onDragging]);
+  },[invalidate,onDragging,reduced]);
   const spot=useRef(null), fill=useRef(null);
   const segment=useMemo(()=>new Object3D(),[]);
   const direction=useMemo(()=>new Vector3(),[]);
@@ -221,7 +222,12 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     if(fill.current)fill.current.intensity=3.25*intensity;
     if(fireflyFlicker.current!==null)invalidate();
   });
-  const toggle=useCallback(()=>{playSwitch(!on);setOn(value=>!value);onHover(on?'Ceiling light · turn on':'Ceiling light · turn off');},[on,onHover,playSwitch]);
+  const toggle=useCallback(()=>{
+    playSwitch(!on);
+    setOn(value=>!value);
+    onHover(on?'Ceiling light · turn on':'Ceiling light · turn off');
+    if(!reduced&&!gesture.current&&rope.current){wireSettled.current=false;kickLightRope(rope.current,.068,.028);invalidate();}
+  },[invalidate,on,onHover,playSwitch,reduced]);
   useEffect(()=>registerRoomAction?.('ceiling-light',toggle),[registerRoomAction,toggle]);
   useTrackedState({ceilingLight:on});
   return <group position={[6.8,CEILING_HEIGHT,-.45]}>

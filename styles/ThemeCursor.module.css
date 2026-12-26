@@ -7,9 +7,10 @@
   z-index: 100;
   pointer-events: none;
   opacity: 0;
-  transition: opacity .15s ease;
+  transition: opacity .42s ease;
 }
 .cursor[data-visible="true"] { opacity: 1; }
+.cursor[data-idle="true"] { opacity: 0; }
 .cursor span {
   position: absolute;
   top: -12px;
@@ -33,8 +34,9 @@
   box-shadow: 0 0 16px #80b9ab66;
   opacity: .65;
 }
-.icon { position: absolute; top: 0; left: 0; z-index: 101; pointer-events: none; opacity: 0; transition: transform .22s ease-out; }
+.icon { position: absolute; top: 0; left: 0; z-index: 101; pointer-events: none; opacity: 0; transform: scale(1); transition: transform .28s ease-out, opacity .42s ease; }
 .icon[data-visible="true"] { opacity: 1; }
+.cursor[data-idle="true"] .icon { opacity: 0; transform: scale(.45); }
 .icon::before, .icon::after { content: ""; position: absolute; width: 28px; height: 28px; background: url("/cursor.svg") no-repeat; left: -4px; top: -3px; transition: opacity 1s ease, transform 1s ease; }
 .icon::after { background-image: url("/cursor-glossy.svg"); left: -12px; top: -12px; opacity: 0; transform: rotate(-90deg) scale(.5); }
 .icon[data-theme="glossy"]::before { opacity: 0; transform: rotate(90deg) scale(.5); }

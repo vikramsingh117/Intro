@@ -1,6 +1,6 @@
 // Holds pure mascot transition, working-state cycling, and measured text-pagination helpers used by DesktopMascot.
 // Keeping layout math outside React makes speech paging deterministic across desktop and mobile sizes.
-export const COMMAND_WINDOWS = new Set(['Terminal', 'Task Manager', 'GitHub', 'LeetCode', 'History']);
+export const COMMAND_WINDOWS = new Set(['Terminal', 'Task Manager', 'GitHub', 'LeetCode', 'Behind the Scenes']);
 export const GYM_WINDOWS = new Set(['My Work', 'Projects', 'Credits']);
 export const WORKING_STATES = ['running-commands-fluid', 'using-tool', 'using-tool-fluid'];
 

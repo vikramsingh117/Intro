@@ -8,7 +8,6 @@ import {
   TOUR_STEPS,
   computeTourProgress,
   evaluateCheckGate,
-  formatTourDuration,
 } from './tourEngine.mjs';
 import styles from '../../styles/GuidedTour.module.css';
 
@@ -82,7 +81,7 @@ export default function GuidedTourOverlay({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [active, closing, onTogglePause]);
 
-  const scheduleCursorIdleHide = useCallback((delayMs = 1500) => {
+  const scheduleCursorIdleHide = useCallback((delayMs = 950) => {
     window.clearTimeout(cursorIdleTimerRef.current);
     cursorIdleTimerRef.current = window.setTimeout(() => {
       setCursor(prev => (prev.visible ? { ...prev, visible: false, clicking: false } : prev));
@@ -94,15 +93,15 @@ export default function GuidedTourOverlay({
     setCursor(prev => ({ ...prev, clicking: true }));
     clickTimerRef.current = window.setTimeout(() => {
       setCursor(prev => ({ ...prev, clicking: false }));
-    }, 480);
-    scheduleCursorIdleHide(950);
+    }, 420);
+    scheduleCursorIdleHide(580);
   }, [scheduleCursorIdleHide]);
 
   const moveCursorToWorld = useCallback((worldCoords) => {
     const projected = tourCameraRef.current?.projectPoint(worldCoords);
     if (projected && projected.visible) {
       setCursor(prev => ({ ...prev, visible: true, x: projected.x, y: projected.y }));
-      scheduleCursorIdleHide(1600);
+      scheduleCursorIdleHide(950);
       return true;
     }
     return false;
@@ -115,7 +114,7 @@ export default function GuidedTourOverlay({
     const sy = Number(desktopRef.current?.dataset.screenY);
     if (rect && Number.isFinite(sx) && Number.isFinite(sy)) {
       setCursor(prev => ({ ...prev, visible: true, x: rect.left + sx, y: rect.top + sy }));
-      scheduleCursorIdleHide(1600);
+      scheduleCursorIdleHide(950);
       return true;
     }
     return moveCursorToWorld(WORLD_POINTS.monitor);
@@ -125,7 +124,7 @@ export default function GuidedTourOverlay({
     const point = desktopTourRef.current?.getShortcutCenter(appTitle);
     if (point) {
       setCursor(prev => ({ ...prev, visible: true, x: point.x, y: point.y }));
-      scheduleCursorIdleHide(1600);
+      scheduleCursorIdleHide(950);
       return true;
     }
     return false;
@@ -135,6 +134,26 @@ export default function GuidedTourOverlay({
     window.clearTimeout(cursorIdleTimerRef.current);
     setCursor(prev => (prev.visible ? { ...prev, visible: false, clicking: false } : prev));
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const isRunning = Boolean(active && !closing && !paused);
+    if (isRunning) document.documentElement.dataset.tourActive = 'true';
+    else {
+      delete document.documentElement.dataset.tourActive;
+      delete document.documentElement.dataset.tourCursorHidden;
+    }
+    window.dispatchEvent(new CustomEvent('afterhours:tour:state', { detail: { active: isRunning } }));
+    return () => {
+      delete document.documentElement.dataset.tourActive;
+      delete document.documentElement.dataset.tourCursorHidden;
+      window.dispatchEvent(new CustomEvent('afterhours:tour:state', { detail: { active: false } }));
+    };
+  }, [active, closing, paused]);
+
+  useEffect(() => {
+    if (paused) hideCursor();
+  }, [paused, hideCursor]);
 
   useEffect(() => () => {
     window.clearTimeout(clickTimerRef.current);
@@ -222,7 +241,7 @@ export default function GuidedTourOverlay({
           atMs: 3400,
           key: 'cursor-ceiling-light',
           run: () => {
-            moveCursorToWorld(WORLD_POINTS.ceilingLight, 'Ceiling light');
+            moveCursorToWorld(WORLD_POINTS.ceilingLight);
           },
         },
         {
@@ -230,17 +249,14 @@ export default function GuidedTourOverlay({
           key: 'swing-ceiling-light',
           run: () => {
             triggerCursorClick();
-            if (ceilingLightBridge.api?.start()) {
-              ceilingLightBridge.api.move(26, -8);
-              window.setTimeout(() => ceilingLightBridge.api?.end(), 260);
-            }
+            ceilingLightBridge.api?.kick?.(0.085, 0.032);
           },
         },
         {
           atMs: 5900,
           key: 'cursor-upliance',
           run: () => {
-            moveCursorToWorld(WORLD_POINTS.upliance, 'Upliance · hover');
+            moveCursorToWorld(WORLD_POINTS.upliance);
           },
         },
         {
@@ -276,11 +292,11 @@ export default function GuidedTourOverlay({
           run: () => {
             hideCursor();
             actionsRef.current.setUplianceHovered(false);
-            tourCameraRef.current?.orbitBy({ zoomMultiplier: 1.4, deltaAzimuth: -0.06, deltaPolar: -0.02, duration: 1.8 });
+            tourCameraRef.current?.orbitBy({ zoomMultiplier: 1.4, deltaAzimuth: -0.06, deltaPolar: -0.02, duration: 1.6 });
           },
         },
         {
-          atMs: 450,
+          atMs: 400,
           key: 'open-notebook-3d',
           run: () => {
             actionsRef.current.setNotebookPage(0);
@@ -288,7 +304,7 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 1950,
+          atMs: 1850,
           key: 'flip-page-1',
           when: () => firedCuesRef.current.has('open-notebook-3d'),
           run: () => {
@@ -296,24 +312,7 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 2150,
-          key: 'cursor-paper-pile',
-          when: () => !!tourCameraRef.current?.isSettled(),
-          run: () => {
-            moveCursorToWorld(WORLD_POINTS.paperPile);
-          },
-        },
-        {
-          atMs: 2950,
-          key: 'pickup-paper',
-          when: (s) => !s.notebook && s.paperCount > 0 && !!tourCameraRef.current?.isSettled(),
-          run: () => {
-            triggerCursorClick();
-            actionsRef.current.pickUpPaper();
-          },
-        },
-        {
-          atMs: 3800,
+          atMs: 3350,
           key: 'flip-page-2',
           when: () => firedCuesRef.current.has('flip-page-1'),
           run: () => {
@@ -322,6 +321,38 @@ export default function GuidedTourOverlay({
         },
         {
           atMs: 4100,
+          key: 'center-12x-before-throw',
+          run: () => {
+            tourCameraRef.current?.resetToHome({ zoomMultiplier: 1.2, azimuth: 0, duration: 1.5 });
+          },
+        },
+        {
+          atMs: 4950,
+          key: 'flip-page-3',
+          when: () => firedCuesRef.current.has('flip-page-2'),
+          run: () => {
+            actionsRef.current.setNotebookPage(3);
+          },
+        },
+        {
+          atMs: 5850,
+          key: 'cursor-paper-pile',
+          when: () => firedCuesRef.current.has('center-12x-before-throw') && !!tourCameraRef.current?.isSettled(),
+          run: () => {
+            moveCursorToWorld(WORLD_POINTS.paperPile);
+          },
+        },
+        {
+          atMs: 6550,
+          key: 'pickup-paper',
+          when: (s) => !s.notebook && s.paperCount > 0 && firedCuesRef.current.has('center-12x-before-throw') && !!tourCameraRef.current?.isSettled(),
+          run: () => {
+            triggerCursorClick();
+            actionsRef.current.pickUpPaper();
+          },
+        },
+        {
+          atMs: 7550,
           key: 'toss-paper-1',
           when: (s) => s.aimingPaper && actionsRef.current.isPaperReady(),
           run: () => {
@@ -330,15 +361,7 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 5450,
-          key: 'flip-page-3',
-          when: () => firedCuesRef.current.has('flip-page-2'),
-          run: () => {
-            actionsRef.current.setNotebookPage(3);
-          },
-        },
-        {
-          atMs: 5700,
+          atMs: 9050,
           key: 'toss-paper-2',
           when: (s) => firedCuesRef.current.has('toss-paper-1') && (!s.aimingPaper || actionsRef.current.isPaperReady()),
           run: () => {
@@ -350,7 +373,7 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 7000,
+          atMs: 9800,
           key: 'close-notebook-3d',
           when: () => firedCuesRef.current.has('flip-page-3') && firedCuesRef.current.has('toss-paper-2'),
           run: () => {
@@ -575,13 +598,22 @@ export default function GuidedTourOverlay({
             hideCursor();
           },
         },
+        {
+          atMs: 3650,
+          key: 'zoom-out-monitor',
+          when: () => firedCuesRef.current.has('open-credits') && !!desktopTourRef.current?.isWindowMounted('Credits'),
+          run: () => {
+            actionsRef.current.leaveMonitor();
+          },
+        },
       ],
       check: (s) => {
-        const mounted = !!desktopTourRef.current?.isWindowMounted('Credits');
+        const creditsOpened = firedCuesRef.current.has('open-credits');
+        const zoomedOut = firedCuesRef.current.has('zoom-out-monitor') && !s.desktop && !!tourCameraRef.current?.isSettled();
         return {
-          passed: s.desktop && mounted,
-          detail: `desktop=${s.desktop}, creditsMounted=${mounted}`,
-          waitingLabel: 'Opening Credits…',
+          passed: creditsOpened && zoomedOut,
+          detail: `creditsOpened=${creditsOpened}, desktop=${s.desktop}, settled=${!!tourCameraRef.current?.isSettled()}`,
+          waitingLabel: !creditsOpened ? 'Opening Credits…' : 'Zooming out from monitor…',
         };
       },
     },
@@ -783,15 +815,14 @@ export default function GuidedTourOverlay({
 
   const currentStep = TOUR_STEPS[stepIndex] || TOUR_STEPS[0];
   const progress = computeTourProgress(TOUR_STEPS, stepIndex, stepElapsedMs);
-  const displayRemainingMs = progress.remainingMs + (isCountingDown ? countdownMs : 0);
   const countdownDigit = Math.max(1, Math.ceil(countdownMs / 1000));
   const narrativeSide = isCountingDown ? 'left' : (currentStep.side || 'left');
   const compactNarrative = !isCountingDown && currentStep.id.startsWith('monitor-'); // Keep monitor apps spaciously readable once inside desktop.
 
   return (
     <div className={styles.tourLayer} data-closing={closing ? 'true' : 'false'} aria-live="polite">
-      {/* Floating big narrative text (or 3, 2, 1 intro countdown) */}
-      <aside className={styles.narrativeWrap} data-side={narrativeSide} data-compact={compactNarrative ? 'true' : 'false'}>
+      {/* Combined glassy narrative & icon controls card */}
+      <aside className={styles.narrativeWrap} data-side={narrativeSide} data-compact={compactNarrative ? 'true' : 'false'} aria-label="Guided tour info and controls">
         {isCountingDown ? (
           <div key="countdown" className={styles.narrativeInner}>
             <p className={styles.narrativeEyebrow}>00 / STARTING TOUR</p>
@@ -813,6 +844,65 @@ export default function GuidedTourOverlay({
             <p className={styles.narrativeBody}>{currentStep.body}</p>
           </div>
         )}
+
+        <div className={styles.cardFooter}>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <div className={styles.progressFill} style={{ width: `${(isCountingDown ? 0 : progress.percent).toFixed(1)}%` }} />
+          </div>
+          <div className={styles.cardControls}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                onTogglePause();
+              }}
+              aria-label={paused ? 'Resume guided tour (Space)' : 'Pause guided tour (Space)'}
+              aria-keyshortcuts="Space"
+              title={paused ? 'Play (Space)' : 'Pause (Space)'}
+            >
+              {paused ? (
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M4.5 3.2a.7.7 0 0 1 1.07-.59l7.7 4.8a.7.7 0 0 1 0 1.18l-7.7 4.8a.7.7 0 0 1-1.07-.6V3.2Z" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="3.5" y="3" width="3" height="10" rx="1" />
+                  <rect x="9.5" y="3" width="3" height="10" rx="1" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.stopIconBtn}`}
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                onStop('user_stop');
+              }}
+              aria-label="Stop guided tour and explore on your own"
+              title="Stop tour"
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="9" height="9" rx="1.6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.debugIconBtn}`}
+              aria-expanded={debugOpen}
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                setDebugOpen(v => !v);
+              }}
+              aria-label="Toggle tour events and checks debugger"
+              title="Debug events"
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3.5 7 12.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </aside>
 
       {/* Simulated shadow cursor for room & app interactions (fades out when idle) */}
@@ -844,7 +934,7 @@ export default function GuidedTourOverlay({
             <div><span>upliance:</span> <strong>{String(!!roomState.upliance)}/{String(roomState.uplianceArrived)}</strong></div>
             <div><span>desktop:</span> <strong>{String(roomState.desktop)}</strong></div>
           </div>
-          <div className={styles.debugLog}>
+          <div className={styles.debugLog} data-tour-scrollable="true">
             {debugLog.slice(-14).reverse().map((item) => (
               <div key={item.id} className={styles.debugLogRow}>
                 <em>{item.type}</em>{' '}
@@ -857,53 +947,6 @@ export default function GuidedTourOverlay({
           </div>
         </section>
       )}
-
-      {/* Side-bottom progress, time/components left, and Pause/Play + Stop controls */}
-      <div className={styles.bottomBar} data-side={narrativeSide} role="region" aria-label="Guided tour controls">
-        <div className={styles.bottomTop}>
-          <div className={styles.controlsGroup}>
-            <button
-              type="button"
-              className={styles.controlBtn}
-              onClick={onTogglePause}
-              aria-label={paused ? 'Resume guided tour (Space)' : 'Pause guided tour (Space)'}
-              aria-keyshortcuts="Space"
-              title="Pause or resume (Space)"
-            >
-              {paused ? '▶ Play' : '❚❚ Pause'}
-            </button>
-            <button
-              type="button"
-              className={`${styles.controlBtn} ${styles.stopBtn}`}
-              onClick={() => onStop('user_stop')}
-              aria-label="Stop guided tour and explore on your own"
-            >
-              ■ Stop
-            </button>
-            <button
-              type="button"
-              className={`${styles.controlBtn} ${styles.debugBtn}`}
-              aria-expanded={debugOpen}
-              onClick={() => setDebugOpen(v => !v)}
-              title="Toggle tour events & checks debugger"
-            >
-              DBG
-            </button>
-          </div>
-          <div className={styles.metricsGroup}>
-            <span><strong>{isCountingDown ? TOUR_STEPS.length : progress.remainingComponents}</strong> left ({isCountingDown ? 0 : stepIndex + 1}/{TOUR_STEPS.length})</span>
-            <span><strong>{formatTourDuration(displayRemainingMs)}</strong> left</span>
-          </div>
-        </div>
-        <div className={styles.progressTrack} aria-hidden="true">
-          <div className={styles.progressFill} style={{ width: `${(isCountingDown ? 0 : progress.percent).toFixed(1)}%` }} />
-        </div>
-        <div className={styles.bottomMeta}>
-          <span className={styles.stepName}>
-            {isCountingDown ? '00 / STARTING TOUR' : currentStep.chapter}
-          </span>
-        </div>
-      </div>
     </div>
   );
 }
