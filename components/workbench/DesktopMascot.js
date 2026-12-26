@@ -1,15 +1,12 @@
 // Runs the projected desktop mascot's movement, poses, paginated hints, and character-by-character speech.
 // It coordinates app activity with MusicMascot, GymMascot, analytics, and the synthetic useMascotVoice hook.
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
 import { trackInteraction } from '../../lib/visitor-analytics';
-import { paginateHint } from './mascotBehavior.mjs';
+import { initialWorkingIndex, nextWorkingIndex, paginateHint, WORKING_STATES } from './mascotBehavior.mjs';
 import useMascotVoice from './useMascotVoice';
 import MusicMascot from './MusicMascot';
 import GitHubMascotSprite from './GitHubMascotSprite';
-
-const COMMAND_WINDOWS = new Set(['Terminal', 'Task Manager', 'GitHub', 'LeetCode', 'History']);
-const GYM_WINDOWS = new Set(['My Work', 'Projects', 'Credits']);
 
 const HINTS = [
   { id:'radio', text:'Press the radio to toggle music.' },
@@ -262,11 +259,9 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   const visibleText=fontReady?pageText.slice(0,characterCount):'';
   const hasMore=characterCount<pageText.length||page<pages.length-1;
   const continuation=visibleText&&hasMore&&!/[.!?]$/.test(visibleText)?'...':'';
-  const workingState=COMMAND_WINDOWS.has(activeWindow)
-    ?'running-commands-fluid'
-    :GYM_WINDOWS.has(activeWindow)
-      ?'using-tool'
-      :'using-tool-fluid';
+  const [workingIndex,setWorkingIndex]=useState(()=>initialWorkingIndex(activeWindow));
+  useEffect(()=>{setWorkingIndex(initialWorkingIndex(activeWindow));},[activeWindow]);
+  const workingState=WORKING_STATES[workingIndex]||WORKING_STATES[0];
   const targetState=donePlaying
     ?'done-fluid'
     :hasWindow
@@ -292,9 +287,9 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     let nextEnding=null;
     if(prev==='walk'){
       nextEnding={state:'outro-walk-stop',durationMs:260};
-    }else if(prev==='using-tool'||prev==='using-tool-fluid'||prev==='running-commands-fluid'){
+    }else if(WORKING_STATES.includes(prev)&&!WORKING_STATES.includes(targetState)){
       nextEnding={state:'outro-packup',durationMs:340};
-    }else if(targetState!=='walk'){
+    }else if(targetState!=='walk'&&!WORKING_STATES.includes(prev)){
       nextEnding={state:'outro-ready',durationMs:300};
     }
     if(!nextEnding){
@@ -307,6 +302,10 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   },[targetState,visible,paused,reduced,musicVisible]);
   const githubState=endingAnim?endingAnim.state:targetState;
   const spritePaused=paused||!visible||reduced;
+  const handleSpriteAnimationEnd=useCallback(completedState=>{
+    if(donePlaying||endingAnim||!hasWindow||musicVisible||spritePaused)return;
+    setWorkingIndex(current=>nextWorkingIndex(current,completedState));
+  },[donePlaying,endingAnim,hasWindow,musicVisible,spritePaused]);
   return <div className={styles.mascotLayer} data-paused={paused||!visible||reduced}>
     {hint&&interactive&&<div ref={hintBox} className={styles.mascotHint} id="mascot-hint">
       <p className={styles.mascotSpeech} aria-hidden="true"><span className={styles.mascotSpeechSpace}>{pageText||hint.text}...</span><span className={styles.mascotSpeechReveal}>{visibleText}{continuation}</span></p>
@@ -314,7 +313,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
     </div>}
     <div ref={walkLane} className={styles.mascotWalkLane} data-walking={walking} data-running={roaming} data-hint={!!hint}>
     <div className={styles.mascotActor} data-pose={musicVisible?'music':githubState}>
-      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:<GitHubMascotSprite state={githubState} paused={spritePaused} flipX={githubState==='walk'&&walkDirection>0} loop={!donePlaying&&!endingAnim}/>}</button>
+      <button ref={button} className={styles.mascotButton} data-track="mascot" data-analytics="semantic" onClick={nextHint} onKeyDown={event=>{if(event.key==='Escape'&&hint){event.preventDefault();event.stopPropagation();setHint(null);}}} disabled={!interactive} aria-label={hint?'Show the next workspace hint':'Ask the mascot for a workspace hint'} aria-expanded={!!hint} aria-controls={hint?'mascot-hint':undefined}>{musicVisible?<MusicMascot phase={musicPhase==='off'?'putting':musicPhase} onTransitionEnd={()=>setMusicPhase(musicPlaying?'on':'off')}/>:<GitHubMascotSprite state={githubState} paused={spritePaused} flipX={githubState==='walk'&&walkDirection>0} loop={!donePlaying&&!endingAnim&&!hasWindow} onAnimationEnd={handleSpriteAnimationEnd}/>}</button>
     </div>
     </div>
   </div>;

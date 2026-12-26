@@ -2,6 +2,8 @@
 // It connects WorkbenchScene, DesktopWorkspace, focused objects, room actions, persistence, and the desktop zoom overlay.
 import useTrackedState from './useTrackedState';
 import { trackInteraction } from '../../lib/visitor-analytics';
+import { useGuidedTour } from '../GuidedTourContext';
+import GuidedTourOverlay from './GuidedTourOverlay';
 import { UPLIANCE_WORK } from './uplianceWork';
 import Link from 'next/link';
 import useFocusHistory from './useFocusHistory';
@@ -75,6 +77,90 @@ export default function ProductWorkbench() {
   const sceneCovered=sceneRestartPhase==='covering'||sceneRestartPhase==='loading';
   useEffect(()=>()=>{window.clearTimeout(optimiseTimer.current);window.clearTimeout(optimiseWatchdog.current);window.clearTimeout(optimiseRecommendTimer.current);window.clearTimeout(optimiseRecommendFadeTimer.current);},[]);
   useEffect(()=>()=>roomYearTimers.current.forEach(timer=>window.clearTimeout(timer)),[]);
+  const [outsideArrived,setOutsideArrived] = useState(false);
+  const [screensReady,setScreensReady] = useState(false);
+  const [catState,setCatState] = useState('sleeping');
+  const [isMobile,setIsMobile] = useState(false);
+  const mobileNoticeShown = useRef(false);
+  const { consumeTourRequest, emitTourEvent } = useGuidedTour();
+  const [tourActive,setTourActive] = useState(false);
+  const [tourClosing,setTourClosing] = useState(false);
+  const [tourPaused,setTourPaused] = useState(false);
+  const [tourCatWakeToken,setTourCatWakeToken] = useState(0);
+  const [tourHoldCatOnUpliance,setTourHoldCatOnUpliance] = useState(false);
+  const [tourHoldCatBeforeMonitor,setTourHoldCatBeforeMonitor] = useState(false);
+  const [tourUplianceHovered,setTourUplianceHovered] = useState(false);
+  const tourCameraRef = useRef(null);
+  const desktopTourRef = useRef(null);
+  const tourCloseTimer = useRef(null);
+  const reducedRef = useRef(true);
+  useEffect(() => () => window.clearTimeout(tourCloseTimer.current), []);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
+    const sync = () => setIsMobile(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    const requested = consumeTourRequest();
+    if (requested && !window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches) {
+      window.clearTimeout(tourCloseTimer.current);
+      setNotebookOpen(false);
+      setNotebookPage(0);
+      setTourClosing(false);
+      setTourActive(true);
+      setTourPaused(false);
+    }
+  }, [consumeTourRequest]);
+  useEffect(() => {
+    if (isMobile && tourActive) {
+      window.clearTimeout(tourCloseTimer.current);
+      setTourClosing(false);
+      setTourActive(false);
+      setTourPaused(false);
+      setTourHoldCatOnUpliance(false);
+      setTourHoldCatBeforeMonitor(false);
+      setTourUplianceHovered(false);
+      setAimingPaper(false);
+      tourCameraRef.current?.cancelTourMotion();
+    }
+  }, [isMobile, tourActive]);
+  const toggleTourPause = useCallback(() => {
+    if (tourClosing) return;
+    setTourPaused(prev => {
+      const next = !prev;
+      emitTourEvent(next ? 'pause' : 'resume');
+      trackInteraction('tour_toggle', next ? 'pause' : 'resume');
+      return next;
+    });
+  }, [emitTourEvent, tourClosing]);
+  const stopTour = useCallback((reason = 'user_stop') => {
+    window.clearTimeout(tourCloseTimer.current);
+    setTourPaused(false);
+    setTourHoldCatOnUpliance(false);
+    setTourHoldCatBeforeMonitor(false);
+    setTourUplianceHovered(false);
+    setAimingPaper(false);
+    tourCameraRef.current?.cancelTourMotion();
+    if (reason !== 'completed') {
+      emitTourEvent('stop', { reason });
+      trackInteraction('tour_stop', reason);
+    } else {
+      trackInteraction('tour_complete', 'finished');
+    }
+    const fadeMs = reducedRef.current ? 0 : reason === 'completed' ? 950 : 320;
+    if (fadeMs <= 0) {
+      setTourClosing(false);
+      setTourActive(false);
+      return;
+    }
+    setTourClosing(true);
+    tourCloseTimer.current = window.setTimeout(() => {
+      setTourClosing(false);
+      setTourActive(false);
+    }, fadeMs);
+  }, [emitTourEvent]);
   const toggleOptimisation=useCallback(()=>{
     if(sceneRestarting)return;
     window.clearTimeout(optimiseRecommendTimer.current);
@@ -87,6 +173,7 @@ export default function ProductWorkbench() {
     optimiseTarget.current=nextOptimised;
     setSceneRestartPhase('covering');
     optimiseTimer.current=window.setTimeout(()=>{
+      setScreensReady(false);
       setOptimised(value=>!value);
       setSceneRestartKey(value=>value+1);
       setSceneRestartPhase('loading');
@@ -102,20 +189,33 @@ export default function ProductWorkbench() {
     optimiseTimer.current=window.setTimeout(()=>setSceneRestartPhase('idle'),360);
     return()=>window.clearTimeout(optimiseTimer.current);
   },[sceneRestartPhase]);
+  const showRecommendPopup=useCallback(()=>{
+    setOptimiseRecommendPhase('visible');
+    window.clearTimeout(optimiseRecommendTimer.current);
+    window.clearTimeout(optimiseRecommendFadeTimer.current);
+    optimiseRecommendTimer.current=window.setTimeout(()=>{
+      setOptimiseRecommendPhase('leaving');
+      optimiseRecommendFadeTimer.current=window.setTimeout(()=>setOptimiseRecommendPhase('idle'),320);
+    },6000);
+  },[]);
+  useEffect(()=>{
+    if(!isMobile||!screensReady||mobileNoticeShown.current||sceneRestarting)return;
+    mobileNoticeShown.current=true;
+    const delay=window.setTimeout(showRecommendPopup,500);
+    return()=>window.clearTimeout(delay);
+  },[isMobile,screensReady,sceneRestarting,showRecommendPopup]);
   useEffect(()=>{
     const recommendForSlowStart=()=>{
+      if(isMobile){
+        if(!sceneRestarting)showRecommendPopup();
+        return;
+      }
       if(optimised||sceneRestarting)return;
-      setOptimiseRecommendPhase('visible');
-      window.clearTimeout(optimiseRecommendTimer.current);
-      window.clearTimeout(optimiseRecommendFadeTimer.current);
-      optimiseRecommendTimer.current=window.setTimeout(()=>{
-        setOptimiseRecommendPhase('leaving');
-        optimiseRecommendFadeTimer.current=window.setTimeout(()=>setOptimiseRecommendPhase('idle'),320);
-      },6000);
+      showRecommendPopup();
     };
     window.addEventListener('workbench:slow-start',recommendForSlowStart);
     return ()=>window.removeEventListener('workbench:slow-start',recommendForSlowStart);
-  },[optimised,sceneRestarting]);
+  },[isMobile,optimised,sceneRestarting,showRecommendPopup]);
   const stickyNotes = useStickyNotes();
   const propPlacement=DEFAULT_PROP_PLACEMENT;
   const lensSettings=DEFAULT_LENS_SETTINGS;
@@ -246,6 +346,7 @@ export default function ProductWorkbench() {
   },[]);
   const activeRoomObjects=roomYearFor(roomYear).objects;
   const [reduced,setReduced] = useState(true);
+  reducedRef.current = reduced;
   const enterButton = useRef(null), exitButton = useRef(null);
   useEffect(() => { const q=matchMedia('(prefers-reduced-motion: reduce)'); const update=()=>setReduced(q.matches); update(); q.addEventListener('change',update); return ()=>q.removeEventListener('change',update); },[]);
   useEffect(() => {
@@ -733,6 +834,7 @@ export default function ProductWorkbench() {
     if(event.key==='Escape'&&outside){event.preventDefault();leaveWindow();return;}
     if(event.key==='Escape'&&entered){event.preventDefault();leave();return;}
     if(focused || event.target!==enterButton.current)return;
+    if(tourActive && (event.key===' ' || event.code==='Space'))return;
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
       event.preventDefault();
       const direction=event.key==='ArrowLeft'||event.key==='ArrowUp'?-1:1;
@@ -756,24 +858,24 @@ export default function ProductWorkbench() {
     setUpliance(null);setUplianceArrived(false);stickyNotes.cancel(true);restoreFocus();
   });
   return <div ref={workbenchRef} className={styles.workbench} onKeyDown={handleWorkbenchKeyDown}>
-    {!aimingPaper&&roomYearTransition==='idle'&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
+    {!aimingPaper&&roomYearTransition==='idle'&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={!isMobile&&optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
       {sceneRestarting ? optimiseTarget.current ? 'Optimising…' : 'Restoring…' : optimised ? 'Optimised' : 'Optimise'}
       <span id="optimise-details" className={styles.optimiseDetails}>{optimised
         ? 'Restore full visuals: shadows, bloom and post-processing, WebGL antialiasing, scene lights, background motion, high-resolution close-ups, and pixel, crayon, and sketch lens effects.'
         : 'Use lighter rendering: remove shadows, bloom and post-processing, WebGL antialiasing, extra city and firefly lights, background motion, and non-blur lens effects; adapt resolution when needed.'}</span>
     </button>}
-    {optimiseRecommendPhase!=='idle'&&!aimingPaper&&roomYearTransition==='idle'&&<div className={styles.optimiseNotice} data-leaving={optimiseRecommendPhase==='leaving'?'true':undefined} role="status" aria-live="polite">Recommended: use Optimised view for your machine.</div>}
+    {optimiseRecommendPhase!=='idle'&&!aimingPaper&&roomYearTransition==='idle'&&<div className={styles.optimiseNotice} data-leaving={optimiseRecommendPhase==='leaving'?'true':undefined} role="status" aria-live="polite">{isMobile?'It is recommended to use a desktop for the best experience.':'Recommended: use Optimised view for your machine.'}</div>}
     {sceneRestarting&&<div className={styles.optimiseFade} data-phase={sceneRestartPhase} role="status" aria-live="polite">
       <strong>{optimiseTarget.current?'Building the lighter scene…':'Restoring the original scene…'}</strong>
       <span>{optimiseTarget.current
         ? 'Removing shadows, post-processing, WebGL antialiasing, extra lights, background motion, and non-blur lens effects. Preparing adaptive resolution.'
         : 'Adding back shadows, post-processing, WebGL antialiasing, scene lights, background motion, high-resolution close-ups, and non-blur lens effects.'}</span>
     </div>}
-    <output id="fps-meter" className={styles.fpsMeter} aria-label="Frame rate measuring">FPS —</output>
-    <div style={{display:'contents'}} inert={aimingPaper ? '' : undefined} aria-hidden={aimingPaper ? true : undefined}>
+    {!tourActive&&<output id="fps-meter" className={styles.fpsMeter} aria-label="Frame rate measuring">FPS —</output>}
+    <div style={{display:'contents'}} inert={aimingPaper && !tourActive ? '' : undefined} aria-hidden={aimingPaper && !tourActive ? true : undefined}>
     <div className={`${styles.scene}${sceneCovered?` ${styles.sceneRestarting}`:''}`} onPointerMoveCapture={releaseKeyboardSelection} onPointerDownCapture={releaseKeyboardSelection} style={{pointerEvents:photo || entered || upliance ? 'none' : undefined}} aria-hidden={desktop} ref={enterButton} role="group" aria-label="Interactive room. Use arrow keys to select objects, Enter to activate, and Escape to return." tabIndex={photo || workBoard || desktop || outside || notebook || !!upliance ? -1 : 0}>
       <div hidden={photo || workBoard || desktop || outside || notebook || !!upliance} className={styles.sceneLabel}>VIKRAM’S WORKSPACE <span>{roomYear} / ENTER TO EXPLORE</span></div>
-      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} onOpenUplianceFromWorkBoard={openUplianceFromWorkBoard} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} bridgeSettings={bridgeSettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} cityReady={cityReady} onCityReady={setCityReady} onWindowSelect={openWindow} windowZoomControls={windowZoomControls} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
+      <Boundary onEnter={()=>{preloadAboutJourney();setEntered(true);setDesktop(true);}}><Scene key={sceneRestartKey} roomYear={roomYear} optimised={optimised} onRestartReady={finishSceneRestart} paperInventory={paperInventory} onPickUpPaper={pickUpPaper} basketScore={basketScore} celebrating={celebrating} onBasket={onBasket} photo={photo} onPhotoOpen={openPhoto} workBoard={workBoard} workBoardTile={workBoardTile} onWorkBoardOpen={openWorkBoard} onWorkBoardTileSelect={selectWorkBoardTile} onOpenUplianceFromWorkBoard={openUplianceFromWorkBoard} projectorState={projectorState} onProjectorChange={setProjectorState} onPlaybackChange={handlePlaybackChange} onCeilingPowerChange={setCeilingOn} onNotebookTear={tearPage} onPaperMotionChange={setPaperInFlight} aimingPaper={aimingPaper} heldPaper={heldPaper} paperControls={paperControls} onPaperThrown={onPaperThrown} tornPages={tornPages} keyboardTarget={keyboardTarget?.id} registerRoomAction={registerRoomAction} upliance={upliance} upliancePage={upliancePage} uplianceArrived={uplianceArrived} uplianceControlsRef={uplianceBack} onUplianceArrive={()=>setUplianceArrived(true)} onUplianceSelect={view=>{if(photo||workBoard||entered||outside||notebook||stickyNotes.editor||stickyNotes.placing)return;rememberFocus();setWearingGlasses(false);setUplianceArrived(false);setUpliance(view);}} propPlacement={propPlacement} glassesPlacement={glassesPlacement} stickyNotePlacement={stickyNotePlacement} lensSettings={lensSettings} noteEditorRef={noteEditorRef} stickyNotes={stickyNotes} wearingGlasses={wearingGlasses} glassesLens={glassesLens} glassesLeaving={glassesLeaving} onWearGlasses={wearGlasses} citySettings={citySettings} bridgeSettings={bridgeSettings} notebookOpen={notebookOpen} onNotebookPageChange={setNotebookPage} onNotebookExit={leaveNotebook} notebook={notebook} notebookPage={notebookPage} onNotebookOpen={openNotebook} onHover={handleHover} desktopRef={desktopRef} desktop={desktop} outside={outside} cityReady={cityReady} onCityReady={setCityReady} onOutsideArrivedChange={setOutsideArrived} onSceneScreensReady={setScreensReady} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} tourCatWakeToken={tourCatWakeToken} tourHoldCatOnUpliance={tourHoldCatOnUpliance} tourHoldCatBeforeMonitor={tourHoldCatBeforeMonitor} tourUplianceHovered={tourUplianceHovered} onCatStateChange={setCatState} onWindowSelect={openWindow} windowZoomControls={windowZoomControls} lampOn={lampOn} onLampToggle={()=>setLampOn(value=>!value)} entered={entered} reduced={reduced} roomResetKey={roomResetKey} onEnter={openMonitor} onArrive={()=>setDesktop(true)} /></Boundary>
       <div hidden={photo || workBoard || desktop || notebook || !!upliance} className={styles.enterRow}><RoomHoverLabel store={hoverStore} outside={outside} cityReady={cityReady} entered={entered}/></div>
     </div>
     <div className={`${transitionStyles.veil} ${transitionStyles[roomYearTransition]}`} aria-hidden="true"/>
@@ -795,7 +897,7 @@ export default function ProductWorkbench() {
     {workBoard && <button ref={workBoardDismiss} type="button" className={styles.journeyRoomBack} onClick={closeWorkBoard}>{workBoardReturnToMonitor.current?'× Back to About Me':'← Back to desk'}</button>}
     {outside && <div className={styles.subwayToolbar}><span>{roomYear==='2021'?'OUTSIDE / DAYLIGHT CITY':roomYear==='2025'?'OUTSIDE / RAINY CITY':'OUTSIDE / NIGHT CITY'}</span><button ref={windowBack} onClick={leaveWindow}>{windowReturnToMonitor.current?'× Back to About Me':'← Back to desk'}</button></div>}
     {notebook && <>
-      <button className={notebookReturnToMonitor.current ? styles.journeyRoomBack : styles.mobileNotebookBack} onClick={leaveNotebook}>{notebookReturnToMonitor.current ? '× Back to About Me' : '← Back to desk'}</button>
+      {!tourActive && <button className={notebookReturnToMonitor.current ? styles.journeyRoomBack : styles.mobileNotebookBack} onClick={leaveNotebook}>{notebookReturnToMonitor.current ? '× Back to About Me' : '← Back to desk'}</button>}
       <article ref={notebookText} tabIndex={-1} className={styles.screenReaderOnly} aria-label="Notebook page text. Use arrow keys to turn pages and Escape to return.">
         <h2>{notebookPages[notebookPage].title}</h2>
         <p>{notebookPages[notebookPage].text}</p>
@@ -804,15 +906,15 @@ export default function ProductWorkbench() {
         <p>{notebookPages[notebookPage].caption}</p>
       </article>
     </>}
-    {!focused && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
-    {scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={scrollHintPositioned&&mouseIdle&&(!outside||windowZoomHintVisible)?'true':'false'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
+    {!focused && !tourActive && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
+    {!tourActive&&scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={scrollHintPositioned&&mouseIdle&&(!outside||windowZoomHintVisible)?'true':'false'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
       <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
         <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
         <rect className={styles.scrollWheel} x="6.75" y="5" width="2.5" height="5" rx="1.25" fill="#f0d49c"/>
       </svg>
       <span>{showZoomOutHint?<>Zoom<br/>out</>:'Zoom'}</span>
     </div>}
-    <DesktopZoomControl disabled={focused || aimingPaper || paperInFlight}/>
+    <DesktopZoomControl disabled={tourActive || focused || aimingPaper || paperInFlight}/>
     <StickyNotesUI api={stickyNotes} elementRef={noteEditorRef}/>
     {wearingGlasses && <GlassesOverlay reduced={reduced} optimised={optimised} lens={glassesLens} onLeaving={()=>setGlassesLeaving(true)} onRemove={removeGlasses}/>}
     {/* Keep the projected desktop rendered during a throw: its inactive state freezes the open app in place. */}
@@ -821,10 +923,58 @@ export default function ProductWorkbench() {
     <section ref={desktopRef} className={`${styles.desktop} ${styles.monitorDesktop}`}
       style={{pointerEvents:desktop ? 'auto' : 'none', opacity:photo || outside || notebook || upliance || (wearingGlasses && glassesLens !== 'blur') ? 0 : 1}}
       inert={desktop ? undefined : ''} aria-hidden={!desktop} aria-label="Vikram’s monitor desktop">
-      <DesktopWorkspace celebrating={celebrating} musicPlaying={musicPlaying} roomYear={roomYear} wallNotes={stickyNotes.notes} onRequestYear={requestRoomYear} projectorState={projectorState} onProjectorChange={setProjectorState} workBoardDetail={workBoardDetail} onWorkBoardDetailShown={()=>setWorkBoardDetail(null)} room={{roomYear,optimised,lampOn,ceilingOn,radioPlaying,notebookOpen,notebookPage,wearingGlasses,glassesLens,cityReady,notesReady:stickyNotes.ready,noteCount:stickyNotes.notes.length,paperCount:paperInventory.length,basketScore,projectorPowered:projectorState.powered}} desktopRef={desktopRef} interactive={desktop} visible={!photo&&!outside&&!notebook&&!upliance} reduced={reduced} exitRef={exitButton} onLeave={leave} onOpenUpliance={openUplianceFromMonitor} onOpenNotebook={openNotebookFromMonitor} onOpenNotes={openNotesFromMonitor} onOpenWindow={openWindowFromMonitor} onOpenWorkBoard={openWorkBoardFromMonitor} onToggleLamp={()=>roomActions.current.get('desk-lamp')?.()} lampOn={lampOn} onToggleRadio={toggleRadioFromMonitor} onToggleCeiling={()=>roomActions.current.get('ceiling-light')?.()} ceilingOn={ceilingOn} radioPlaying={radioPlaying} onGuideAction={handleDesktopGuideAction} onJourneyGuideEvent={handleJourneyGuideEvent}/>
+      <DesktopWorkspace celebrating={celebrating} musicPlaying={musicPlaying} roomYear={roomYear} wallNotes={stickyNotes.notes} onRequestYear={requestRoomYear} projectorState={projectorState} onProjectorChange={setProjectorState} workBoardDetail={workBoardDetail} onWorkBoardDetailShown={()=>setWorkBoardDetail(null)} room={{roomYear,optimised,lampOn,ceilingOn,radioPlaying,notebookOpen,notebookPage,wearingGlasses,glassesLens,cityReady,notesReady:stickyNotes.ready,noteCount:stickyNotes.notes.length,paperCount:paperInventory.length,basketScore,projectorPowered:projectorState.powered}} desktopRef={desktopRef} tourControlRef={desktopTourRef} interactive={desktop} visible={!photo&&!outside&&!notebook&&!upliance} reduced={reduced} exitRef={exitButton} onLeave={leave} onOpenUpliance={openUplianceFromMonitor} onOpenNotebook={openNotebookFromMonitor} onOpenNotes={openNotesFromMonitor} onOpenWindow={openWindowFromMonitor} onOpenWorkBoard={openWorkBoardFromMonitor} onToggleLamp={()=>roomActions.current.get('desk-lamp')?.()} lampOn={lampOn} onToggleRadio={toggleRadioFromMonitor} onToggleCeiling={()=>roomActions.current.get('ceiling-light')?.()} ceilingOn={ceilingOn} radioPlaying={radioPlaying} onGuideAction={handleDesktopGuideAction} onJourneyGuideEvent={handleJourneyGuideEvent}/>
     </section>
     </div>
-    <ShadowCursor active={shadowGuideActive} from={guideOrigin} getTarget={getGuideTarget} reduced={reduced}/>
-    {aimingPaper && <PaperFlick remaining={paperInventory.length} controls={paperControls} onCancel={() => { setAimingPaper(false); requestAnimationFrame(() => enterButton.current?.focus({preventScroll:true})); }}/>}
+    <ShadowCursor active={!tourActive && shadowGuideActive} from={guideOrigin} getTarget={getGuideTarget} reduced={reduced}/>
+    <GuidedTourOverlay
+      active={tourActive && !isMobile}
+      closing={tourClosing}
+      paused={tourPaused}
+      onTogglePause={toggleTourPause}
+      onStop={stopTour}
+      tourCameraRef={tourCameraRef}
+      desktopTourRef={desktopTourRef}
+      desktopRef={desktopRef}
+      roomState={{
+        screensReady,
+        cityReady,
+        outside,
+        outsideArrived,
+        notebook,
+        aimingPaper,
+        paperCount: paperInventory.length,
+        upliance: !!upliance,
+        uplianceArrived,
+        desktop,
+        catState,
+        lampOn,
+        ceilingOn,
+        reduced,
+      }}
+      actions={{
+        wakeCat: () => setTourCatWakeToken(value => value + 1),
+        toggleDeskLamp: () => roomActions.current.get('desk-lamp')?.(),
+        toggleCeilingLight: () => roomActions.current.get('ceiling-light')?.(),
+        setUplianceHovered: setTourUplianceHovered,
+        setHoldCatOnUpliance: setTourHoldCatOnUpliance,
+        setHoldCatBeforeMonitor: setTourHoldCatBeforeMonitor,
+        openNotebook,
+        leaveNotebook,
+        setNotebookOpen,
+        setNotebookPage,
+        pickUpPaper,
+        isPaperReady: () => !!paperControls.current?.ready?.(),
+        flickPaper: (vx, vy) => paperControls.current?.flick?.(vx, vy),
+        finishPaperAim: () => setAimingPaper(false),
+        openWindow,
+        leaveWindow,
+        openUpliance: () => roomActions.current.get('upliance')?.(),
+        closeUpliance,
+        setUpliancePage,
+        openMonitor,
+      }}
+    />
+    {aimingPaper && !tourActive && <PaperFlick remaining={paperInventory.length} controls={paperControls} onCancel={() => { setAimingPaper(false); requestAnimationFrame(() => enterButton.current?.focus({preventScroll:true})); }}/>}
   </div>;
 }

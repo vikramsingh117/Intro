@@ -11,7 +11,7 @@ import { RoomGLTFLoader } from './gltfLoader';
 
 const noRaycast=()=>{};
 const LEDS=Array.from({length:56},(_,i)=>i*Math.PI*2/56);
-export default function Upliance({ celebrating=false, keyboardFocused=false, registerRoomAction, placement=DEFAULT_PROP_PLACEMENT.upliance, reduced=false, interactive=true, onHover=()=>{}, focused=false, zoomComplete=false, preloadArtwork=false, onReady, workPage=0, onSelect=()=>{}, controlsRef }) {
+export default function Upliance({ celebrating=false, keyboardFocused=false, tourHovered=false, registerRoomAction, placement=DEFAULT_PROP_PLACEMENT.upliance, reduced=false, interactive=true, onHover=()=>{}, focused=false, zoomComplete=false, preloadArtwork=false, onReady, workPage=0, onSelect=()=>{}, controlsRef }) {
   const {scene}=useLoader(RoomGLTFLoader,'/models/upliance/interactive.glb');
   const display=useLoader(TextureLoader,'/images/upliance-display.svg');
   // Showcase artwork must never suspend the appliance itself.
@@ -80,7 +80,7 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, reg
   const ledMaterial=useMemo(()=>new MeshStandardMaterial({color:'#b0d4ff',emissive:'#3878ff',emissiveIntensity:0,transparent:true,opacity:0,depthWrite:false}),[]);
   useEffect(()=>()=>ledMaterial.dispose(),[ledMaterial]);
   useLayoutEffect(()=>{const transform=new Object3D();LEDS.forEach((angle,i)=>{transform.position.set(Math.cos(angle)*9.95,0,Math.sin(angle)*9.95);transform.rotation.y=-angle;transform.updateMatrix();leds.current.setMatrixAt(i,transform.matrix);});leds.current.instanceMatrix.needsUpdate=true;invalidate();},[invalidate]);
-  const active=celebrating||focused||(interactive&&(hovered||latched||keyboardFocused));
+  const active=celebrating||focused||tourHovered||(interactive&&(hovered||latched||keyboardFocused));
   const {model,lidPivot,scale,offset,hitSize,hitCenter,glowMaterials}=useMemo(()=>{
     const model=scene.clone(true);
     const bounds=new Box3().setFromObject(model),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3());
@@ -114,9 +114,9 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, reg
     return ()=>{hoverOutline.current=null;renderScene.remove(outline);outline.geometry.dispose();outline.material.dispose();};
   },[renderScene,placement]);
   useEffect(()=>{
-    if(hoverOutline.current)hoverOutline.current.visible=interactive&&(hovered||keyboardFocused);
+    if(hoverOutline.current)hoverOutline.current.visible=tourHovered||(interactive&&(hovered||keyboardFocused));
     invalidate();
-  },[hovered,keyboardFocused,interactive,placement,invalidate]);
+  },[hovered,keyboardFocused,tourHovered,interactive,placement,invalidate]);
   useEffect(()=>{
     const id=hitArea.current.uuid;
     if(hovered&&interactive){gl.domElement.dataset.cursorObject=id;gl.domElement.dispatchEvent(new CustomEvent('cursor-object-change',{bubbles:true}));}

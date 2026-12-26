@@ -139,6 +139,11 @@ export default function DeskCat({
   optimised = false,
   reduced = false,
   onHover,
+  tourPaused = false,
+  tourWakeToken = 0,
+  holdOnUpliance = false,
+  holdBeforeMonitor = false,
+  onStateChange,
 }) {
   const { camera, invalidate } = useThree();
   const groupRef = useRef(null);
@@ -146,6 +151,23 @@ export default function DeskCat({
   const [catState, setCatState] = useState('sleeping');
   const [ready, setReady] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const tourPausedRef = useRef(tourPaused);
+  tourPausedRef.current = tourPaused;
+  const pausedAtRef = useRef(null);
+  const holdOnUplianceRef = useRef(holdOnUpliance);
+  holdOnUplianceRef.current = holdOnUpliance;
+  const holdBeforeMonitorRef = useRef(holdBeforeMonitor);
+  holdBeforeMonitorRef.current = holdBeforeMonitor;
+  const onStateChangeRef = useRef(onStateChange);
+  onStateChangeRef.current = onStateChange;
+
+  const publishCatState = useCallback((nextState) => {
+    setCatState(nextState);
+    onStateChangeRef.current?.(nextState);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('deskcat:state-change', { detail: { state: nextState } }));
+    }
+  }, []);
 
   const sleepBoxGeometry = useMemo(() => {
     const box = new BoxGeometry(PLANE_W, PLANE_H * 0.62, 0.25);
@@ -229,10 +251,40 @@ export default function DeskCat({
       sim.lastAnim = '';
       sim.lastFrame = -1;
       setHovered(false);
-      setCatState('sleeping');
+      publishCatState('sleeping');
       invalidate();
     }
-  }, [invalidate, optimised]);
+  }, [invalidate, optimised, publishCatState]);
+
+  useEffect(() => {
+    onStateChangeRef.current?.(simRef.current.state);
+  }, []);
+
+  useEffect(() => {
+    if (tourPaused) {
+      if (pausedAtRef.current === null) pausedAtRef.current = performance.now();
+      return;
+    }
+    if (pausedAtRef.current !== null) {
+      const pausedDuration = performance.now() - pausedAtRef.current;
+      pausedAtRef.current = null;
+      if (simRef.current.stateStartMs) simRef.current.stateStartMs += pausedDuration;
+      simRef.current.lastTickMs = performance.now();
+      invalidate();
+    }
+  }, [invalidate, tourPaused]);
+
+  useEffect(() => {
+    if (!holdOnUpliance && simRef.current.state === 'uplianceLick') {
+      invalidate();
+    }
+  }, [holdOnUpliance, invalidate]);
+
+  useEffect(() => {
+    if (!holdBeforeMonitor && simRef.current.state === 'deskRightIdle') {
+      invalidate();
+    }
+  }, [holdBeforeMonitor, invalidate]);
 
   // Trigger return journey when user exits the window view.
   useEffect(() => {
@@ -245,34 +297,48 @@ export default function DeskCat({
         sim.state = 'jumpFromWindow';
         sim.stateStartMs = performance.now();
         sim.lastTickMs = sim.stateStartMs;
-        setCatState('jumpFromWindow');
+        publishCatState('jumpFromWindow');
         invalidate();
       }
     }
-  }, [invalidate, outside]);
+  }, [invalidate, outside, publishCatState]);
+
+  const wakeSleepingCat = useCallback((source = 'desk_wake') => {
+    const sim = simRef.current;
+    if (sim.state !== 'sleeping') return false;
+    const now = performance.now();
+    sim.state = 'waking';
+    sim.stateStartMs = now;
+    sim.lastTickMs = now;
+    publishCatState('waking');
+    setHovered(false);
+    onHover?.(null);
+    trackInteraction('cat_click', source);
+    playCatSound('meow');
+    invalidate();
+    return true;
+  }, [invalidate, onHover, publishCatState]);
+
+  const lastWakeTokenRef = useRef(tourWakeToken);
+  useEffect(() => {
+    if (tourWakeToken > lastWakeTokenRef.current) {
+      lastWakeTokenRef.current = tourWakeToken;
+      wakeSleepingCat('tour_wake');
+    }
+  }, [tourWakeToken, wakeSleepingCat]);
 
   const handleSleepClick = useCallback(
     (e) => {
       if (!interactive || simRef.current.state !== 'sleeping' || e.delta > 5) return;
       e.stopPropagation();
-      const sim = simRef.current;
-      const now = performance.now();
-      sim.state = 'waking';
-      sim.stateStartMs = now;
-      sim.lastTickMs = now;
-      setCatState('waking');
-      setHovered(false);
-      onHover?.(null);
-      trackInteraction('cat_click', 'desk_wake');
-      playCatSound('meow');
-      invalidate();
+      wakeSleepingCat('desk_wake');
     },
-    [interactive, invalidate, onHover],
+    [interactive, wakeSleepingCat],
   );
 
-  // Gentle demand-frameloop ticks; pauses when looking outside or inside monitor.
+  // Gentle demand-frameloop ticks; pauses when looking outside, inside monitor, or tour paused.
   useEffect(() => {
-    if (outside || reduced || !ready || catState === 'inMonitor') return undefined;
+    if (outside || reduced || !ready || catState === 'inMonitor' || tourPaused) return undefined;
     const isIdle =
       catState === 'sleeping' ||
       catState === 'wakeIdle' ||
@@ -283,11 +349,11 @@ export default function DeskCat({
       if (!document.hidden) invalidate();
     }, ms);
     return () => window.clearInterval(id);
-  }, [catState, invalidate, outside, ready, reduced]);
+  }, [catState, invalidate, outside, ready, reduced, tourPaused]);
 
   useFrame(() => {
     const sim = simRef.current;
-    if (sim.state === 'inMonitor') return;
+    if (sim.state === 'inMonitor' || tourPausedRef.current) return;
 
     const now = performance.now();
     if (!sim.stateStartMs) {
@@ -324,7 +390,7 @@ export default function DeskCat({
       } else {
         sim.state = 'wakeIdle';
         sim.stateStartMs = now;
-        setCatState('wakeIdle');
+        publishCatState('wakeIdle');
         anim = 'idle';
         frame = 0;
       }
@@ -333,7 +399,7 @@ export default function DeskCat({
       if (step >= FRAMES_BY_ANIM.idle) {
         sim.state = 'walkToNotebook';
         sim.stateStartMs = now;
-        setCatState('walkToNotebook');
+        publishCatState('walkToNotebook');
         anim = 'walk';
         frame = 0;
         flipX = true;
@@ -352,7 +418,7 @@ export default function DeskCat({
         sim.z = target.z;
         sim.state = 'atNotebook';
         sim.stateStartMs = now;
-        setCatState('atNotebook');
+        publishCatState('atNotebook');
         anim = 'meowPaw';
         frame = 0;
       } else {
@@ -372,7 +438,7 @@ export default function DeskCat({
       if (step >= FRAMES_BY_ANIM.meowPaw) {
         sim.state = 'walkToWindow';
         sim.stateStartMs = now;
-        setCatState('walkToWindow');
+        publishCatState('walkToWindow');
         anim = 'walkUp';
         frame = 0;
       } else {
@@ -390,7 +456,7 @@ export default function DeskCat({
         sim.z = target.z;
         sim.state = 'jumpToWindow';
         sim.stateStartMs = now;
-        setCatState('jumpToWindow');
+        publishCatState('jumpToWindow');
         anim = 'jumpUpBack';
         frame = 0;
       } else {
@@ -415,7 +481,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'onWindow';
         sim.stateStartMs = now;
-        setCatState('onWindow');
+        publishCatState('onWindow');
         anim = 'facingBack';
         frame = 0;
       } else {
@@ -439,7 +505,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'walkRight';
         sim.stateStartMs = now;
-        setCatState('walkRight');
+        publishCatState('walkRight');
         anim = 'walkDownRight';
         frame = 0;
       } else {
@@ -460,7 +526,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'runRight';
         sim.stateStartMs = now;
-        setCatState('runRight');
+        publishCatState('runRight');
         anim = 'runRight';
         frame = 0;
       } else {
@@ -481,7 +547,7 @@ export default function DeskCat({
         sim.z = target.z;
         sim.state = 'longJumpToUpliance';
         sim.stateStartMs = now;
-        setCatState('longJumpToUpliance');
+        publishCatState('longJumpToUpliance');
         anim = 'longJumpRight';
         frame = 0;
       } else {
@@ -505,7 +571,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'uplianceLick';
         sim.stateStartMs = now;
-        setCatState('uplianceLick');
+        publishCatState('uplianceLick');
         anim = 'lick';
         frame = 0;
       } else {
@@ -517,16 +583,16 @@ export default function DeskCat({
       }
     } else if (sim.state === 'uplianceLick') {
       const step = Math.floor(elapsed * LICK_FPS);
-      if (step >= FRAMES_BY_ANIM.lick) {
+      if (step >= FRAMES_BY_ANIM.lick && !holdOnUplianceRef.current) {
         sim.state = 'jumpBackLeft';
         sim.stateStartMs = now;
-        setCatState('jumpBackLeft');
+        publishCatState('jumpBackLeft');
         anim = 'longJumpRight';
         frame = 0;
         flipX = true;
       } else {
         anim = 'lick';
-        frame = step;
+        frame = step % FRAMES_BY_ANIM.lick;
       }
     } else if (sim.state === 'jumpBackLeft') {
       const duration = FRAMES_BY_ANIM.longJumpRight / MOTION_FPS;
@@ -539,7 +605,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'deskRightIdle';
         sim.stateStartMs = now;
-        setCatState('deskRightIdle');
+        publishCatState('deskRightIdle');
         anim = 'idle';
         frame = 0;
       } else {
@@ -552,16 +618,16 @@ export default function DeskCat({
       }
     } else if (sim.state === 'deskRightIdle') {
       const step = Math.floor(elapsed * IDLE_FPS);
-      if (step >= FRAMES_BY_ANIM.idle) {
+      if (step >= FRAMES_BY_ANIM.idle && !holdBeforeMonitorRef.current) {
         sim.state = 'longJumpToMonitor';
         sim.stateStartMs = now;
-        setCatState('longJumpToMonitor');
+        publishCatState('longJumpToMonitor');
         anim = 'longJumpRight';
         frame = 0;
         flipX = true;
       } else {
         anim = 'idle';
-        frame = step;
+        frame = step % FRAMES_BY_ANIM.idle;
       }
     } else if (sim.state === 'longJumpToMonitor') {
       const halfDuration = (FRAMES_BY_ANIM.longJumpRight * 0.5) / MOTION_FPS;
@@ -574,7 +640,7 @@ export default function DeskCat({
         sim.z = to.z;
         sim.state = 'inMonitor';
         sim.stateStartMs = now;
-        setCatState('inMonitor');
+        publishCatState('inMonitor');
         trackInteraction('cat_in_monitor', 'entered');
         window.dispatchEvent(new CustomEvent('deskcat:enter-monitor'));
       } else {

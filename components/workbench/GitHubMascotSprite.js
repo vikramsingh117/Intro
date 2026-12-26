@@ -10,6 +10,7 @@ export default function GitHubMascotSprite({
   paused = false,
   flipX = false,
   loop = true,
+  onAnimationEnd,
   className = '',
   style,
 }) {
@@ -34,6 +35,11 @@ export default function GitHubMascotSprite({
       data-state={animation.name}
       data-paused={paused ? 'true' : undefined}
       style={mergedStyle}
+      onAnimationEnd={onAnimationEnd ? event => {
+        if (!event.animationName || event.animationName.startsWith(`cm-${animation.name}-`)) {
+          onAnimationEnd(animation.name);
+        }
+      } : undefined}
     >
       <style>{animation.css}</style>
       <g dangerouslySetInnerHTML={{ __html: animation.markup }} />

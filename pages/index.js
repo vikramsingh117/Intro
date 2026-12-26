@@ -6,23 +6,73 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAfterHoursPreload } from "../components/AfterHoursPreload";
 import { useAfterHoursTransition } from "../components/AfterHoursTransition";
+import { useGuidedTour } from "../components/GuidedTourContext";
+import { TOTAL_TOUR_MS, formatTourDuration } from "../components/workbench/tourEngine.mjs";
 import styles from "../styles/ThemeChooser.module.css";
 import { trackInteraction } from '../lib/visitor-analytics';
 
+const MOBILE_TOUR_QUERY = '(max-width: 760px), (hover: none) and (pointer: coarse)';
+
 export default function ThemeChooser() {
   const { enter } = useAfterHoursTransition();
+  const { requestTour, emitTourEvent } = useGuidedTour();
   const preview = useRef(null);
+  const tourDisc = useRef(null);
   const { stage, progress, ready } = useAfterHoursPreload();
   const [selected, setSelected] = useState(false);
+  const [tourSelected, setTourSelected] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const queued=useRef(false);
+  const tourQueued=useRef(false);
   useEffect(() => {
+    const media = window.matchMedia(MOBILE_TOUR_QUERY);
+    const sync = () => {
+      setIsMobile(media.matches);
+      if (media.matches) {
+        tourQueued.current = false;
+        setTourSelected(false);
+      }
+    };
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    if (!isMobile && tourSelected && (ready || stage === 'error')) {
+      tourQueued.current = false;
+      setTourSelected(false);
+      trackInteraction('tour_enter', stage === 'error' ? 'loading_fallback' : 'loaded');
+      emitTourEvent('preload_ready_launch', { stage, progress: Math.round(progress) });
+      requestTour('home_play_queued');
+      enter(tourDisc.current || preview.current);
+      return;
+    }
     if (selected && (ready || stage === 'error')) {
       queued.current=false;
       setSelected(false);
       trackInteraction('after_hours_enter',stage==='error'?'loading_fallback':'loaded');
       enter(preview.current);
     }
-  }, [selected, ready, stage, enter]);
+  }, [isMobile, selected, tourSelected, ready, stage, progress, enter, requestTour, emitTourEvent]);
+  const roundedProgress = Math.round(progress);
+  const ringCircumference = 2 * Math.PI * 30;
+  const ringOffset = ringCircumference * (1 - Math.max(0, Math.min(100, progress)) / 100);
+  const startGuidedTour = () => {
+    if (isMobile) return;
+    if (!ready && stage !== 'error') {
+      if (!tourQueued.current) {
+        tourQueued.current = true;
+        trackInteraction('tour_wait', 'queued');
+        emitTourEvent('preload_wait', { stage, progress: roundedProgress });
+      }
+      setSelected(false);
+      setTourSelected(true);
+      return;
+    }
+    trackInteraction('tour_enter', 'ready');
+    requestTour('home_play_button');
+    enter(tourDisc.current || preview.current);
+  };
   return <>
     <SocialPreview path="/" title="Vikram Singh — AI Product Engineer" description="Explore my work in AI engineering and product development, through a readable portfolio or a cozy interactive workspace." />
     <Head>
@@ -48,6 +98,7 @@ export default function ThemeChooser() {
           event.preventDefault();
           if (!ready && stage !== 'error') {
             if(!queued.current){queued.current=true;trackInteraction('after_hours_wait','queued');}
+            setTourSelected(false);
             setSelected(true);
           } else {trackInteraction('after_hours_enter','ready');enter(preview.current);}
         }}>
@@ -59,6 +110,41 @@ export default function ThemeChooser() {
         </div>
         </div>
       </div>
+      {!isMobile && <div className={styles.tourCenterWrap} data-cursor-theme="glossy">
+        <button
+          type="button"
+          className={styles.tourPlayButton}
+          data-analytics="semantic"
+          data-ready={ready || stage === 'error' ? 'true' : 'false'}
+          data-queued={tourSelected ? 'true' : 'false'}
+          aria-label={ready || stage === 'error'
+            ? `Play guided tour of After Hours (${formatTourDuration(TOTAL_TOUR_MS)})`
+            : `Play guided tour of After Hours (loading ${roundedProgress}%)`}
+          aria-busy={!ready && stage !== 'error'}
+          onClick={startGuidedTour}
+        >
+          <span ref={tourDisc} className={styles.tourPlayDisc} aria-hidden="true">
+            <svg className={styles.tourProgressRing} viewBox="0 0 68 68">
+              <circle cx="34" cy="34" r="30" className={styles.tourRingTrack} />
+              <circle
+                cx="34"
+                cy="34"
+                r="30"
+                className={styles.tourRingFill}
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <svg className={styles.tourPlayTriangle} viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8.5 5.75a.9.9 0 0 1 1.38-.76l9.4 6.25a.9.9 0 0 1 0 1.52l-9.4 6.25A.9.9 0 0 1 8.5 18.25V5.75Z" />
+            </svg>
+          </span>
+          <span className={styles.tourPlayMeta}>
+            <strong>Guided Tour</strong>
+            <small>{tourSelected ? `Starting at ${roundedProgress}%…` : ready || stage === 'error' ? `After Hours · ${formatTourDuration(TOTAL_TOUR_MS)}` : `Preparing · ${roundedProgress}%`}</small>
+          </span>
+        </button>
+      </div>}
       <Link href="/privacy"><a className={styles.privacyLink}>Privacy</a></Link>
     </main>
   </>;

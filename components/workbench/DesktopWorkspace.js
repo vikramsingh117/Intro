@@ -58,7 +58,7 @@ function AboutIcon() {
     <path fill="#f5ca68" d="M38 7h2v8h-2zm-3 3h8v2h-8z"/>
   </svg>;
 }
-export default function DesktopWorkspace({ desktopRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
+export default function DesktopWorkspace({ desktopRef, tourControlRef, interactive, visible=true, reduced=false, exitRef, onLeave, roomYear, wallNotes, onRequestYear, projectorState, onProjectorChange, workBoardDetail, onWorkBoardDetailShown, onOpenWorkBoard, onOpenUpliance, onOpenNotebook, onOpenNotes, onOpenWindow, onToggleLamp, lampOn, onToggleRadio, onToggleCeiling, ceilingOn, radioPlaying, room, musicPlaying=false, celebrating=false, onGuideAction, onJourneyGuideEvent }) {
   const [windows,setWindows]=useState([]);
   const [menu,setMenu]=useState(null);
   const [iconsVisible,setIconsVisible]=useState(true);
@@ -106,6 +106,41 @@ export default function DesktopWorkspace({ desktopRef, interactive, visible=true
     setWindows(current=>current.map(window=>window.title===title?{...window,minimized:true}:window));
     requestAnimationFrame(()=>shortcuts.current[title]?.focus());
   };
+  useEffect(()=>{
+    if(!tourControlRef)return;
+    tourControlRef.current={
+      openApp:title=>open(title),
+      closeApp:title=>close(title),
+      focusApp:title=>focus(title),
+      minimizeApp:title=>minimize(title),
+      closeAll:()=>setWindows([]),
+      getWindowState:()=>({windows,top}),
+      getShortcutCenter:title=>{
+        const btn=shortcuts.current[title];
+        const rect=btn?.getBoundingClientRect();
+        return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
+      },
+      scrollActiveWindow:(topPx,durationMs=1600)=>{
+        const bodies=workspace.current?.querySelectorAll('[data-window-body="true"]');
+        const activeBody=bodies&&bodies.length?bodies[bodies.length-1]:null;
+        if(!activeBody)return;
+        if(reduced||durationMs<=0){activeBody.scrollTop=topPx;return;}
+        const startTop=activeBody.scrollTop,delta=topPx-startTop,startAt=performance.now();
+        const step=now=>{
+          const t=Math.min(1,(now-startAt)/durationMs);
+          const ease=t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+          activeBody.scrollTop=startTop+delta*ease;
+          if(t<1)requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      },
+      isWindowMounted:label=>{
+        const win=workspace.current?.querySelector(`section[aria-label="${label}"]`);
+        return !!(win&&!win.hidden);
+      },
+    };
+    return ()=>{if(tourControlRef.current)tourControlRef.current=null;};
+  });
   return <div ref={workspace} tabIndex={-1} className={styles.desktopWorkspace} onContextMenu={contextMenu} onKeyDown={event=>{if((event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))&&interactive){event.preventDefault();event.stopPropagation();setMenu({x:24,y:100,width:workspace.current.offsetWidth});return;}if(event.key==='Escape'&&top){event.preventDefault();event.stopPropagation();if(top!=='About Me')close(top);}}}>
     <div className={styles.desktopTop}><span>VIKRAM / BEYOND HOURS</span><button ref={exitRef} data-analytics="semantic" onClick={onLeave}>← Back to desk</button></div>
     <div key={refreshTick} className={`${styles.shortcuts} ${styles.desktopIconsFresh}`} style={{visibility:iconsVisible?undefined:'hidden'}}>{apps.map(([title,icon])=><button key={title} data-guide-target={title==='About Me'?'about-me':undefined} ref={node=>{shortcuts.current[title]=node;}} data-analytics="semantic" onClick={()=>open(title)}><span className={styles.appIcon} data-app={title}>{icon}</span>{appLabel(title)}</button>)}

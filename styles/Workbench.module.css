@@ -245,6 +245,8 @@
   .optimiseButton{left:50%;right:auto;top:max(16px,env(safe-area-inset-top));bottom:auto;transform:translateX(-50%)}
   .optimiseDetails{left:0;transform:translateY(5px)}
   .optimiseButton:hover .optimiseDetails,.optimiseButton:focus-visible .optimiseDetails{transform:none}
+  .optimiseNotice{top:calc(max(16px,env(safe-area-inset-top)) + 42px);bottom:auto;left:50%;width:max-content;max-width:calc(100% - 32px);text-align:center;transform:translateX(-50%)}
+  .optimiseNotice[data-leaving="true"]{opacity:0;transform:translate(-50%,-6px)}
 }
 
 
@@ -257,7 +259,6 @@
 
 .creditsStage{position:relative;height:460px;overflow:hidden;padding:0 28px;background:radial-gradient(circle at 50% 25%,#1e2e36 0%,#0d151a 78%)}
 .creditsTrack{display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding:12px 0 60px;animation:creditsRoll 36s linear infinite;will-change:transform}
-.creditsStage:hover .creditsTrack{animation-play-state:paused}
 .creditsTrack h2{margin:0 0 8px;font:600 13px/1.4 monospace;letter-spacing:3px;text-transform:uppercase;color:#eac595}
 .creditsTrack p{max-width:540px;margin:0 0 18px;color:#cfd9d6;font:14px/1.75 sans-serif}
 .creditsTrack a{color:#eac595;text-decoration:underline;text-underline-offset:3px}

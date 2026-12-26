@@ -38,7 +38,7 @@ import Keyboard from './Keyboard';
 import WorkBuildBoard, { WORK_BOARD_TARGET } from './WorkBuildBoard';
 import { DEFAULT_ROOM_YEAR, roomHasObject } from './roomYears.mjs';
 import { distanceForZoomProgress, roomZoomBridge, ROOM_FOCUS_PROGRESS, ROOM_FOCUS_ZOOM_DELTA, ROOM_MAX_DISTANCE, ROOM_MIN_DISTANCE, stepWindowZoom, WINDOW_DEFAULT_ZOOM, windowZoomFov, zoomMultiplier, zoomProgressForDistance } from './cameraZoom.mjs';
-import { ACESFilmicToneMapping, Box3, Euler, Quaternion, Matrix4, SRGBColorSpace, TextureLoader, TOUCH, Vector3 } from 'three';
+import { ACESFilmicToneMapping, Box3, Euler, Quaternion, Matrix4, Spherical, SRGBColorSpace, TextureLoader, TOUCH, Vector3 } from 'three';
 
 const ROOM_ATMOSPHERE={
   '2021':{background:'#8faea8',sky:'#dce9dc',ground:'#76644e',ambient:.92,directional:1.15,directionalColor:'#fff0cd',windowLight:8,windowColor:'#d8eff0',exposure:1},
@@ -200,7 +200,7 @@ const ROOM_MAX_AZIMUTH = 1.2;
 const MOBILE_WORK_BOARD_FRAME_OFFSET = 2.65;
 const MOBILE_WORK_BOARD_LOOK_DOWN = 3;
 
-function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upliance, onUplianceArrive, entered, outside, onOutsideArrive, windowZoomControls, notebook, citySettings, reduced, onArrive, interactionBlocked, noteMode, noteX, noteY, notePlacement, roomResetKey }) {
+function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, tourCameraRef, tourActive = false, tourPaused = false, upliance, onUplianceArrive, entered, outside, onOutsideArrive, windowZoomControls, notebook, citySettings, reduced, onArrive, interactionBlocked, noteMode, noteX, noteY, notePlacement, roomResetKey }) {
   const { camera, gl, scene, size, invalidate } = useThree();
   const { cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov } = citySettings;
   const roomCameraZ=size.width<=760?Math.max(18.5,11.2/(size.width/size.height)):14.8;
@@ -211,6 +211,9 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     return target.add(offset.clampLength(0,22));
   }, [roomCameraZ]);
   const transition = useRef(null);
+  const tourTween = useRef(null);
+  const tourActiveRef = useRef(tourActive);
+  tourActiveRef.current = tourActive;
   const orbit = useRef(null);
   const emitZoom = useRef(() => {});
   const roomPosition = useRef(null);
@@ -223,6 +226,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
   const zoomSightReturn = useRef(null);
   const windowLook = useRef({center:null,yaw:0,pitch:0,targetYaw:0,targetPitch:0,drag:null});
   const windowZoom = useRef({target:0,progress:0,exitReadyAt:0});
+  const tourWindowRate = useRef(null);
   const windowBaseFov = useRef(fov);
   windowBaseFov.current = fov;
   const initialRoomCamera=useRef(false);
@@ -438,10 +442,80 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
       window.dispatchEvent(new CustomEvent('room-zoom-cursor',{detail:{active:false}}));
     }
     if(orbit.current) {
-      orbit.current.enabled = !interactionBlocked && !photo && !workBoard && !entered && !outside && !notebook && !upliance && !!transition.current?.done;
+      orbit.current.enabled = !tourActive && !interactionBlocked && !photo && !workBoard && !entered && !outside && !notebook && !upliance && !!transition.current?.done;
       emitZoom.current();
     }
-  }, [focused, interactionBlocked, entered, outside, notebook, upliance, photo, workBoard, noteMode, gl]);
+  }, [tourActive, focused, interactionBlocked, entered, outside, notebook, upliance, photo, workBoard, noteMode, gl]);
+  useEffect(() => {
+    if (!tourCameraRef) return;
+    const spherical = new Spherical();
+    const offset = new Vector3();
+    const projVec = new Vector3();
+    const homeDistance = roomHome.distanceTo(new Vector3(...ROOM_TARGET));
+    const glideCamera = ({ position, target = ROOM_TARGET, duration = 1.6, fov: nextFov = 42 }) => {
+      tourTween.current = {
+        fromPos: camera.position.clone(),
+        toPos: new Vector3(...position),
+        fromTarget: lookTarget.current.clone(),
+        toTarget: new Vector3(...target),
+        fromFov: camera.fov,
+        toFov: nextFov,
+        elapsed: 0,
+        duration: Math.max(0.1, duration),
+        done: false,
+      };
+      invalidate();
+    };
+    tourCameraRef.current = {
+      glideCamera,
+      orbitBy({ deltaAzimuth = 0, deltaPolar = 0, distance, zoomMultiplier, duration = 2.2, target = ROOM_TARGET }) {
+        const targetVec = new Vector3(...target);
+        offset.copy(camera.position).sub(targetVec);
+        spherical.setFromVector3(offset);
+        spherical.theta = Math.max(ROOM_MIN_AZIMUTH, Math.min(ROOM_MAX_AZIMUTH, spherical.theta + deltaAzimuth));
+        spherical.phi = Math.max(0.75, Math.min(1.55, spherical.phi + deltaPolar));
+        const resolvedDistance = Number.isFinite(zoomMultiplier) && zoomMultiplier > 0
+          ? homeDistance / zoomMultiplier
+          : distance;
+        if (Number.isFinite(resolvedDistance)) {
+          spherical.radius = Math.max(ROOM_MIN_DISTANCE, Math.min(ROOM_MAX_DISTANCE, resolvedDistance));
+        }
+        offset.setFromSpherical(spherical).add(targetVec);
+        glideCamera({ position: offset.toArray(), target, duration, fov: 42 });
+      },
+      lookOutside({ yaw = 0, pitch = 0, zoom = WINDOW_DEFAULT_ZOOM, rate = 2.6 }) {
+        if (!windowLook.current.center) return false;
+        tourWindowRate.current = rate;
+        windowLook.current.targetYaw = yaw;
+        windowLook.current.targetPitch = pitch;
+        windowZoom.current.target = Math.max(WINDOW_DEFAULT_ZOOM, Math.min(1, zoom));
+        invalidate();
+        return true;
+      },
+      projectPoint(worldPoint) {
+        if (!worldPoint || worldPoint.length < 3) return null;
+        camera.updateMatrixWorld();
+        projVec.set(worldPoint[0], worldPoint[1], worldPoint[2]).project(camera);
+        const rect = gl.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        const visible = projVec.z >= -1 && projVec.z <= 1;
+        return {
+          x: rect.left + ((projVec.x + 1) * 0.5) * rect.width,
+          y: rect.top + ((1 - projVec.y) * 0.5) * rect.height,
+          visible,
+        };
+      },
+      cancelTourMotion() {
+        tourTween.current = null;
+      },
+      isSettled() {
+        return (!transition.current || transition.current.done) && (!tourTween.current || tourTween.current.done);
+      },
+    };
+    return () => {
+      if (tourCameraRef.current) tourCameraRef.current = null;
+    };
+  }, [tourCameraRef, camera, gl, invalidate, roomHome]);
   useEffect(() => { if (orbit.current) orbit.current.enableDamping = !reduced; }, [reduced]);
   const lookTarget = useRef(new Vector3(...ROOM_TARGET));
   useEffect(() => {
@@ -600,7 +674,9 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
     windowZoom.current.target = outside ? WINDOW_DEFAULT_ZOOM : 0;
     windowZoom.current.progress = outside ? WINDOW_DEFAULT_ZOOM : 0;
     windowZoom.current.exitReadyAt = 0;
-    transition.current = { from:camera.position.clone(), fovFrom:camera.fov, fovTo:outside ? windowZoomFov(fov, WINDOW_DEFAULT_ZOOM) : 42, lookFrom:lookTarget.current.clone(), lookTo:photo ? photoTarget : workBoard ? workBoardLookTarget : upliance ? applianceTarget : noteMode ? noteTarget : notebook ? new Vector3(...NOTEBOOK_TARGET) : outside ? new Vector3(targetX,targetY,targetZ) : (entered ? new Vector3(1.5, .2128, -.51) : new Vector3(...ROOM_TARGET)), to:photo ? photoCamera : workBoard ? workBoardCamera : upliance ? applianceCamera : noteMode ? noteCamera : notebook ? notebookCamera : outside ? new Vector3(cameraX,cameraY,cameraZ) : entered ? new Vector3(1.5, .2128 + .139173 * distance, -.51 + .990268 * distance)  : ((resetRoom||returningToRoom) ? roomHome.clone() : roomPosition.current?.clone() || roomHome.clone()), duration:entrance ? 2.4 : 1.45, elapsed:entrance && !reduced ? -.35 : noteMode==='wall' && !reduced ? -.65 : 0, done:false };
+    tourWindowRate.current = null;
+    tourTween.current = null;
+    transition.current = { from:camera.position.clone(), fovFrom:camera.fov, fovTo:outside ? windowZoomFov(fov, WINDOW_DEFAULT_ZOOM) : 42, lookFrom:lookTarget.current.clone(), lookTo:photo ? photoTarget : workBoard ? workBoardLookTarget : upliance ? applianceTarget : noteMode ? noteTarget : notebook ? new Vector3(...NOTEBOOK_TARGET) : outside ? new Vector3(targetX,targetY,targetZ) : (entered ? new Vector3(1.5, .2128, -.51) : new Vector3(...ROOM_TARGET)), to:photo ? photoCamera : workBoard ? workBoardCamera : upliance ? applianceCamera : noteMode ? noteCamera : notebook ? notebookCamera : outside ? new Vector3(cameraX,cameraY,cameraZ) : entered ? new Vector3(1.5, .2128 + .139173 * distance, -.51 + .990268 * distance)  : ((resetRoom||returningToRoom) ? roomHome.clone() : roomPosition.current?.clone() || roomHome.clone()), duration:entrance ? 2.4 : tourActiveRef.current ? 2.1 : 1.45, elapsed:entrance && !reduced ? -.35 : noteMode==='wall' && !reduced ? -.65 : 0, done:false };
     invalidate();
   }, [focused, photo, workBoard, projectorState, upliance, noteMode, noteX, noteY, notePlacement, entered, outside, notebook, cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov, reduced, camera, size.width, size.height, roomHome, roomResetKey, invalidate]);
   useFrame((state, dt) => {
@@ -644,16 +720,40 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
       return;
     }
     const t = transition.current;
-    if (pauseCamera) return;
+    if (pauseCamera || tourPaused) return;
     if (!t || t.done) {
+      const tween = tourTween.current;
+      if (tween && !tween.done) {
+        tween.elapsed += Math.min(dt, .05);
+        const progress = reduced ? 1 : Math.max(0, Math.min(1, tween.elapsed / tween.duration));
+        const ease = progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+        camera.position.lerpVectors(tween.fromPos, tween.toPos, ease);
+        lookTarget.current.lerpVectors(tween.fromTarget, tween.toTarget, ease);
+        if (orbit.current) orbit.current.target.copy(lookTarget.current);
+        camera.lookAt(lookTarget.current);
+        camera.fov = tween.fromFov + (tween.toFov - tween.fromFov) * ease;
+        camera.updateProjectionMatrix();
+        if (progress < 1) state.invalidate();
+        else {
+          tween.done = true;
+          orbit.current?.update();
+        }
+        return;
+      }
       // OrbitControls emits change only while damping is still moving the camera.
       if (orbit.current?.enabled) orbit.current.update();
       if (outside && t?.done) {
         const zoom = windowZoom.current;
         const look = windowLook.current;
+        const tourRate = tourActive ? tourWindowRate.current : null;
         let dirty = false;
         if (zoom.progress !== zoom.target) {
-          zoom.progress = stepWindowZoom(zoom.progress, zoom.target, dt, reduced);
+          if (tourRate) {
+            const factor = reduced ? 1 : (1 - Math.exp(-tourRate * Math.max(0, Math.min(dt, .05))));
+            zoom.progress = Math.abs(zoom.target - zoom.progress) <= .0005 ? zoom.target : zoom.progress + (zoom.target - zoom.progress) * factor;
+          } else {
+            zoom.progress = stepWindowZoom(zoom.progress, zoom.target, dt, reduced);
+          }
           const nextFov = windowZoomFov(windowBaseFov.current, zoom.progress);
           if (Math.abs(camera.fov - nextFov) > .001) {
             camera.fov = nextFov;
@@ -662,7 +762,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
           dirty = true;
         }
         if (look.center && !look.drag && (Math.abs(look.targetYaw - look.yaw) > .0002 || Math.abs(look.targetPitch - look.pitch) > .0002)) {
-          const factor = reduced ? 1 : (1 - Math.exp(-14 * Math.max(0, Math.min(dt, .05))));
+          const factor = reduced ? 1 : (1 - Math.exp(-(tourRate || 14) * Math.max(0, Math.min(dt, .05))));
           look.yaw += (look.targetYaw - look.yaw) * factor;
           look.pitch += (look.targetPitch - look.pitch) * factor;
           const rot = new Quaternion().setFromEuler(new Euler(look.pitch, look.yaw, 0, 'YXZ'));
@@ -694,7 +794,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, upl
       }
       if (!photo && !workBoard && !entered && !outside && !notebook && !upliance && !noteMode && orbit.current) {
         orbit.current.target.copy(lookTarget.current);
-        orbit.current.enabled = !interactionBlocked;
+        orbit.current.enabled = !tourActive && !interactionBlocked;
         orbit.current.update();
         emitZoom.current();
       }
@@ -716,7 +816,7 @@ function MonitorBounceLight({ desktop, roomYear, optimised }) {
     />
   );
 }
-export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
+export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, onOutsideArrivedChange, onSceneScreensReady, tourCameraRef, tourActive=false, tourPaused=false, tourCatWakeToken=0, tourHoldCatOnUpliance=false, tourHoldCatBeforeMonitor=false, tourUplianceHovered=false, onCatStateChange, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
   const { sceneReady } = useAfterHoursTransition();
   const onRoomReady = useCallback(() => {
     sceneReady();
@@ -730,16 +830,17 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
   const [monitorReady,setMonitorReady]=useState(false);
   const [uplianceReady,setUplianceReady]=useState(false);
   const [outsideArrived,setOutsideArrived]=useState(false);
-  useEffect(()=>{if(!outside)setOutsideArrived(false);},[outside]);
+  useEffect(()=>{if(!outside){setOutsideArrived(false);onOutsideArrivedChange?.(false);}},[outside,onOutsideArrivedChange]);
   const markMonitorReady=useCallback(()=>setMonitorReady(true),[]);
   const markUplianceReady=useCallback(()=>setUplianceReady(true),[]);
-  const markOutsideArrived=useCallback(()=>setOutsideArrived(true),[]);
+  const markOutsideArrived=useCallback(()=>{setOutsideArrived(true);onOutsideArrivedChange?.(true);},[onOutsideArrivedChange]);
   const currentRoom=roomYear==='2026';
   const graduationRoom=roomYear==='2025';
   const atmosphere=ROOM_ATMOSPHERE[roomYear]||ROOM_ATMOSPHERE['2026'];
   const showObject=id=>roomHasObject(roomYear,id);
   const exteriorSettled=outside&&outsideArrived;
   const screensReady=monitorReady&&(!currentRoom||uplianceReady);
+  useEffect(()=>{if(screensReady)onSceneScreensReady?.(true);},[screensReady,onSceneScreensReady]);
   const roomFocused=!!(photo||workBoard||entered||desktop||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
   useEffect(() => {
     if (screensReady) {
@@ -774,7 +875,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     <Suspense fallback={null}><InteractiveObject focused={keyboardTarget==='monitor'} label="Monitor · explore my work" onHover={onHover} onFocus={notebook ? onNotebookExit : onEnter}><Monitor basketScore={basketScore} reduced={reduced} onReady={markMonitorReady} onEnter={notebook ? onNotebookExit : onEnter} desktopRef={desktopRef} desktop={desktop} /></InteractiveObject></Suspense>
     <Suspense fallback={null}><Radio visible={showObject('radio')} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/></Suspense>
     {screensReady && showObject('photo') && <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover}/>}
-    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
+    <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
     {screensReady && currentRoom && <Suspense fallback={null}><PaperBalls reduced={reduced} orbitControls={paperOrbit} onScore={onBasket} onMotionChange={onPaperMotionChange} aiming={aimingPaper} heldPaper={heldPaper} controls={paperControls} onThrown={onPaperThrown} canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><BasketballHoop/></Suspense>}
     {screensReady && showObject('paper-pile') && <Suspense fallback={null}><PaperPile inventory={paperInventory} aiming={aimingPaper} onPickUp={onPickUpPaper} keyboardFocused={keyboardTarget==='paper-pile'} registerRoomAction={registerRoomAction} onHover={onHover} interactive={!aimingPaper&&!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing}/></Suspense>}
@@ -786,8 +887,8 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     {currentRoom && <DustMotes visible={roomYear!=='2021'} paused={roomFocused} reduced={reduced} optimised={optimised}/>}
     {screensReady && currentRoom && <Suspense fallback={null}><Stool placement={propPlacement?.stool}/></Suspense>}
     {screensReady && currentRoom && <Suspense fallback={null}><Pascal placement={propPlacement?.pascal}/></Suspense>}
-    {screensReady && currentRoom && <Suspense fallback={null}><DeskCat interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} outside={outside} optimised={optimised} reduced={reduced} onHover={onHover}/></Suspense>}
-    {currentRoom && <Suspense fallback={null}><Upliance celebrating={celebrating} preloadArtwork={uplianceReady} onReady={markUplianceReady} keyboardFocused={keyboardTarget==='upliance'} registerRoomAction={registerRoomAction} controlsRef={uplianceControlsRef} focused={!!upliance} zoomComplete={uplianceArrived} workPage={upliancePage} onSelect={onUplianceSelect} placement={propPlacement?.upliance} reduced={reduced} interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} onHover={onHover}/></Suspense>}
+    {screensReady && currentRoom && <Suspense fallback={null}><DeskCat interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} outside={outside} optimised={optimised} reduced={reduced} onHover={onHover} tourPaused={tourPaused} tourWakeToken={tourCatWakeToken} holdOnUpliance={tourHoldCatOnUpliance} holdBeforeMonitor={tourHoldCatBeforeMonitor} onStateChange={onCatStateChange}/></Suspense>}
+    {currentRoom && <Suspense fallback={null}><Upliance celebrating={celebrating} preloadArtwork={uplianceReady} onReady={markUplianceReady} keyboardFocused={keyboardTarget==='upliance'} tourHovered={tourUplianceHovered} registerRoomAction={registerRoomAction} controlsRef={uplianceControlsRef} focused={!!upliance} zoomComplete={uplianceArrived} workPage={upliancePage} onSelect={onUplianceSelect} placement={propPlacement?.upliance} reduced={reduced} interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} onHover={onHover}/></Suspense>}
     {showObject('ceiling-light') && <CeilingLight optimised={optimised} fireflyHit={fireflyLightHit} onPowerChange={onCeilingPowerChange} basketScore={basketScore} reduced={reduced} onDragging={setLightDragging} interactive={!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing} keyboardFocused={keyboardTarget==='ceiling-light'} registerRoomAction={registerRoomAction} onHover={onHover}/>}
     <CozyRoom roomYear={roomYear} cityReady={cityReady} outside={outside} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} reduced={reduced} optimised={optimised} wearingGlasses={wearingGlasses} glassesPlacement={glassesPlacement} glassesLens={glassesLens} onWearGlasses={onWearGlasses} onWindowSelect={notebook ? onNotebookExit : onWindowSelect} onHover={onHover} />
     {showObject('work-board') && <WorkBuildBoard focused={workBoard} selectedTile={workBoardTile} keyboardFocused={keyboardTarget==='work-board'} registerRoomAction={registerRoomAction} onSelect={onWorkBoardOpen} onTileSelect={onWorkBoardTileSelect} onOpenUpliance={onOpenUplianceFromWorkBoard} onHover={onHover} onDragging={setProjectorDragging} projectorState={projectorState} onProjectorChange={onProjectorChange}/>}
