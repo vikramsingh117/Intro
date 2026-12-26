@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace, TextureLoader } from 'three';
 import InteractiveObject from './InteractiveObject';
+import { ModelBoundaryBox, ModelLoadSignal } from './ModelLoadingBoundary';
 
 export const PHOTO_TARGET = [4.25, -.92, -.65];
 
@@ -82,7 +83,7 @@ function Photo({ revealed, reduced }) {
   </group>;
 }
 
-export default function PhotoFrame({ focused, reduced, keyboardFocused, onSelect, onHover }) {
+export default function PhotoFrame({ focused, reduced, keyboardFocused, onSelect, onHover, onReady }) {
   return <InteractiveObject focused={focused || keyboardFocused} label="Photo frame · take a closer look" onHover={onHover} onFocus={onSelect}>
     <group position={PHOTO_TARGET} onClick={event => { event.stopPropagation(); if (event.delta <= 5) onSelect(); }}>
       <mesh castShadow receiveShadow>
@@ -97,7 +98,7 @@ export default function PhotoFrame({ focused, reduced, keyboardFocused, onSelect
         <planeGeometry args={[.78, .78]} />
         <meshStandardMaterial color="#b6b1a1" roughness={.95} />
       </mesh>
-      <Suspense fallback={null}><Photo revealed={focused} reduced={reduced} /></Suspense>
+      <Suspense fallback={<ModelBoundaryBox position={[0, 0, .08]} size={[.96, .96, .1]} reduced={reduced} />}><Photo revealed={focused} reduced={reduced} /><ModelLoadSignal id="photo" onReady={onReady} /></Suspense>
       <mesh position={[0, -.28, -.23]} rotation={[-.4, 0, 0]} castShadow>
         <boxGeometry args={[.45, .55, .06]} />
         <meshStandardMaterial color="#493626" roughness={.8} />

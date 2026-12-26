@@ -46,8 +46,8 @@ export default function AfterHoursTransition({ children }) {
       darken.cancel();
       const rendered = new Promise(resolve => {
         reveal.current = resolve;
-        // Also release the curtain if WebGL fails and the accessible fallback is shown.
-        timeout = setTimeout(resolve, 8000);
+        // Reveal quickly into the 3D wireframe room rather than holding a long blackout.
+        timeout = setTimeout(resolve, 3500);
       });
       const navigated = await router.push('/after-hours');
       if (navigated) await rendered;
@@ -55,7 +55,7 @@ export default function AfterHoursTransition({ children }) {
       reveal.current = null;
       preview.remove();
       const fade = shade.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: reduced ? 150 : 1500, easing: 'ease-in-out', fill: 'forwards',
+        duration: reduced ? 120 : 420, easing: 'ease-out', fill: 'forwards',
       });
       animations.push(fade);
       await fade.finished;

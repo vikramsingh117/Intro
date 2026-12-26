@@ -2,7 +2,6 @@
 // Every transition waits on real component/scene checks rather than blind fixed timers, and emits debug events.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGuidedTour } from '../GuidedTourContext';
-import { ceilingLightBridge } from './ceilingLightBridge';
 import {
   TOUR_COUNTDOWN_MS,
   TOUR_STEPS,
@@ -38,6 +37,7 @@ export default function GuidedTourOverlay({
   const [stepElapsedMs, setStepElapsedMs] = useState(0);
   const [countdownMs, setCountdownMs] = useState(TOUR_COUNTDOWN_MS);
   const [isCountingDown, setIsCountingDown] = useState(true);
+  const [sceneBooted, setSceneBooted] = useState(false);
   const [checkStatus, setCheckStatus] = useState({ state: 'waiting', label: 'Initializing 3D workspace…' });
   const [debugOpen, setDebugOpen] = useState(false);
   const [cursor, setCursor] = useState({ visible: false, x: 0, y: 0, clicking: false });
@@ -55,6 +55,7 @@ export default function GuidedTourOverlay({
   const countdownRemainingRef = useRef(TOUR_COUNTDOWN_MS);
   const countdownActiveRef = useRef(true);
   const sceneBootedRef = useRef(false);
+  const musicStartedRef = useRef(false);
   const lastLoggedWaitKeyRef = useRef('');
   const clickTimerRef = useRef(null);
   const cursorIdleTimerRef = useRef(null);
@@ -137,7 +138,7 @@ export default function GuidedTourOverlay({
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
-    const isRunning = Boolean(active && !closing && !paused);
+    const isRunning = Boolean(active && sceneBooted && !closing && !paused);
     if (isRunning) document.documentElement.dataset.tourActive = 'true';
     else {
       delete document.documentElement.dataset.tourActive;
@@ -149,7 +150,7 @@ export default function GuidedTourOverlay({
       delete document.documentElement.dataset.tourCursorHidden;
       window.dispatchEvent(new CustomEvent('afterhours:tour:state', { detail: { active: false } }));
     };
-  }, [active, closing, paused]);
+  }, [active, sceneBooted, closing, paused]);
 
   useEffect(() => {
     if (paused) hideCursor();
@@ -238,36 +239,21 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 3400,
-          key: 'cursor-ceiling-light',
-          run: () => {
-            moveCursorToWorld(WORLD_POINTS.ceilingLight);
-          },
-        },
-        {
-          atMs: 4650,
-          key: 'swing-ceiling-light',
-          run: () => {
-            triggerCursorClick();
-            ceilingLightBridge.api?.kick?.(0.085, 0.032);
-          },
-        },
-        {
-          atMs: 5900,
+          atMs: 4400,
           key: 'cursor-upliance',
           run: () => {
             moveCursorToWorld(WORLD_POINTS.upliance);
           },
         },
         {
-          atMs: 7100,
+          atMs: 5600,
           key: 'hover-upliance',
           run: () => {
             actionsRef.current.setUplianceHovered(true);
           },
         },
         {
-          atMs: 9600,
+          atMs: 8200,
           key: 'unhover-upliance',
           run: () => {
             hideCursor();
@@ -373,23 +359,53 @@ export default function GuidedTourOverlay({
           },
         },
         {
-          atMs: 9800,
+          atMs: 9550,
           key: 'close-notebook-3d',
           when: () => firedCuesRef.current.has('flip-page-3') && firedCuesRef.current.has('toss-paper-2'),
           run: () => {
             actionsRef.current.setNotebookOpen(false);
+            tourCameraRef.current?.orbitBy({ zoomMultiplier: 1.05, deltaAzimuth: 0.24, deltaPolar: -0.04, duration: 1.1 });
+          },
+        },
+        {
+          atMs: 10750,
+          key: 'cursor-ceiling-light',
+          when: () => firedCuesRef.current.has('toss-paper-2') && !!tourCameraRef.current?.isSettled(),
+          run: () => {
+            moveCursorToWorld(WORLD_POINTS.ceilingLight);
+          },
+        },
+        {
+          atMs: 11700,
+          key: 'swing-ceiling-light',
+          when: () => firedCuesRef.current.has('cursor-ceiling-light'),
+          run: () => {
+            triggerCursorClick();
+            actionsRef.current.toggleCeilingLight();
+          },
+        },
+        {
+          atMs: 12300,
+          key: 'ceiling-light-on',
+          when: () => firedCuesRef.current.has('swing-ceiling-light'),
+          run: () => {
+            triggerCursorClick();
+            actionsRef.current.toggleCeilingLight();
+            hideCursor();
           },
         },
       ],
       check: (s) => {
         const tossed = firedCuesRef.current.has('toss-paper-2') && firedCuesRef.current.has('close-notebook-3d') && !s.aimingPaper;
+        const ceilingSwung = firedCuesRef.current.has('ceiling-light-on');
         const readyForWindow = s.catState === 'onWindow' && s.cityReady;
         let waitingLabel = 'Flipping notebook and tossing paper balls…';
-        if (tossed && s.catState !== 'onWindow') waitingLabel = `Waiting for cat at window (${s.catState})…`;
+        if (tossed && !ceilingSwung) waitingLabel = 'Interacting with ceiling light…';
+        else if (tossed && s.catState !== 'onWindow') waitingLabel = `Waiting for cat at window (${s.catState})…`;
         else if (tossed && !s.cityReady) waitingLabel = 'Waiting for night city skyline to finish loading…';
         return {
-          passed: tossed && readyForWindow,
-          detail: `tossed=${tossed}, catState=${s.catState}, cityReady=${s.cityReady}`,
+          passed: tossed && ceilingSwung && readyForWindow,
+          detail: `tossed=${tossed}, ceilingSwung=${ceilingSwung}, catState=${s.catState}, cityReady=${s.cityReady}`,
           waitingLabel,
         };
       },
@@ -414,12 +430,22 @@ export default function GuidedTourOverlay({
             tourCameraRef.current?.lookOutside({ yaw: -0.22, pitch: -0.06, zoom: 0.72, rate: 1.15 });
           },
         },
+        {
+          atMs: 9800,
+          key: 'look-bottom-left',
+          when: (s) => s.outside && s.outsideArrived && firedCuesRef.current.has('drag-right-zoom-bridge'),
+          run: () => {
+            // Two seconds before returning to 3D, focus smoothly toward the bottom-left exterior view.
+            tourCameraRef.current?.lookOutside({ yaw: 0.22, pitch: -0.1, zoom: 0.56, rate: 1.45 });
+          },
+        },
       ],
       check: (s) => {
         const lookedRight = firedCuesRef.current.has('drag-right-zoom-bridge');
+        const lookedBottomLeft = firedCuesRef.current.has('look-bottom-left');
         return {
-          passed: s.outside && s.outsideArrived && lookedRight,
-          detail: `outside=${s.outside}, outsideArrived=${s.outsideArrived}, lookedRight=${lookedRight}`,
+          passed: s.outside && s.outsideArrived && lookedRight && lookedBottomLeft,
+          detail: `outside=${s.outside}, outsideArrived=${s.outsideArrived}, lookedRight=${lookedRight}, lookedBottomLeft=${lookedBottomLeft}`,
           waitingLabel: !s.outsideArrived ? 'Moving camera to city window…' : 'Viewing metros & bridge…',
         };
       },
@@ -623,6 +649,8 @@ export default function GuidedTourOverlay({
   useEffect(() => {
     if (!active) {
       sceneBootedRef.current = false;
+      setSceneBooted(false);
+      musicStartedRef.current = false;
       countdownRemainingRef.current = TOUR_COUNTDOWN_MS;
       countdownActiveRef.current = true;
       stepIndexRef.current = 0;
@@ -635,6 +663,8 @@ export default function GuidedTourOverlay({
       return;
     }
     sceneBootedRef.current = false;
+    setSceneBooted(false);
+    musicStartedRef.current = false;
     countdownRemainingRef.current = TOUR_COUNTDOWN_MS;
     countdownActiveRef.current = true;
     stepIndexRef.current = 0;
@@ -682,6 +712,7 @@ export default function GuidedTourOverlay({
         if (!sceneBootedRef.current) {
           if (stateRef.current.screensReady) {
             sceneBootedRef.current = true;
+            setSceneBooted(true);
             emitTourEvent('check', {
               stepId: TOUR_STEPS[0].id,
               checkName: 'screensReady',
@@ -704,6 +735,7 @@ export default function GuidedTourOverlay({
           if (remaining <= 0) {
             countdownActiveRef.current = false;
             setIsCountingDown(false);
+            if (actionsRef.current.startRadioMusic?.()) musicStartedRef.current = true;
             const firstStep = TOUR_STEPS[0];
             emitTourEvent('step-enter', {
               stepId: firstStep.id,
@@ -715,6 +747,10 @@ export default function GuidedTourOverlay({
             rafId = window.requestAnimationFrame(tick);
             return;
           }
+        }
+
+        if (!musicStartedRef.current && actionsRef.current.startRadioMusic?.()) {
+          musicStartedRef.current = true;
         }
 
         const idx = stepIndexRef.current;
@@ -811,7 +847,7 @@ export default function GuidedTourOverlay({
     return () => window.cancelAnimationFrame(rafId);
   }, [active, closing, emitTourEvent, onStop, stepSpecs]);
 
-  if (!active) return null;
+  if (!active || !sceneBooted) return null;
 
   const currentStep = TOUR_STEPS[stepIndex] || TOUR_STEPS[0];
   const progress = computeTourProgress(TOUR_STEPS, stepIndex, stepElapsedMs);

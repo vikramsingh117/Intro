@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BoxGeometry, DoubleSide, EdgesGeometry, Mesh, NearestFilter, SRGBColorSpace, TextureLoader } from 'three';
 import { trackInteraction } from '../../lib/visitor-analytics';
+import { ModelBoundaryBox } from './ModelLoadingBoundary';
 
 const noopRaycast = () => {};
 
@@ -144,6 +145,7 @@ export default function DeskCat({
   holdOnUpliance = false,
   holdBeforeMonitor = false,
   onStateChange,
+  onReady,
 }) {
   const { camera, invalidate } = useThree();
   const groupRef = useRef(null);
@@ -195,10 +197,13 @@ export default function DeskCat({
     lastPosZ: NaN,
   });
 
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const texture = useMemo(() => {
     const loader = new TextureLoader();
     const tex = loader.load('/images/cat/cat-sheet.png', () => {
       setReady(true);
+      onReadyRef.current?.();
       invalidate();
     });
     tex.magFilter = NearestFilter;
@@ -678,7 +683,14 @@ export default function DeskCat({
       visible={catState !== 'inMonitor'}
       position={[SPOTS.sleepStart.x, SPOTS.sleepStart.y, SPOTS.sleepStart.z]}
     >
-      <group ref={billboardRef}>
+      {!ready && (
+        <ModelBoundaryBox
+          position={[0, PLANE_H / 2, 0]}
+          size={[PLANE_W, PLANE_H, 0.25]}
+          reduced={reduced}
+        />
+      )}
+      <group ref={billboardRef} visible={ready}>
         <mesh
           position={[0, PLANE_H / 2, 0]}
           onClick={canClickSleep ? handleSleepClick : undefined}

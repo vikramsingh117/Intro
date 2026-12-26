@@ -8,8 +8,9 @@ import { Box3, Object3D, Plane, Vector3 } from 'three';
 import { RoomGLTFLoader } from './gltfLoader';
 import InteractiveObject from './InteractiveObject';
 import useSwitchSound from './useSwitchSound';
-import { createLightRope, stepLightRope, kickLightRope } from './lightRope.mjs';
+import { kickLightRope, createLightRope, stepLightRope } from './lightRope.mjs';
 import { ceilingLightBridge } from './ceilingLightBridge';
+import { ModelBoundaryBox, ModelLoadSignal } from './ModelLoadingBoundary';
 
 const CEILING_HEIGHT = 24;
 // Keep the shade in the room framing while retaining the ceiling connection.
@@ -87,7 +88,7 @@ function CeilingFixtureModel({ on, basketScore, fireflyFlicker, reduced, onLight
   return <primitive object={model} />;
 }
 
-export default function CeilingLight({ optimised = false, basketScore, fireflyHit, keyboardFocused, registerRoomAction, onHover, reduced, interactive=true, onDragging, onPowerChange }) {
+export default function CeilingLight({ optimised = false, basketScore, fireflyHit, keyboardFocused, registerRoomAction, onHover, reduced, interactive=true, onDragging, onPowerChange, onReady }) {
   const [on,setOn]=useState(true);
   useEffect(()=>{onPowerChange?.(on);},[on,onPowerChange]);
   const playSwitch=useSwitchSound();
@@ -101,7 +102,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     const api={
       start(){if(!rope.current||gesture.current)return false;pixelDrag.current={origin:rope.current.points[32].clone(),destination:rope.current.points[32].clone()};onDragging?.(true);return true;},
       move(dx,dy){const drag=pixelDrag.current;if(!drag)return;drag.destination.copy(drag.origin);drag.destination.x=Math.max(-4,Math.min(4,drag.origin.x+dx/25));drag.destination.y=Math.max(-ROPE_LENGTH,Math.min(-ROPE_LENGTH+6,drag.origin.y-dy/25));if(drag.destination.length()>ROPE_LENGTH)drag.destination.setLength(ROPE_LENGTH);rope.current.asleep=false;rope.current.quiet=0;invalidate();},
-      kick(impulseX = .072, impulseZ = .028){if(reduced||gesture.current||!rope.current)return false;wireSettled.current=false;kickLightRope(rope.current,impulseX,impulseZ);invalidate();return true;},
+      kick(impulseX = .026, impulseZ = .011){if(reduced||gesture.current||!rope.current)return false;wireSettled.current=false;kickLightRope(rope.current,impulseX,impulseZ);invalidate();return true;},
       end,
     };
     ceilingLightBridge.api=api;window.addEventListener('blur',end);
@@ -226,7 +227,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     playSwitch(!on);
     setOn(value=>!value);
     onHover(on?'Ceiling light · turn on':'Ceiling light · turn off');
-    if(!reduced&&!gesture.current&&rope.current){wireSettled.current=false;kickLightRope(rope.current,.068,.028);invalidate();}
+    if(!reduced&&!gesture.current&&rope.current){wireSettled.current=false;kickLightRope(rope.current,.02,.008);invalidate();}
   },[invalidate,on,onHover,playSwitch,reduced]);
   useEffect(()=>registerRoomAction?.('ceiling-light',toggle),[registerRoomAction,toggle]);
   useTrackedState({ceilingLight:on});
@@ -243,7 +244,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
         onPointerUp={event=>{if(gesture.current?.id===event.pointerId){event.stopPropagation();release();}}}
         onPointerCancel={release} onLostPointerCapture={release}
         onClick={event=>{event.stopPropagation();if(interactive&&!suppressClick.current&&event.delta<=5)toggle();}}>
-        <Suspense fallback={null}><CeilingFixtureModel on={on} basketScore={basketScore} fireflyFlicker={fireflyFlicker} reduced={reduced} onLightReady={syncLightPosition}/></Suspense>
+        <Suspense fallback={<ModelBoundaryBox position={[0, .4, 0]} size={[2.2, 2.0, 2.2]} reduced={reduced} />}><CeilingFixtureModel on={on} basketScore={basketScore} fireflyFlicker={fireflyFlicker} reduced={reduced} onLightReady={syncLightPosition}/><ModelLoadSignal id="ceiling-light" onReady={onReady} /></Suspense>
       </group>
     </InteractiveObject>
     <primitive object={lightTarget}/>

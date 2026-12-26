@@ -43,7 +43,7 @@ function MusicNotes({ playing }) {
   </group>:null;
 }
 
-export default function Radio({ visible=true, keyboardFocused, registerRoomAction, onHover, onPlaybackChange, musicVolume=1 }) {
+export default function Radio({ visible=true, deferAutoplay=false, keyboardFocused, registerRoomAction, onHover, onPlaybackChange, musicVolume=1 }) {
   const audio = useRef(null);
   const fadeFrame = useRef(null);
   const targetVolume = Math.max(0, Math.min(1, RADIO_VOLUME * musicVolume));
@@ -51,6 +51,8 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
   useEffect(()=>{hoverCallback.current=onHover;},[onHover]);
   const staticContext=useRef(null);
   const {invalidate}=useThree();
+  const deferAutoplayRef = useRef(deferAutoplay);
+  deferAutoplayRef.current = deferAutoplay;
   const requested = useRef(false);
   const manuallyStopped = useRef(false);
   const [on, setOn] = useState(false);
@@ -97,10 +99,10 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
     player.addEventListener('waiting',stopped);
     player.addEventListener('ended',stopped);
     player.addEventListener('error', error);
-    requested.current = visible;
+    requested.current = visible && !deferAutoplayRef.current;
     // Try on landing; browsers that block autoplay retry on the first interaction.
     const start = () => {
-      if (!requested.current || audio.current !== player || !player.paused) return;
+      if (deferAutoplayRef.current || !requested.current || audio.current !== player || !player.paused) return;
       player.play().catch(cause => {
         if (audio.current !== player || !requested.current) return;
         if (cause.name !== 'NotAllowedError' && cause.name !== 'AbortError') error();
@@ -108,7 +110,7 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
     };
     document.addEventListener('pointerdown', start);
     document.addEventListener('keydown', start);
-    if(visible)start();
+    if(visible && !deferAutoplayRef.current)start();
     return () => {
       requested.current = false;
       document.removeEventListener('pointerdown', start);
@@ -162,7 +164,19 @@ export default function Radio({ visible=true, keyboardFocused, registerRoomActio
       onHover('Radio · unable to play, tap to retry');
     });
   },[failed,onHover,playStatic]);
+  const ensurePlaying = useCallback(() => {
+    const player = audio.current;
+    if (!player) return false;
+    if (requested.current && !player.paused) return true;
+    if (failed) player.load();
+    requested.current = true;
+    setFailed(false);
+    player.volume = targetVolume;
+    player.play().catch(() => {});
+    return true;
+  }, [failed, targetVolume]);
   useEffect(()=>visible ? registerRoomAction?.('radio',()=>toggle()) : undefined,[visible,registerRoomAction,toggle]);
+  useEffect(()=>visible ? registerRoomAction?.('radio-play', ensurePlaying) : undefined,[visible,registerRoomAction,ensurePlaying]);
   useTrackedState({radio:on});
   const { scene } = useLoader(RoomGLTFLoader, '/models/radio/optimized.gltf');
   const model = useMemo(() => {

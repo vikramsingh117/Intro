@@ -6,6 +6,7 @@ import useSwitchSound from './useSwitchSound';
 import { useLoader, useThree } from '@react-three/fiber';
 import { RoomGLTFLoader } from './gltfLoader';
 import { Box3, Object3D, Vector3 } from 'three';
+import { ModelBoundaryBox, ModelLoadSignal } from './ModelLoadingBoundary';
 
 function DeskLampModel({ on, basketScore, reduced, toggle, bulbRef, onBulbReady }) {
   const { scene } = useLoader(RoomGLTFLoader, '/models/desk-lamp.glb');
@@ -46,7 +47,7 @@ function DeskLampModel({ on, basketScore, reduced, toggle, bulbRef, onBulbReady 
   </group>;
 }
 
-export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction }) {
+export default function DeskLamp({ basketScore, reduced, on, onToggle, registerRoomAction, onReady }) {
   const light = useRef(null);
   const fillLight = useRef(null);
   const bulbRef = useRef(new Vector3(0, 2.35, 0));
@@ -71,8 +72,9 @@ export default function DeskLamp({ basketScore, reduced, on, onToggle, registerR
     if (fillLight.current) fillLight.current.intensity = 4 * intensity;
   });
   return <group position={[-3.35, -1.49, -.45]}>
-    <Suspense fallback={null}>
+    <Suspense fallback={<ModelBoundaryBox position={[0, 1.4, 0]} size={[1.35, 2.8, 1.35]} reduced={reduced} />}>
       <DeskLampModel on={on} basketScore={basketScore} reduced={reduced} toggle={toggle} bulbRef={bulbRef} onBulbReady={syncBulb} />
+      <ModelLoadSignal id="desk-lamp" onReady={onReady} />
     </Suspense>
     <primitive object={lightTarget} />
     <spotLight ref={light} userData={{cacheStationaryShadow:true}} position={[0, 2.35, 0]} target={lightTarget} color="#ffc276" intensity={0} distance={9} angle={Math.PI * .48} penumbra={.92} decay={2} castShadow shadow-mapSize={[512,512]} shadow-bias={-.0004} shadow-normalBias={.03} />

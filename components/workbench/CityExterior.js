@@ -701,8 +701,8 @@ export default function CityExterior({ onReady, settings, bridgeSettings, year='
       <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
     </>}
   </group>
-  <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>
-  {year==='2025'&&<RainClouds reduced={reduced||optimised}/>}
-  {rain&&<CityRain reduced={reduced}/>}
+  {ready && <CelestialBody year={year} glareActive={outside&&!optimised} twinkleActive={outside&&!reduced&&!optimised} lighting={!optimised}/>}
+  {ready && year==='2025' && <RainClouds reduced={reduced||optimised}/>}
+  {ready && rain && <CityRain reduced={reduced}/>}
   </>;
 }
