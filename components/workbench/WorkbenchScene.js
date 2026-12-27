@@ -42,9 +42,9 @@ import { distanceForZoomProgress, roomZoomBridge, ROOM_FOCUS_PROGRESS, ROOM_FOCU
 import { ACESFilmicToneMapping, Box3, Euler, Quaternion, Matrix4, Spherical, SRGBColorSpace, TextureLoader, TOUCH, Vector3 } from 'three';
 
 const ROOM_ATMOSPHERE={
-  '2021':{background:'#8faea8',sky:'#dce9dc',ground:'#76644e',ambient:.92,directional:1.15,directionalColor:'#fff0cd',windowLight:8,windowColor:'#d8eff0',exposure:1},
-  '2025':{background:'#354e54',sky:'#aabfc0',ground:'#4c5048',ambient:.68,directional:.7,directionalColor:'#c5d6d8',windowLight:11,windowColor:'#9ec7cf',exposure:.88},
-  '2026':{background:'#091321',sky:'#c8d4d0',ground:'#494237',ambient:.65,directional:.8,directionalColor:'#c7d5df',windowLight:18,windowColor:'#8abbd9',exposure:.85},
+  '2021':{background:'#8faea8',sky:'#dce9dc',ground:'#76644e',ambient:.84,directional:1.2,directionalColor:'#fff0cd',windowLight:2.8,windowColor:'#d8eff0',exposure:1},
+  '2025':{background:'#354e54',sky:'#aabfc0',ground:'#4c5048',ambient:.6,directional:.78,directionalColor:'#c5d6d8',windowLight:3.5,windowColor:'#9ec7cf',exposure:.88},
+  '2026':{background:'#091321',sky:'#c8d4d0',ground:'#494237',ambient:.54,directional:.92,directionalColor:'#c7d5df',windowLight:4.2,windowColor:'#8abbd9',exposure:.85},
 };
 
 // Reports a rolling render rate twice per second without adding another render loop.
@@ -102,6 +102,63 @@ function AdaptivePerformanceDpr({ enabled }) {
   return null;
 }
 
+const MOTION_UPSCALE_DPR = .75;
+const MOTION_SETTLE_MS = 140;
+
+// Spatial upscaling: lowers DPR briefly while the camera actively moves, then restores native DPR on rest.
+function DynamicMotionDpr({ enabled, optimised, highDetail }) {
+  const { setDpr, invalidate } = useThree();
+  const prevPos = useRef(new Vector3());
+  const prevQuat = useRef(new Quaternion());
+  const initialized = useRef(false);
+  const activeDpr = useRef(null);
+  const settleTimer = useRef(null);
+  const targetDpr = highDetail ? Math.min(1.5, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1) : 1;
+
+  useEffect(() => {
+    window.clearTimeout(settleTimer.current);
+    initialized.current = false;
+    activeDpr.current = targetDpr;
+    if (!optimised) {
+      setDpr(targetDpr);
+      invalidate();
+    }
+    return () => window.clearTimeout(settleTimer.current);
+  }, [enabled, optimised, targetDpr, setDpr, invalidate]);
+
+  useFrame(({ camera }) => {
+    if (!enabled) return;
+    if (!initialized.current) {
+      prevPos.current.copy(camera.position);
+      prevQuat.current.copy(camera.quaternion);
+      initialized.current = true;
+      return;
+    }
+    const moved =
+      prevPos.current.distanceToSquared(camera.position) > 1e-6 ||
+      Math.abs(prevQuat.current.dot(camera.quaternion)) < .9999995;
+    prevPos.current.copy(camera.position);
+    prevQuat.current.copy(camera.quaternion);
+    if (!moved) return;
+
+    window.clearTimeout(settleTimer.current);
+    if (activeDpr.current !== MOTION_UPSCALE_DPR) {
+      activeDpr.current = MOTION_UPSCALE_DPR;
+      setDpr(MOTION_UPSCALE_DPR);
+      invalidate();
+    }
+    settleTimer.current = window.setTimeout(() => {
+      if (activeDpr.current !== targetDpr) {
+        activeDpr.current = targetDpr;
+        setDpr(targetDpr);
+        invalidate();
+      }
+    }, MOTION_SETTLE_MS);
+  }, .2);
+
+  return null;
+}
+
 function roomEvents(store) {
   const events = createPointerEvents(store);
   return { ...events, compute(event, state, previous) {
@@ -112,7 +169,12 @@ function roomEvents(store) {
 
 function FirstRoomFrame({ onReady }) {
   const frames = useRef(0);
-  const invalidate = useThree(state => state.invalidate);
+  const { gl, scene, camera, invalidate } = useThree();
+  useEffect(() => {
+    if (typeof gl.compileAsync === 'function') {
+      gl.compileAsync(scene, camera).then(() => invalidate()).catch(() => {});
+    }
+  }, [gl, scene, camera, invalidate]);
   useFrame(() => {
     if (frames.current >= 4) return;
     frames.current += 1;
@@ -899,7 +961,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     if (!activeGate.every(id => loadedModels[id])) return undefined;
     const timer = window.setTimeout(() => {
       setMountWave(w => Math.min(3, w + 1));
-    }, 95);
+    }, 55);
     return () => window.clearTimeout(timer);
   }, [reduced, mountWave, loadedModels, expectedModels]);
 
@@ -934,6 +996,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
   return <Canvas events={roomEvents} onPointerMissed={()=>{if(notebook)onNotebookExit();}} shadows={!optimised} camera={{ position:[6, 3.5, 14.8], fov:42 }} dpr={optimised ? 1 : notebook || upliance || workBoard ? [1, 1.5] : 1} frameloop="demand" gl={{alpha:false, antialias:false, powerPreference:'high-performance', toneMapping:ACESFilmicToneMapping, toneMappingExposure:.85}} onCreated={({ gl }) => { if (process.env.NODE_ENV === 'production') gl.debug.checkShaderErrors = false; }}>
     <FpsMeter/>
     <AdaptivePerformanceDpr enabled={optimised}/>
+    <DynamicMotionDpr enabled={!optimised && !(wearingGlasses && glassesLens && glassesLens !== 'blur')} optimised={optimised} highDetail={notebook || upliance || workBoard}/>
     <FirstRoomFrame onReady={onInitialCanvasFrame}/>
     {screensReady && (!currentRoom||roomVisualsReady) && notebookImagesReady && <FirstRoomFrame onReady={onRestartReady}/>}
     {cityLoadAllowed && currentRoom && <PreloadAssets onVisualReady={markRoomVisualsReady} onVisualError={markRoomVisualsFailed} onReady={markRoomAssetsReady} onError={markRoomAssetsReady}/>}
@@ -944,14 +1007,14 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     <CityExterior ready={cityLoadAllowed} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={effectiveYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
     <AmbientSoundscape ready={cityReady} enabled={!reduced} outside={outside} citySettings={citySettings} trainTelemetryRef={trainTelemetryRef}/>
     <hemisphereLight args={[atmosphere.sky,atmosphere.ground,outside?citySettings.ambient:atmosphere.ambient]} />
-    <directionalLight userData={{cacheStationaryShadow:true}} position={[3,5,4]} intensity={atmosphere.directional} color={atmosphere.directionalColor} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-normalBias={.04} />
+    <directionalLight userData={{cacheStationaryShadow:true}} position={[3,5,4]} intensity={atmosphere.directional} color={atmosphere.directionalColor} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-7.6} shadow-camera-right={7.6} shadow-camera-top={7.6} shadow-camera-bottom={-5.2} shadow-bias={-.0004} shadow-normalBias={.03} />
     <pointLight position={[-3.3,2,-2.5]} intensity={atmosphere.windowLight} distance={12} decay={2} color={atmosphere.windowColor} />
     <MonitorBounceLight desktop={desktop} roomYear={effectiveYear} optimised={optimised} />
     <ModelSlot id="monitor" mounted={true} position={[1.5, -0.05, 0]} size={[4.2, 2.9, 1.4]} reduced={reduced} onReady={markMonitorReady}>
       <InteractiveObject focused={keyboardTarget==='monitor'} label="Monitor · explore my work" onHover={onHover} onFocus={notebook ? onNotebookExit : onEnter}><Monitor basketScore={basketScore} reduced={reduced} onReady={markMonitorReady} onEnter={notebook ? onNotebookExit : onEnter} desktopRef={desktopRef} desktop={desktop} /></InteractiveObject>
     </ModelSlot>
     <ModelSlot id="radio" active={showObject('radio')} mounted={mountWave >= 2} position={[-3.65, -1.06, 1.05]} rotation={[0, 0.12, 0]} size={[1.3, 0.86, 0.65]} reduced={reduced} onReady={markModelLoaded}>
-      <Radio visible={showObject('radio')} deferAutoplay={tourActive} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/>
+      <Radio visible={showObject('radio')} deferAutoplay={tourActive || !screensReady} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/>
     </ModelSlot>
     {showObject('photo') && (mountWave >= 1 ? <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover} onReady={() => markModelLoaded('photo')}/> : <ModelBoundaryBox position={[4.25, -0.92, -0.65]} size={[0.95, 1.1, 0.25]} reduced={reduced}/>)}
     <Camera paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>

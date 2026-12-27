@@ -31,6 +31,7 @@ export default function AfterHoursTransition({ children }) {
     host.style.display = 'block';
     const animations = [];
     let timeout;
+    let navTimeout;
     try {
       const scale = Math.max(innerWidth / rect.width, innerHeight / rect.height) * 1.3;
       if (!reduced) animations.push(preview.animate([
@@ -41,15 +42,21 @@ export default function AfterHoursTransition({ children }) {
         duration: reduced ? 120 : 750, delay: reduced ? 0 : 350, fill: 'forwards', easing: 'ease-in',
       });
       animations.push(darken);
-      await darken.finished;
-      shade.style.opacity = '1';
-      darken.cancel();
       const rendered = new Promise(resolve => {
         reveal.current = resolve;
         // Reveal quickly into the 3D wireframe room rather than holding a long blackout.
         timeout = setTimeout(resolve, 3500);
       });
-      const navigated = await router.push('/after-hours');
+      const navPromise = reduced
+        ? router.push('/after-hours')
+        : new Promise(resolve => {
+          // Overlap route transition and WebGL setup with the fade-to-black window once zoom starts cleanly.
+          navTimeout = setTimeout(() => resolve(router.push('/after-hours')), 420);
+        });
+      const [, navigated] = await Promise.all([darken.finished, navPromise]);
+      clearTimeout(navTimeout);
+      shade.style.opacity = '1';
+      darken.cancel();
       if (navigated) await rendered;
       clearTimeout(timeout);
       reveal.current = null;
@@ -63,6 +70,7 @@ export default function AfterHoursTransition({ children }) {
       // A cancelled/failed navigation must never leave the chooser covered.
     } finally {
       clearTimeout(timeout);
+      clearTimeout(navTimeout);
       reveal.current = null;
       animations.forEach(animation => animation.cancel());
       host.replaceChildren();

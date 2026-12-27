@@ -64,7 +64,7 @@ export default function ProductWorkbench() {
   const [roomYearTransition,setRoomYearTransition]=useState('idle');
   const [roomYearTarget,setRoomYearTarget]=useState(DEFAULT_ROOM_YEAR);
   const roomYearTimers=useRef([]);
-  const [optimised,setOptimised]=useState(process.env.NODE_ENV==='development');
+  const [optimised,setOptimised]=useState(false);
   const [optimiseRecommendPhase,setOptimiseRecommendPhase]=useState('idle');
   const [sceneRestartPhase,setSceneRestartPhase]=useState('idle');
   const [sceneRestartKey,setSceneRestartKey]=useState(0);
@@ -72,7 +72,7 @@ export default function ProductWorkbench() {
   const optimiseWatchdog=useRef(null);
   const optimiseRecommendTimer=useRef(null);
   const optimiseRecommendFadeTimer=useRef(null);
-  const optimiseTarget=useRef(process.env.NODE_ENV==='development');
+  const optimiseTarget=useRef(false);
   const sceneRestarting=sceneRestartPhase!=='idle';
   const sceneCovered=sceneRestartPhase==='covering'||sceneRestartPhase==='loading';
   useEffect(()=>()=>{window.clearTimeout(optimiseTimer.current);window.clearTimeout(optimiseWatchdog.current);window.clearTimeout(optimiseRecommendTimer.current);window.clearTimeout(optimiseRecommendFadeTimer.current);},[]);

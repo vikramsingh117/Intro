@@ -35,7 +35,7 @@ export default function AfterHoursPreload({ children }) {
         setStage('loading');
         const module = await import('./workbench/PreloadAssets');
         if (!active) return;
-        setTotal(module.ASSET_COUNT);
+        setTotal(module.CORE_ASSET_COUNT);
         setPreloader(() => module.default);
         await Promise.all([
           Router.prefetch('/after-hours', undefined, { priority: true }),
@@ -47,11 +47,11 @@ export default function AfterHoursPreload({ children }) {
     prepare();
     return () => { active = false; };
   }, [started]);
-  const ready = loaded === total && codeReady && stage !== 'error';
+  const ready = loaded >= total && codeReady && stage !== 'error';
   // Reserve the last step for the scene code, so a full card means ready to enter.
   const progress = ready ? 100 : Math.min(99, loaded / total * 100);
   return <PreloadContext.Provider value={{ stage, progress, ready, onError }}>
     {children}
-    {Preloader && <Preloader onLoaded={onLoaded} onError={onError}/>}
+    {Preloader && <Preloader coreOnly onLoaded={onLoaded} onError={onError}/>}
   </PreloadContext.Provider>;
 }

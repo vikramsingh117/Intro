@@ -5,10 +5,11 @@ import { useLoader } from '@react-three/fiber';
 import { TextureLoader } from 'three';
 import { RoomGLTFLoader } from './gltfLoader';
 
-const models = ['/models/monitor.glb', '/models/desk-lamp.glb', '/models/keyboard/optimized.gltf', '/models/chair/optimized.gltf', '/models/radio/optimized.gltf', '/models/plane/optimized.gltf', '/models/plant/optimized.gltf', '/models/firefly/optimized.gltf', '/models/stool/optimized.gltf', '/models/pascal/optimized.gltf', '/models/upliance/interactive.glb', '/models/ceiling-light/optimized.gltf', '/models/paper-ball/scene.gltf', '/models/basketball-hoop/scene.gltf'];
+const coreModels = ['/models/monitor.glb', '/models/desk-lamp.glb', '/models/keyboard/optimized.gltf', '/models/chair/optimized.gltf'];
+const secondaryModels = ['/models/radio/optimized.gltf', '/models/plant/optimized.gltf', '/models/firefly/optimized.gltf', '/models/stool/optimized.gltf', '/models/pascal/optimized.gltf', '/models/upliance/interactive.glb', '/models/ceiling-light/optimized.gltf', '/models/paper-ball/scene.gltf', '/models/basketball-hoop/scene.gltf'];
 const textures = ['/images/upliance-display.svg', '/images/workbench-about-pixel.svg', '/images/workbench-wallpaper.svg'];
-const visualAssets = [...models, ...textures];
-export const ASSET_COUNT = visualAssets.length;
+export const CORE_ASSET_COUNT = coreModels.length + textures.length;
+export const ASSET_COUNT = coreModels.length + secondaryModels.length + textures.length;
 
 function Asset({ url, texture, onLoaded }) {
   // Use the same loader/cache keys as the room, including parsed models and textures.
@@ -22,15 +23,17 @@ class LoadBoundary extends Component {
   componentDidCatch() { this.props.onError(); }
   render() { return this.state.failed ? null : this.props.children; }
 }
-export default function PreloadAssets({ onLoaded, onError, onVisualError, onVisualReady, onReady }) {
+export default function PreloadAssets({ coreOnly = false, onLoaded, onError, onVisualError, onVisualReady, onReady }) {
   const [completed,setCompleted]=useState([]);
+  const activeModels = coreOnly ? coreModels : [...coreModels, ...secondaryModels];
+  const expectedCount = activeModels.length + textures.length;
   const reportLoaded=useCallback(url=>{
     setCompleted(current=>current.includes(url)?current:[...current,url]);
     onLoaded?.(url);
   },[onLoaded]);
-  useEffect(()=>{if(completed.length===ASSET_COUNT){onVisualReady?.();onReady?.();}},[completed.length,onVisualReady,onReady]);
+  useEffect(()=>{if(completed.length>=expectedCount){onVisualReady?.();onReady?.();}},[completed.length,expectedCount,onVisualReady,onReady]);
   useEffect(()=>{
-    if(completed.length<ASSET_COUNT)return;
+    if(completed.length<expectedCount)return;
     let cancelled=false;
     const warm=()=>{
       if(cancelled)return;
@@ -53,9 +56,9 @@ export default function PreloadAssets({ onLoaded, onError, onVisualError, onVisu
         window.clearTimeout(id);
       }
     };
-  },[completed.length]);
+  },[completed.length,expectedCount]);
   return <LoadBoundary onError={onVisualError||onError}>
-    {models.map(url => <Suspense key={url} fallback={null}><Asset url={url} onLoaded={reportLoaded}/></Suspense>)}
+    {activeModels.map(url => <Suspense key={url} fallback={null}><Asset url={url} onLoaded={reportLoaded}/></Suspense>)}
     {textures.map(url=><Suspense key={url} fallback={null}><Asset url={url} texture onLoaded={reportLoaded}/></Suspense>)}
   </LoadBoundary>;
 }

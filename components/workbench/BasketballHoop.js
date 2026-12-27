@@ -21,7 +21,8 @@ export default function BasketballHoop() {
   const { scene } = useLoader(RoomGLTFLoader, '/models/basketball-hoop/scene.gltf');
   const model = useMemo(() => {
     const copy = scene.clone(true);
-    copy.traverse(node => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    // Keep rim shadows crisp while skipping castShadow on the thin double-sided woven net (Material.001) to avoid blocky self-shadow acne.
+    copy.traverse(node => { if (node.isMesh) { node.castShadow = node.material?.name !== 'Material.001'; node.receiveShadow = true; } });
     return copy;
   }, [scene]);
   return <group position={[hoop.x, hoop.y, hoop.z]} rotation={[0, hoop.rotation * Math.PI / 180, 0]} scale={hoop.size}>

@@ -53,6 +53,7 @@ export default function Radio({ visible=true, deferAutoplay=false, keyboardFocus
   const {invalidate}=useThree();
   const deferAutoplayRef = useRef(deferAutoplay);
   deferAutoplayRef.current = deferAutoplay;
+  const autoStartRef = useRef(null);
   const requested = useRef(false);
   const manuallyStopped = useRef(false);
   const [on, setOn] = useState(false);
@@ -108,10 +109,12 @@ export default function Radio({ visible=true, deferAutoplay=false, keyboardFocus
         if (cause.name !== 'NotAllowedError' && cause.name !== 'AbortError') error();
       });
     };
+    autoStartRef.current = start;
     document.addEventListener('pointerdown', start);
     document.addEventListener('keydown', start);
     if(visible && !deferAutoplayRef.current)start();
     return () => {
+      autoStartRef.current = null;
       requested.current = false;
       document.removeEventListener('pointerdown', start);
       document.removeEventListener('keydown', start);
@@ -125,6 +128,11 @@ export default function Radio({ visible=true, deferAutoplay=false, keyboardFocus
     };
   // Own the player for the mounted radio's lifetime, not the hover callback's lifetime.
   }, []);
+  useEffect(() => {
+    if (deferAutoplay || !visible || manuallyStopped.current) return;
+    requested.current = true;
+    autoStartRef.current?.();
+  }, [deferAutoplay, visible]);
   useEffect(() => {
     const player=audio.current;
     cancelAnimationFrame(fadeFrame.current);

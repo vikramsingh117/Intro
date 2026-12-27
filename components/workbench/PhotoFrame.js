@@ -31,7 +31,7 @@ function Photo({ revealed, reduced }) {
   texture.colorSpace = SRGBColorSpace;
   const outline = useMemo(() => {
     const canvas = document.createElement('canvas');
-    const size = 384;
+    const size = 192;
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(texture.image, 0, 0, size, size);

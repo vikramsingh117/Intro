@@ -12,11 +12,57 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass';
 import LensPixelatedPass from './LensPixelatedPass';
 import LensCrayonPass from './LensCrayonPass';
 import LensSketchPass from './LensSketchPass';
 import { RAIN_FRAGMENT_SHADER, RAIN_VERTEX_SHADER, buildRainStreaksGeometry, createRainUniforms } from './rainMaterial';
+
+const VIGNETTE_DITHER_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTexel: { value: new Vector2(1 / 1280, 1 / 720) },
+    uSharpen: { value: 0.14 },
+    uContrast: { value: 0.08 },
+    uVignette: { value: 0.2 },
+    uDither: { value: 0.85 / 255.0 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uTexel;
+    uniform float uSharpen;
+    uniform float uContrast;
+    uniform float uVignette;
+    uniform float uDither;
+    varying vec2 vUv;
+    void main() {
+      vec4 texel = texture2D(tDiffuse, vUv);
+      vec3 blur = (
+        texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb +
+        texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb +
+        texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb +
+        texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb
+      ) * 0.25;
+      texel.rgb += clamp((texel.rgb - blur) * uSharpen, -0.07, 0.07);
+      vec3 clamped = clamp(texel.rgb, 0.0, 1.0);
+      texel.rgb = mix(texel.rgb, clamped * clamped * (3.0 - 2.0 * clamped), uContrast);
+      vec2 centered = (vUv - 0.5) * vec2(1.12, 1.0);
+      float vig = smoothstep(0.42, 1.15, dot(centered, centered));
+      texel.rgb *= 1.0 - vig * uVignette;
+      float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+      texel.rgb = clamp(texel.rgb + noise * uDither, 0.0, 1.0);
+      gl_FragColor = texel;
+    }
+  `,
+};
 
 export function NightEffects({ optimised = false, exposure = .85, glow = .55, pixelLens = false, crayonLens = false, sketchLens = false, glassesLeaving = false, lensSettings }) {
   const { gl, scene, camera, size, invalidate } = useThree();
@@ -26,6 +72,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
   const bloomPass = useRef(null);
   const msaaBloomRef = useRef(false);
   const outputPass = useRef(null);
+  const gradePass = useRef(null);
   const pixelPass = useRef(null);
   const crayonPass = useRef(null);
   const sketchPass = useRef(null);
@@ -50,6 +97,12 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
     bloomPass.current = bloom;
     const output = new OutputPass();
     outputPass.current = output;
+    const grade = new ShaderPass(VIGNETTE_DITHER_SHADER);
+    grade.uniforms.uTexel.value.set(
+      1 / Math.max(1, currentSize.width * currentDpr),
+      1 / Math.max(1, currentSize.height * currentDpr),
+    );
+    gradePass.current = grade;
     let smaa = null;
     let lookupImages = [];
     const enableSmaa = () => {
@@ -61,6 +114,7 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
     composer.addPass(render);
     composer.addPass(bloom);
     composer.addPass(output);
+    composer.addPass(grade);
     // Use native WebGL2 MSAA on the composer target; only fall back to multi-pass SMAA if MSAA is unavailable.
     if (samples === 0) {
       smaa = new SMAAPass(currentSize.width * currentDpr, currentSize.height * currentDpr);
@@ -78,17 +132,25 @@ export function NightEffects({ optimised = false, exposure = .85, glow = .55, pi
       pipeline.current = null;
       bloomPass.current = null;
       outputPass.current = null;
+      gradePass.current = null;
       const p = pixelPass.current; pixelPass.current = null;
       const c = crayonPass.current; crayonPass.current = null;
       const s = sketchPass.current; sketchPass.current = null;
       lookupImages.forEach(image => image.removeEventListener('load', enableSmaa));
-      render.dispose(); bloom.dispose(); p?.dispose(); c?.dispose(); s?.dispose(); output.dispose(); smaa?.dispose(); composer.dispose();
+      render.dispose(); bloom.dispose(); p?.dispose(); c?.dispose(); s?.dispose(); output.dispose(); grade.dispose(); smaa?.dispose(); composer.dispose();
     };
   }, [gl, scene, camera, get, invalidate, optimised]);
   useEffect(() => {
     // Resize existing render targets instead of rebuilding shaders.
     pipeline.current?.setPixelRatio(dpr);
     pipeline.current?.setSize(size.width, size.height);
+    if (gradePass.current) {
+      gradePass.current.uniforms.uTexel.value.set(
+        1 / Math.max(1, size.width * dpr),
+        1 / Math.max(1, size.height * dpr),
+      );
+      gradePass.current.uniforms.uSharpen.value = dpr < .9 ? .24 : .14;
+    }
     pixelPass.current?.setLensLayout(size.width, size.height, size.width <= 760);
     crayonPass.current?.setLensLayout(size.width, size.height, size.width <= 760);
     sketchPass.current?.setLensLayout(size.width, size.height, size.width <= 760);
@@ -697,7 +759,7 @@ export default function CityExterior({ onReady, settings, bridgeSettings, year='
     {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool} trainTelemetryPool={trainTelemetryPool}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />
-      <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
+      <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow={outside} shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
       <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
     </>}
   </group>
