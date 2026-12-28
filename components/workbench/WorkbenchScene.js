@@ -271,7 +271,7 @@ export default function MonitorScene({
     {!optimised && <StationaryShadows/>}
     <color attach="background" args={[atmosphere.background]} />
     <group onClick={event=>{if(notebook && event.delta<=5){event.stopPropagation();onNotebookExit();}}}>
-    {screensReady && <NightEffects optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />}
+    <NightEffects enabled={screensReady} optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />
     <CityExterior ready={cityLoadAllowed} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={effectiveYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
     <AmbientSoundscape ready={cityReady} enabled={!reduced} outside={outside} citySettings={citySettings} trainTelemetryRef={trainTelemetryRef}/>
     <hemisphereLight args={[atmosphere.sky,atmosphere.ground,outside?citySettings.ambient:atmosphere.ambient]} />

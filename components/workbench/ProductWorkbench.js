@@ -597,12 +597,15 @@ export default function ProductWorkbench() {
       >
         <div className={styles.roomLoadHeader} aria-hidden="true">
           <span className={styles.roomLoadTitle}>
-            {roomLoadProgress.loaded === 0 ? 'Preparing workspace' : 'Placing objects'}
+            {roomLoadProgress.loaded === 0 ? 'Preparing room' : 'Placing objects'}
           </span>
-          <span className={styles.roomLoadPercent}>{loadPercent}%</span>
+          <span className={styles.roomLoadCount}>
+            {roomLoadProgress.loaded}/{Math.max(1, roomLoadProgress.total)}
+          </span>
         </div>
-        <div className={styles.roomLoadTrack} data-indeterminate={roomLoadProgress.loaded === 0 ? 'true' : undefined} aria-hidden="true">
+        <div className={styles.roomLoadTrack} aria-hidden="true">
           <div className={styles.roomLoadFill} style={{ width: `${loadPercent}%` }} />
+          <div className={styles.roomLoadSweep} />
         </div>
       </div>
     )}

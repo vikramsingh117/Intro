@@ -144,7 +144,7 @@ export function DynamicMotionDpr({ enabled, optimised, highDetail }) {
         invalidate();
       }
     }, MOTION_SETTLE_MS);
-  }, .2);
+  }, -.5);
 
   return null;
 }

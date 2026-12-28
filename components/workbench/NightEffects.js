@@ -57,7 +57,7 @@ const VIGNETTE_DITHER_SHADER = {
   `,
 };
 
-export default function NightEffects({ optimised = false, exposure = .85, glow = .55, pixelLens = false, crayonLens = false, sketchLens = false, glassesLeaving = false, lensSettings }) {
+export default function NightEffects({ enabled = true, optimised = false, exposure = .85, glow = .55, pixelLens = false, crayonLens = false, sketchLens = false, glassesLeaving = false, lensSettings }) {
   const { gl, scene, camera, size, invalidate } = useThree();
   const get = useThree(state => state.get);
   const dpr = useThree(state => state.viewport.dpr);
@@ -73,7 +73,7 @@ export default function NightEffects({ optimised = false, exposure = .85, glow =
   const nonBlurLens = pixelLens || crayonLens || sketchLens;
 
   useEffect(() => {
-    if (optimised) return;
+    if (optimised || !enabled) return;
     const currentSize = get().size;
     const currentDpr = get().viewport.dpr;
     const maxSamples = gl.capabilities.maxSamples || 0;
@@ -133,7 +133,7 @@ export default function NightEffects({ optimised = false, exposure = .85, glow =
       lookupImages.forEach(image => image.removeEventListener('load', enableSmaa));
       render.dispose(); bloom.dispose(); p?.dispose(); c?.dispose(); s?.dispose(); output.dispose(); grade.dispose(); smaa?.dispose(); composer.dispose();
     };
-  }, [gl, scene, camera, get, invalidate, optimised]);
+  }, [gl, scene, camera, get, invalidate, optimised, enabled]);
 
   useEffect(() => {
     // Resize existing render targets instead of rebuilding shaders.
@@ -219,7 +219,7 @@ export default function NightEffects({ optimised = false, exposure = .85, glow =
     gl.toneMappingExposure = exposure;
     if (bloomPass.current) bloomPass.current.strength = glow * (msaaBloomRef.current ? 1.15 : 1);
     invalidate();
-  }, [gl, exposure, glow, size.width, size.height, invalidate, optimised]);
+  }, [gl, exposure, glow, size.width, size.height, invalidate, optimised, enabled]);
 
   useFrame((state, delta) => {
     const motion = lensMotion.current;
