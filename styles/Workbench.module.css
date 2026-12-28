@@ -57,33 +57,32 @@
   .roomPage .desktop{background-image:none}
   .roomPage .sceneLabel{top:max(18px,env(safe-area-inset-top));font-size:9px}
   .roomPage .enterRow{bottom:max(20px,env(safe-area-inset-bottom));font-size:11px}
-  .roomPage .desktopWorkspace{left:50%;right:auto;width:var(--mobile-desktop-width,440px);transform:translateX(-50%)}
-  .desktopWorkspace{--mobile-back-width:calc(var(--mobile-font,20px) * 8.5 + 40px)}
-  .desktopWorkspace .desktopTop{position:absolute;left:0;bottom:0;z-index:21;box-sizing:border-box;width:var(--mobile-back-width);height:80px;padding:8px;gap:10px;font-size:14px;background:#0c1926}
-  .desktopWorkspace .desktopTop button{width:100%;min-height:var(--mobile-touch);font-size:var(--mobile-font);padding:8px 12px;white-space:nowrap}
-  .desktopWorkspace .desktopTop>span{display:none}
-  .desktopWorkspace .shortcuts{left:0;right:0;top:130px;bottom:90px;overflow:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;touch-action:pan-y}
+  .roomPage .desktopWorkspace{left:50%;right:auto;width:var(--mobile-desktop-width,520px);transform:translateX(-50%)}
+  .desktopWorkspace .desktopTop{position:absolute;left:0;right:0;top:0;z-index:21;box-sizing:border-box;height:52px;padding:6px 12px;gap:8px;font-size:calc(var(--mobile-font,18px) * .72);background:#0c1926e8;border-bottom:1px solid #ffffff1c}
+  .desktopWorkspace .desktopTop>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b7c8c3}
+  .desktopWorkspace .desktopTop button{width:auto;min-height:calc(var(--mobile-touch,56px) * .72);font-size:calc(var(--mobile-font,18px) * .82);padding:6px 12px;white-space:nowrap;flex-shrink:0}
+  .desktopWorkspace .shortcuts{left:8px;right:8px;top:64px;bottom:185px;overflow:auto;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:4px;touch-action:pan-y}
   .desktopWorkspace .aboutShortcut{top:12px}
-  .desktopWorkspace .desktopShortcut{min-height:calc(var(--mobile-touch) + 50px);width:calc(var(--mobile-touch) + 40px);font-size:var(--mobile-font)}
-  .desktopWorkspace .desktopShortcut .appIcon{width:var(--mobile-touch);height:var(--mobile-touch)}
-  .desktopWorkspace .shortcuts :is(button,a){width:100%;min-height:calc(var(--mobile-touch) + 50px);font-size:var(--mobile-font)}
-  .desktopWorkspace .shortcuts .appIcon{width:var(--mobile-touch);height:var(--mobile-touch);font-size:30px}
-  .desktopWorkspace .desktopWindow{left:0!important;top:90px!important;width:100%!important;height:590px!important}
-  .desktopWorkspace .windowTitlebar{height:var(--mobile-touch);font-size:var(--mobile-font)}
-  .desktopWorkspace .windowActions button{width:var(--mobile-touch);font-size:34px}
+  .desktopWorkspace .desktopShortcut{min-height:calc(var(--mobile-touch,56px) + 34px);width:calc(var(--mobile-touch,56px) + 34px);font-size:calc(var(--mobile-font,18px) * .85)}
+  .desktopWorkspace .desktopShortcut .appIcon{width:calc(var(--mobile-touch,56px) * .88);height:calc(var(--mobile-touch,56px) * .88)}
+  .desktopWorkspace .shortcuts :is(button,a){width:100%;min-height:calc(var(--mobile-touch,56px) + 34px);padding:6px 4px;gap:6px;font-size:calc(var(--mobile-font,18px) * .85);text-align:center;line-height:1.2}
+  .desktopWorkspace .shortcuts .appIcon{width:calc(var(--mobile-touch,56px) * .88);height:calc(var(--mobile-touch,56px) * .88);font-size:24px}
+  .desktopWorkspace .desktopWindow{left:4px!important;right:4px!important;top:58px!important;bottom:72px!important;width:auto!important;height:auto!important}
+  .desktopWorkspace .windowTitlebar{height:calc(var(--mobile-touch,56px) * .85);font-size:calc(var(--mobile-font,18px) * .95)}
+  .desktopWorkspace .windowActions button{width:calc(var(--mobile-touch,56px) * .85);font-size:26px}
   .desktopWorkspace .windowDrag{padding:0 12px;cursor:default;pointer-events:none}
   .desktopWorkspace .resizeHandle,.desktopWorkspace .maximizeWindow{display:none}
   .desktopWorkspace .windowBody{touch-action:pan-y;-webkit-overflow-scrolling:touch}
-  .desktopWorkspace .windowContent{padding:16px}
-  .desktopWorkspace .windowContent :is(p:not(.eyebrow),li,a),.desktopWorkspace .terminalBody{font-size:var(--mobile-font);line-height:1.6}
-  .desktopWorkspace .windowContent h2{font-size:calc(var(--mobile-font) * 1.5)}
-  .desktopWorkspace .windowContent :is(h3,h4){font-size:calc(var(--mobile-font) * 1.15)}
-  .desktopWorkspace .windowContent ul{padding-left:22px}
-  .desktopWorkspace .taskbar{left:var(--mobile-back-width);height:80px;padding:8px;overflow-x:auto;gap:8px;touch-action:pan-x}
+  .desktopWorkspace .windowContent{padding:14px 16px}
+  .desktopWorkspace .windowContent :is(p:not(.eyebrow),li,a),.desktopWorkspace .terminalBody{font-size:calc(var(--mobile-font,18px) * .92);line-height:1.55}
+  .desktopWorkspace .windowContent h2{font-size:calc(var(--mobile-font,18px) * 1.32);margin:10px 0 14px}
+  .desktopWorkspace .windowContent :is(h3,h4){font-size:calc(var(--mobile-font,18px) * 1.08)}
+  .desktopWorkspace .windowContent ul{padding-left:20px}
+  .desktopWorkspace .taskbar{left:0;right:0;height:66px;padding:6px 10px;overflow-x:auto;gap:8px;touch-action:pan-x}
   .desktopWorkspace .taskbar>span{display:none}
-  .desktopWorkspace .taskbar button{min-height:var(--mobile-touch);flex-shrink:0;font-size:var(--mobile-font)}
-  .desktopWorkspace .terminalBody{padding:14px}
-  .desktopWorkspace .terminalPrompt input{min-height:var(--mobile-touch);font-size:var(--mobile-font);width:100%;min-width:0}
+  .desktopWorkspace .taskbar button{min-height:calc(var(--mobile-touch,56px) * .82);padding:6px 12px;flex-shrink:0;font-size:calc(var(--mobile-font,18px) * .86);white-space:nowrap}
+  .desktopWorkspace .terminalBody{padding:12px 14px}
+  .desktopWorkspace .terminalPrompt input{min-height:calc(var(--mobile-touch,56px) * .82);font-size:calc(var(--mobile-font,18px) * .92);width:100%;min-width:0}
   .mobileNotebookBack{display:block;position:absolute;z-index:7;left:16px;top:max(16px,env(safe-area-inset-top));min-height:44px;padding:10px 14px;background:#263631;border:1px solid #c2d2b344;border-radius:8px;color:#edf0da}
   .subwayToolbar{top:max(16px,env(safe-area-inset-top));left:16px;right:16px}
   .subwayToolbar button{min-height:44px}
@@ -237,10 +236,10 @@
 @keyframes mascotJump{0%,65%,77%,100%{transform:translateY(0)}66%{transform:translateY(-12px)}67%{transform:translateY(-26px)}68%{transform:translateY(-36px)}69%,71%{transform:translateY(-42px)}72%{transform:translateY(-36px)}73%{transform:translateY(-26px)}74%{transform:translateY(-12px)}75%{transform:translateY(-4px)}}
 .mascotLayer[data-paused=true] *{animation-play-state:paused!important}
 @media(max-width:760px){
-  .mascotLayer{--mascot-width:max(107px,var(--mobile-touch,60px));--mascot-height:calc(var(--mascot-width) * .804)}
-  .mascotActor{right:16px;bottom:80px;width:var(--mascot-width);height:var(--mascot-height)}
-  .mascotLayer[data-compact=true] .mascotActor{width:var(--mobile-touch,60px);height:calc(var(--mobile-touch,60px) * .804);bottom:8px;right:8px}
-  .mascotHint{left:12px;right:auto;width:400px;max-width:calc(100% - 24px);bottom:calc(96px + var(--mascot-height));height:var(--mascot-height);overflow:hidden;font-size:calc(var(--mobile-font,20px) * .8);line-height:1.6}
+  .mascotLayer{--mascot-width:max(92px,var(--mobile-touch,56px));--mascot-height:calc(var(--mascot-width) * .804)}
+  .mascotActor{right:14px;bottom:68px;width:var(--mascot-width);height:var(--mascot-height)}
+  .mascotLayer[data-compact=true] .mascotActor{width:var(--mobile-touch,56px);height:calc(var(--mobile-touch,56px) * .804);bottom:8px;right:8px}
+  .mascotHint{left:12px;right:12px;width:auto;max-width:none;bottom:calc(82px + var(--mascot-height));height:auto;max-height:calc(var(--mascot-height) * 1.35);overflow:hidden;font-size:calc(var(--mobile-font,18px) * .72);line-height:1.55}
   /* Keep mobile dialogue floating directly over the desktop, without a box or shadow. */
   .mascotHint{background:transparent;box-shadow:none;border-radius:0}
 }

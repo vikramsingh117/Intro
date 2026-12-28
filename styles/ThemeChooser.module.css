@@ -233,5 +233,14 @@
   :global(html[data-chooser-cursor="true"]) .tourCenterWrap * { cursor: none; }
 }
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  .tourCenterWrap { display: none; }
+  .tourCenterWrap {
+    top: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    animation: none;
+  }
+  .tourPlayMeta {
+    top: auto;
+    bottom: calc(100% + 10px);
+  }
 }

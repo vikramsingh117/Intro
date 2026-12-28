@@ -10,10 +10,31 @@ const LICK_FPS = 2.0;
 
 const LAND_FRAMES = [3, 4, 5, 6];
 const QUICK_WAKE_FRAMES = [4, 6, 7];
-const CAT_LEFT = 1010;
-const CAT_BOTTOM = 48;
-const CAT_WIDTH = 148;
-const CAT_HEIGHT = 138;
+const DESKTOP_LAYOUT = {
+  left: 1010,
+  bottom: 48,
+  width: 148,
+  height: 138,
+  startLeft: 1220,
+  startBottom: 260,
+};
+
+function getCatLayout(workspaceEl) {
+  const w = workspaceEl?.offsetWidth || 1280;
+  if (w >= 900) return DESKTOP_LAYOUT;
+  const width = Math.round(Math.min(132, Math.max(96, w * 0.22)));
+  const height = Math.round(width * (138 / 148));
+  const mascotReserve = Math.max(115, Math.round(w * 0.24));
+  const left = Math.max(12, Math.round(w - width - mascotReserve));
+  return {
+    left,
+    bottom: 66,
+    width,
+    height,
+    startLeft: w + 24,
+    startBottom: 260,
+  };
+}
 
 const WAKE_SEQUENCE = [
   { anim: 'sleep', frame: 4, dur: 1 / MOTION_FPS },
@@ -50,16 +71,41 @@ const RANDOM_IDLES = [
   { anim: 'facingBack', count: 7, fps: IDLE_FPS },
 ];
 
-export default function MonitorCat({ tourActive = false }) {
+export default function MonitorCat({ tourActive = false, workspaceRef = null }) {
   const [phase, setPhase] = useState('hidden'); // hidden | landing | licking | sleeping | waking | idleLoop | punching
   const [anim, setAnim] = useState('longJumpRight');
   const [frame, setFrame] = useState(3);
-  const [pos, setPos] = useState({ left: 1220, bottom: 260 });
+  const [layout, setLayout] = useState(DESKTOP_LAYOUT);
+  const [pos, setPos] = useState({ left: DESKTOP_LAYOUT.startLeft, bottom: DESKTOP_LAYOUT.startBottom });
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const resumePhaseRef = useRef('sleeping');
   const idleChoiceRef = useRef(0);
   const punchCooldownRef = useRef(0);
   const tourActiveRef = useRef(tourActive);
   tourActiveRef.current = tourActive;
+
+  useEffect(() => {
+    const syncLayout = () => {
+      const next = getCatLayout(workspaceRef?.current);
+      setLayout(next);
+      layoutRef.current = next;
+      if (phaseRef.current !== 'hidden' && phaseRef.current !== 'landing') {
+        setPos({ left: next.left, bottom: next.bottom });
+      }
+    };
+    syncLayout();
+    const el = workspaceRef?.current;
+    const observer = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(syncLayout) : null;
+    if (observer && el) observer.observe(el);
+    window.addEventListener('resize', syncLayout);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncLayout);
+    };
+  }, [workspaceRef]);
 
   useEffect(() => {
     if (!tourActive) return;
@@ -77,19 +123,22 @@ export default function MonitorCat({ tourActive = false }) {
   useEffect(() => {
     const active = phase !== 'hidden' && phase !== 'landing';
     window.__monitorCatBounds = active
-      ? { active: true, left: CAT_LEFT, right: CAT_LEFT + CAT_WIDTH }
+      ? { active: true, left: layout.left, right: layout.left + layout.width }
       : { active: false };
     return () => {
       window.__monitorCatBounds = { active: false };
     };
-  }, [phase]);
+  }, [phase, layout]);
 
   useEffect(() => {
     const onEnter = () => {
+      const next = getCatLayout(workspaceRef?.current);
+      setLayout(next);
+      layoutRef.current = next;
       setPhase('landing');
       setAnim('longJumpRight');
       setFrame(LAND_FRAMES[0]);
-      setPos({ left: 1220, bottom: 260 });
+      setPos({ left: next.startLeft, bottom: next.startBottom });
     };
     const onMascotNear = () => {
       const now = performance.now();
@@ -117,7 +166,7 @@ export default function MonitorCat({ tourActive = false }) {
       window.removeEventListener('deskcat:enter-monitor', onEnter);
       window.removeEventListener('monitorcat:mascot-near', onMascotNear);
     };
-  }, []);
+  }, [workspaceRef]);
 
   const handleCatClick = useCallback(
     (e) => {
@@ -144,15 +193,16 @@ export default function MonitorCat({ tourActive = false }) {
         const t = Math.min(1, (now - start) / durationMs);
         const idx = Math.min(LAND_FRAMES.length - 1, Math.floor(t * LAND_FRAMES.length));
         setFrame(LAND_FRAMES[idx]);
+        const target = layoutRef.current;
         setPos({
-          left: Math.round(1220 + (CAT_LEFT - 1220) * t),
-          bottom: Math.round(260 + (CAT_BOTTOM - 260) * (t * t)),
+          left: Math.round(target.startLeft + (target.left - target.startLeft) * t),
+          bottom: Math.round(target.startBottom + (target.bottom - target.startBottom) * (t * t)),
         });
         if (t >= 1) {
           setPhase('licking');
           setAnim('lick');
           setFrame(0);
-          setPos({ left: CAT_LEFT, bottom: CAT_BOTTOM });
+          setPos({ left: target.left, bottom: target.bottom });
           return;
         }
         raf = window.requestAnimationFrame(tick);
@@ -339,19 +389,19 @@ export default function MonitorCat({ tourActive = false }) {
         position: 'absolute',
         left: pos.left,
         bottom: pos.bottom,
-        width: CAT_WIDTH,
-        height: CAT_HEIGHT,
+        width: layout.width,
+        height: layout.height,
         pointerEvents: clickable ? 'auto' : 'none',
         cursor: clickable ? 'pointer' : 'default',
-        zIndex: 4,
+        zIndex: 1,
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`/images/cat/${anim}/${frame}.png`}
         alt=""
-        width={CAT_WIDTH}
-        height={CAT_HEIGHT}
+        width={layout.width}
+        height={layout.height}
         style={{
           imageRendering: 'pixelated',
           transform: phase === 'landing' ? 'scaleX(-1)' : 'none',

@@ -104,8 +104,12 @@ function AdaptivePerformanceDpr({ enabled }) {
 
 const MOTION_UPSCALE_DPR = .75;
 const MOTION_SETTLE_MS = 140;
+const MOTION_FPS_THRESHOLD = 25;
+const MOTION_FPS_WINDOW_SEC = .5;
+const MOTION_FPS_REQUIRED_WINDOWS = 2;
 
-// Spatial upscaling: lowers DPR briefly while the camera actively moves, then restores native DPR on rest.
+// Spatial upscaling: lowers DPR briefly while the camera actively moves, then restores native DPR on rest,
+// unless active rendering is already consistently above 25 FPS.
 function DynamicMotionDpr({ enabled, optimised, highDetail }) {
   const { setDpr, invalidate } = useThree();
   const prevPos = useRef(new Vector3());
@@ -113,12 +117,14 @@ function DynamicMotionDpr({ enabled, optimised, highDetail }) {
   const initialized = useRef(false);
   const activeDpr = useRef(null);
   const settleTimer = useRef(null);
+  const fpsState = useRef({ elapsed: 0, frames: 0, goodWindows: 0, consistentAboveThreshold: false });
   const targetDpr = highDetail ? Math.min(1.5, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1) : 1;
 
   useEffect(() => {
     window.clearTimeout(settleTimer.current);
     initialized.current = false;
     activeDpr.current = targetDpr;
+    fpsState.current = { elapsed: 0, frames: 0, goodWindows: 0, consistentAboveThreshold: false };
     if (!optimised) {
       setDpr(targetDpr);
       invalidate();
@@ -126,8 +132,27 @@ function DynamicMotionDpr({ enabled, optimised, highDetail }) {
     return () => window.clearTimeout(settleTimer.current);
   }, [enabled, optimised, targetDpr, setDpr, invalidate]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
     if (!enabled) return;
+    if (delta > 0 && delta <= .1) {
+      const stats = fpsState.current;
+      stats.elapsed += delta;
+      stats.frames += 1;
+      if (stats.elapsed >= MOTION_FPS_WINDOW_SEC && stats.frames >= 4) {
+        const fps = stats.frames / stats.elapsed;
+        if (fps > MOTION_FPS_THRESHOLD) {
+          stats.goodWindows = Math.min(MOTION_FPS_REQUIRED_WINDOWS, stats.goodWindows + 1);
+          if (stats.goodWindows >= MOTION_FPS_REQUIRED_WINDOWS) {
+            stats.consistentAboveThreshold = true;
+          }
+        } else {
+          stats.goodWindows = 0;
+          stats.consistentAboveThreshold = false;
+        }
+        stats.elapsed = 0;
+        stats.frames = 0;
+      }
+    }
     if (!initialized.current) {
       prevPos.current.copy(camera.position);
       prevQuat.current.copy(camera.quaternion);
@@ -139,6 +164,15 @@ function DynamicMotionDpr({ enabled, optimised, highDetail }) {
       Math.abs(prevQuat.current.dot(camera.quaternion)) < .9999995;
     prevPos.current.copy(camera.position);
     prevQuat.current.copy(camera.quaternion);
+    if (fpsState.current.consistentAboveThreshold) {
+      window.clearTimeout(settleTimer.current);
+      if (activeDpr.current !== targetDpr) {
+        activeDpr.current = targetDpr;
+        setDpr(targetDpr);
+        invalidate();
+      }
+      return;
+    }
     if (!moved) return;
 
     window.clearTimeout(settleTimer.current);
@@ -182,6 +216,12 @@ function FirstRoomFrame({ onReady }) {
     else invalidate();
   });
   return null;
+}
+
+function monitorFocusDistance(size) {
+  const aspect = size.width / Math.max(1, size.height);
+  const scale = size.width <= 760 && aspect < 1 ? 1.56 : 1.3;
+  return Math.min(1.16, 1.88 / aspect) / Math.tan(21 * Math.PI / 180) * scale;
 }
 
 function Monitor({ basketScore, reduced, onEnter, desktopRef, desktop, onReady }) {
@@ -232,11 +272,11 @@ function Monitor({ basketScore, reduced, onEnter, desktopRef, desktop, onReady }
     desktopRef.current.style.setProperty('--screen-edge-x', `${edgeX}px`);
     desktopRef.current.style.setProperty('--screen-edge-y', `${edgeY}px`);
     // Keep touch UI inside the visible part of the physical monitor in portrait.
-    const focusDistance = Math.min(1.16, 1.88 / (size.width / size.height)) / Math.tan(21 * Math.PI / 180) * 1.3;
+    const focusDistance = monitorFocusDistance(size);
     const pixelScale = size.height * 3.76 / (2 * focusDistance * Math.tan(21 * Math.PI / 180) * 1280);
-    desktopRef.current.style.setProperty('--mobile-desktop-width', `${Math.min(1280, size.width / pixelScale - 24)}px`);
-    desktopRef.current.style.setProperty('--mobile-touch', `${Math.max(48, 44 / pixelScale)}px`);
-    desktopRef.current.style.setProperty('--mobile-font', `${Math.max(20, 16 / pixelScale)}px`);
+    desktopRef.current.style.setProperty('--mobile-desktop-width', `${Math.min(1280, size.width / pixelScale - 20)}px`);
+    desktopRef.current.style.setProperty('--mobile-touch', `${Math.max(44, 42 / pixelScale)}px`);
+    desktopRef.current.style.setProperty('--mobile-font', `${Math.max(17, 13.5 / pixelScale)}px`);
   });
   const { scene } = useLoader(RoomGLTFLoader, '/models/monitor.glb');
   useEffect(() => { scene.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } }); }, [scene]);
@@ -720,7 +760,7 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, tou
       orbit.current.maxAzimuthAngle = ROOM_MAX_AZIMUTH;
     }
     // Approach perpendicular to the screen until its surface covers the viewport.
-    const distance = Math.min(1.16, 1.88 / (size.width / size.height)) / Math.tan(21 * Math.PI / 180) * 1.3;
+    const distance = monitorFocusDistance(size);
     // Fill the viewport with the open spread, seen almost straight down.
     const notebookDistance = Math.max(.82, 1.15 / (size.width / size.height)) / Math.tan(21 * Math.PI / 180) * 1.2;
     const notebookCamera = new Vector3(...NOTEBOOK_TARGET).add(new Vector3(0, .96, .28).multiplyScalar(notebookDistance));

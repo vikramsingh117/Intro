@@ -11,8 +11,6 @@ import { TOTAL_TOUR_MS, formatTourDuration } from "../components/workbench/tourE
 import styles from "../styles/ThemeChooser.module.css";
 import { trackInteraction } from '../lib/visitor-analytics';
 
-const MOBILE_TOUR_QUERY = '(max-width: 760px), (hover: none) and (pointer: coarse)';
-
 export default function ThemeChooser() {
   const { enter } = useAfterHoursTransition();
   const { requestTour, emitTourEvent } = useGuidedTour();
@@ -21,24 +19,10 @@ export default function ThemeChooser() {
   const { stage, progress, ready } = useAfterHoursPreload();
   const [selected, setSelected] = useState(false);
   const [tourSelected, setTourSelected] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const queued=useRef(false);
   const tourQueued=useRef(false);
   useEffect(() => {
-    const media = window.matchMedia(MOBILE_TOUR_QUERY);
-    const sync = () => {
-      setIsMobile(media.matches);
-      if (media.matches) {
-        tourQueued.current = false;
-        setTourSelected(false);
-      }
-    };
-    sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
-  useEffect(() => {
-    if (!isMobile && tourSelected && (ready || stage === 'error')) {
+    if (tourSelected && (ready || stage === 'error')) {
       tourQueued.current = false;
       setTourSelected(false);
       trackInteraction('tour_enter', stage === 'error' ? 'loading_fallback' : 'loaded');
@@ -53,12 +37,11 @@ export default function ThemeChooser() {
       trackInteraction('after_hours_enter',stage==='error'?'loading_fallback':'loaded');
       enter(preview.current);
     }
-  }, [isMobile, selected, tourSelected, ready, stage, progress, enter, requestTour, emitTourEvent]);
+  }, [selected, tourSelected, ready, stage, progress, enter, requestTour, emitTourEvent]);
   const roundedProgress = Math.round(progress);
   const ringCircumference = 2 * Math.PI * 30;
   const ringOffset = ringCircumference * (1 - Math.max(0, Math.min(100, progress)) / 100);
   const startGuidedTour = () => {
-    if (isMobile) return;
     if (!ready && stage !== 'error') {
       if (!tourQueued.current) {
         tourQueued.current = true;
@@ -110,7 +93,7 @@ export default function ThemeChooser() {
         </div>
         </div>
       </div>
-      {!isMobile && <div className={styles.tourCenterWrap} data-cursor-theme="glossy">
+      <div className={styles.tourCenterWrap} data-cursor-theme="glossy">
         <button
           type="button"
           className={styles.tourPlayButton}
@@ -148,8 +131,7 @@ export default function ThemeChooser() {
             <small>{tourSelected ? `Starting at ${roundedProgress}%…` : ready || stage === 'error' ? `After Hours · ${formatTourDuration(TOTAL_TOUR_MS)}` : `Preparing · ${roundedProgress}%`}</small>
           </span>
         </button>
-      </div>}
-      <Link href="/privacy"><a className={styles.privacyLink}>Privacy</a></Link>
+      </div>
     </main>
   </>;
 }

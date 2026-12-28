@@ -371,9 +371,80 @@
   color: #80b9ab;
 }
 
-@media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  .tourLayer {
-    display: none;
+@media (max-width: 760px) {
+  .narrativeWrap,
+  .narrativeWrap[data-side="right"],
+  .narrativeWrap[data-compact="true"],
+  .narrativeWrap[data-side="right"][data-compact="true"] {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 36dvh;
+    transform: none;
+    padding: 12px 14px 10px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .narrativeInner {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .narrativeEyebrow {
+    margin: 0 0 4px;
+    font-size: 9px;
+  }
+
+  .narrativeTitle,
+  .narrativeWrap[data-compact="true"] .narrativeTitle {
+    margin: 0 0 6px;
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.14;
+    letter-spacing: -0.4px;
+  }
+
+  .narrativeTitle em {
+    display: inline;
+  }
+
+  .countdownDigit {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .narrativeBody,
+  .narrativeWrap[data-compact="true"] .narrativeBody {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .cardFooter {
+    gap: 6px;
+    padding-top: 7px;
+  }
+
+  .iconBtn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .iconBtn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .debugDrawer,
+  .debugDrawer[data-side="right"] {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+    width: auto;
+    max-height: 34dvh;
+    transform: none;
   }
 }
 
