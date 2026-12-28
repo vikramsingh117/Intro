@@ -22,9 +22,41 @@ export default function Terminal({ onExit, windows }) {
     trackInteraction('terminal_draft',trimmed);
   };
   useEffect(()=>()=>{authRequest.current?.abort();logDraft();},[]);
-  const historyIndex=useRef(null), draft=useRef(''), container=useRef(null);
+  const historyIndex=useRef(null), draft=useRef(''), container=useRef(null), introTimer=useRef(null), introDone=useRef(false), sessionRef=useRef(session), windowsRef=useRef(windows);
+  sessionRef.current=session;
+  windowsRef.current=windows;
   const displayPath=session.cwd===HOME?'~':session.cwd.startsWith(HOME+'/')?'~'+session.cwd.slice(HOME.length):session.cwd;
   const prompt=`vikram@workspace:${displayPath} $`;
+  useEffect(()=>{
+    if(introDone.current)return undefined;
+    introDone.current=true;
+    const runIntroTree=()=>{
+      const result=runCommand('tree',sessionRef.current,Date.now(),{windows:windowsRef.current,activity:getSessionActivity()});
+      setSession(result.state);
+      setInput('');
+      inputRef.current='';
+      setEntries(current=>[...current,{prompt:`vikram@workspace:~ $`,input:'tree',output:result.output}]);
+    };
+    if(typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      runIntroTree();
+      return undefined;
+    }
+    const word='tree';
+    let index=0;
+    const step=()=>{
+      index+=1;
+      const slice=word.slice(0,index);
+      setInput(slice);
+      inputRef.current=slice;
+      if(index<word.length){
+        introTimer.current=window.setTimeout(step,75);
+      }else{
+        introTimer.current=window.setTimeout(runIntroTree,140);
+      }
+    };
+    introTimer.current=window.setTimeout(step,180);
+    return ()=>window.clearTimeout(introTimer.current);
+  },[]);
   useEffect(()=>{
     const body=container.current?.parentElement;
     if(body)body.scrollTop=body.scrollHeight;
@@ -76,7 +108,6 @@ export default function Terminal({ onExit, windows }) {
   if(admin)return <AdminView onClose={()=>setAdmin(false)}/>;
   return <div ref={container} className={styles.terminalSession} data-analytics="semantic">
     <p className={styles.terminalWelcome}>Vikram’s terminal</p>
-    <p className={styles.terminalNote}>Explore with tree · read files with cat · type help for ideas</p>
     <div role="log" aria-label="Terminal output" aria-live="polite" aria-relevant="additions">
       {entries.map((entry,index)=><div className={styles.terminalEntry} key={index}>
         {entry.prompt&&<div className={styles.terminalCommand}><span>{entry.prompt}</span> {entry.input}</div>}
@@ -85,6 +116,6 @@ export default function Terminal({ onExit, windows }) {
     </div>
     {authenticating&&<p role="status">Authenticating…</p>}
     <label className={styles.terminalPrompt}><span aria-hidden="true">{prompt}</span><input aria-label="Terminal command" type={/^sudo\s+\d/.test(input.trim())?'password':'text'} disabled={authenticating} enterKeyHint="send" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={1024} value={input}
-      onChange={event=>{setInput(event.target.value);historyIndex.current=null;}} onBlur={logDraft} onKeyDown={keyDown}/></label>
+      onChange={event=>{window.clearTimeout(introTimer.current);setInput(event.target.value);historyIndex.current=null;}} onBlur={logDraft} onKeyDown={keyDown}/></label>
   </div>;
 }

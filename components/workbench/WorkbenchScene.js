@@ -653,8 +653,8 @@ function Camera({ paperOrbit, photo, workBoard, projectorState, pauseCamera, tou
     const windowBounds = () => {
       const wide = (camera.aspect || 1) > 1.1;
       return {
-        minYaw: wide ? -.22 : -.28,
-        maxYaw: wide ? .22 : .28,
+        minYaw: wide ? -.22 : -.56,
+        maxYaw: wide ? .22 : .56,
         minPitch: wide ? -.10 : -.14,
         maxPitch: wide ? .18 : .20,
       };
@@ -933,7 +933,7 @@ function MonitorBounceLight({ desktop, roomYear, optimised }) {
     />
   );
 }
-export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, onRoomLoadProgress, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, onOutsideArrivedChange, onSceneScreensReady, tourCameraRef, tourActive=false, tourPaused=false, tourCatWakeToken=0, tourHoldCatOnUpliance=false, tourHoldCatBeforeMonitor=false, tourUplianceHovered=false, onCatStateChange, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
+export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, onRoomLoadProgress, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, workBoardOpenDetail=null, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, onOutsideArrivedChange, onSceneScreensReady, tourCameraRef, tourActive=false, tourPaused=false, tourCatWakeToken=0, tourHoldCatOnUpliance=false, tourHoldCatBeforeMonitor=false, tourUplianceHovered=false, onCatStateChange, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
   const { sceneReady } = useAfterHoursTransition();
   const effectiveYear = tourActive ? '2026' : roomYear;
   const initialRevealTriggered = useRef(false);
@@ -1010,9 +1010,21 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     if (!screensReady) return undefined;
     onSceneScreensReady?.(true);
     if (!tourActive) preloadAboutJourney();
-    // Yield two frames after room completion before streaming exterior city assets.
-    const timer = window.setTimeout(() => setCityLoadAllowed(true), 180);
-    return () => window.clearTimeout(timer);
+    // Yield after room completion and wait for idle before streaming exterior city assets.
+    let idleId = 0;
+    const timer = window.setTimeout(() => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(() => setCityLoadAllowed(true), { timeout: 400 });
+      } else {
+        setCityLoadAllowed(true);
+      }
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+    };
   }, [screensReady, onSceneScreensReady, tourActive]);
 
   const roomFocused=!!(photo||workBoard||entered||desktop||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
@@ -1043,7 +1055,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     {!optimised && <StationaryShadows/>}
     <color attach="background" args={[atmosphere.background]} />
     <group onClick={event=>{if(notebook && event.delta<=5){event.stopPropagation();onNotebookExit();}}}>
-    <NightEffects optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />
+    {screensReady && <NightEffects optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />}
     <CityExterior ready={cityLoadAllowed} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={effectiveYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
     <AmbientSoundscape ready={cityReady} enabled={!reduced} outside={outside} citySettings={citySettings} trainTelemetryRef={trainTelemetryRef}/>
     <hemisphereLight args={[atmosphere.sky,atmosphere.ground,outside?citySettings.ambient:atmosphere.ambient]} />
@@ -1087,7 +1099,7 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     </ModelSlot>
     {showObject('ceiling-light') && (mountWave >= 3 ? <CeilingLight optimised={optimised} fireflyHit={fireflyLightHit} onPowerChange={onCeilingPowerChange} basketScore={basketScore} reduced={reduced} onDragging={setLightDragging} interactive={!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing} keyboardFocused={keyboardTarget==='ceiling-light'} registerRoomAction={registerRoomAction} onHover={onHover} onReady={() => markModelLoaded('ceiling-light')}/> : <ModelBoundaryBox position={[6.8, 7.6, -0.45]} size={[2.2, 2.0, 2.2]} reduced={reduced}/>)}
     <CozyRoom roomYear={effectiveYear} cityReady={cityReady} outside={outside} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} reduced={reduced} optimised={optimised} wearingGlasses={wearingGlasses} glassesPlacement={glassesPlacement} glassesLens={glassesLens} onWearGlasses={onWearGlasses} onWindowSelect={notebook ? onNotebookExit : onWindowSelect} onHover={onHover} />
-    {showObject('work-board') && <WorkBuildBoard focused={workBoard} selectedTile={workBoardTile} keyboardFocused={keyboardTarget==='work-board'} registerRoomAction={registerRoomAction} onSelect={onWorkBoardOpen} onTileSelect={onWorkBoardTileSelect} onOpenUpliance={onOpenUplianceFromWorkBoard} onHover={onHover} onDragging={setProjectorDragging} projectorState={projectorState} onProjectorChange={onProjectorChange}/>}
+    {showObject('work-board') && <WorkBuildBoard focused={workBoard} selectedTile={workBoardTile} openDetailTile={workBoardOpenDetail} keyboardFocused={keyboardTarget==='work-board'} registerRoomAction={registerRoomAction} onSelect={onWorkBoardOpen} onTileSelect={onWorkBoardTileSelect} onOpenUpliance={onOpenUplianceFromWorkBoard} onHover={onHover} onDragging={setProjectorDragging} projectorState={projectorState} onProjectorChange={onProjectorChange}/>}
     {screensReady && <InteractiveObject moving focused={keyboardTarget==='notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}><Notebook roomYear={effectiveYear} deferDoodles={tourActive} onImagesReady={markNotebookImagesReady} onTear={onNotebookTear} canTear={true} tornPages={tornPages} focused={notebook} open={notebookOpen} onPageChange={onNotebookPageChange} page={notebookPage} reduced={reduced} onOpen={onNotebookOpen} /></InteractiveObject>}
     <ModelSlot id="keyboard" mounted={true} position={[1.5, -1.37, 1.12]} size={[2.45, 0.24, 0.95]} reduced={reduced} onReady={markModelLoaded}>
       <Keyboard/>

@@ -4,9 +4,9 @@ import styles from '../../styles/AboutJourney.module.css';
 
 // Values transcribed from the screenshot supplied by Vikram; not a live API feed.
 const DIFFICULTY = [
-  { label: 'Easy', solved: 222, total: 975, color: '#34b8ab' },
-  { label: 'Medium', solved: 298, total: 2146, color: '#e8b443' },
-  { label: 'Hard', solved: 14, total: 989, color: '#df6563' },
+  { label: 'Easy', solved: 250, total: 975, color: '#34b8ab' },
+  { label: 'Medium', solved: 330, total: 2146, color: '#e8b443' },
+  { label: 'Hard', solved: 20, total: 989, color: '#df6563' },
 ];
 export default function LeetCodeSnapshot({ onBack, backRef, desktop = false }) {
   return <section className={`${styles.leetcodeView} ${desktop ? styles.desktopProfile : ''}`} aria-label="LeetCode profile snapshot">
@@ -16,7 +16,7 @@ export default function LeetCodeSnapshot({ onBack, backRef, desktop = false }) {
         <div className={styles.leetcodeAvatar} aria-hidden="true">🥹</div><h3>vikram singh</h3><p>vikramandanshu</p>
         <small>PROFILE RANK</small><strong>190,208</strong>
         <dl><dt>Views</dt><dd>68</dd><dt>Solutions</dt><dd>19</dd><dt>Reputation</dt><dd>2</dd></dl>
-        <small>LANGUAGES / SOLVED</small><dl><dt>Python3</dt><dd>496</dd><dt>MySQL</dt><dd>23</dd><dt>C</dt><dd>14</dd></dl>
+        <small>LANGUAGES / SOLVED</small><dl><dt>Python3</dt><dd>600</dd></dl>
       </aside>
       <div className={styles.leetcodeStats}>
         <section className={styles.leetcodeCard}><div className={styles.contestMetrics}>
@@ -27,8 +27,8 @@ export default function LeetCodeSnapshot({ onBack, backRef, desktop = false }) {
         </div></section>
         <section className={styles.leetcodeCard}>
           <div className={styles.solvedLayout}>
-            <div className={styles.solvedRing}><div><strong>534</strong><span> / 4,110</span><small>✓ SOLVED</small><small>28 attempting</small></div></div>
-            <div className={styles.difficultyList}>{DIFFICULTY.map(item=><div key={item.label} style={{'--difficulty-color':item.color}}><div><span>{item.label}</span><b>{item.solved}<small> / {item.total}</small></b></div><div className={styles.difficultyTrack}><i style={{width:`${item.solved / 534 * 100}%`}}/></div></div>)}</div>
+            <div className={styles.solvedRing}><div><strong>600</strong><span> / 4,110</span><small>✓ SOLVED</small><small>28 attempting</small></div></div>
+            <div className={styles.difficultyList}>{DIFFICULTY.map(item=><div key={item.label} style={{'--difficulty-color':item.color}}><div><span>{item.label}</span><b>{item.solved}<small> / {item.total}</small></b></div><div className={styles.difficultyTrack}><i style={{width:`${item.solved / 600 * 100}%`}}/></div></div>)}</div>
           </div>
         </section>
         <div className={styles.leetcodeBottom}>

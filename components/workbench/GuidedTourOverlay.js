@@ -20,6 +20,9 @@ const WORLD_POINTS = {
   monitor: [1.5, 0.21, -0.51],
 };
 
+const isPortraitViewport = () =>
+  typeof window !== 'undefined' && (window.innerWidth <= 760 || window.innerWidth < window.innerHeight);
+
 export default function GuidedTourOverlay({
   active,
   closing = false,
@@ -192,7 +195,11 @@ export default function GuidedTourOverlay({
           atMs: 6100,
           key: 'orbit-zoom-out',
           run: () => {
-            tourCameraRef.current?.orbitBy({ deltaAzimuth: -0.24, deltaPolar: 0.04, distance: 16.2, duration: 3.4 });
+            tourCameraRef.current?.orbitBy(
+              isPortraitViewport()
+                ? { deltaAzimuth: -0.32, deltaPolar: 0.04, zoomMultiplier: 0.9, duration: 1.6, target: [-2.4, 0.0, -0.5] }
+                : { deltaAzimuth: -0.24, deltaPolar: 0.04, distance: 16.2, duration: 3.4 }
+            );
           },
         },
         {
@@ -235,7 +242,11 @@ export default function GuidedTourOverlay({
           key: 'orbit-desk-sweep',
           run: () => {
             hideCursor();
-            tourCameraRef.current?.orbitBy({ deltaAzimuth: 0.24, deltaPolar: 0.02, distance: 13.8, duration: 4.2 });
+            tourCameraRef.current?.orbitBy(
+              isPortraitViewport()
+                ? { deltaAzimuth: 0.34, deltaPolar: -0.02, zoomMultiplier: 0.88, duration: 4.0, target: [4.4, 0.8, -0.35] }
+                : { deltaAzimuth: 0.24, deltaPolar: 0.02, distance: 13.8, duration: 4.2 }
+            );
           },
         },
         {
@@ -250,6 +261,26 @@ export default function GuidedTourOverlay({
           key: 'hover-upliance',
           run: () => {
             actionsRef.current.setUplianceHovered(true);
+          },
+        },
+        {
+          atMs: 5900,
+          key: 'mobile-swing-ceiling-light',
+          when: () => isPortraitViewport(),
+          run: () => {
+            moveCursorToWorld(WORLD_POINTS.ceilingLight);
+            triggerCursorClick();
+            actionsRef.current.toggleCeilingLight();
+          },
+        },
+        {
+          atMs: 6600,
+          key: 'mobile-ceiling-light-on',
+          when: () => isPortraitViewport() && firedCuesRef.current.has('mobile-swing-ceiling-light'),
+          run: () => {
+            triggerCursorClick();
+            actionsRef.current.toggleCeilingLight();
+            hideCursor();
           },
         },
         {
@@ -364,13 +395,15 @@ export default function GuidedTourOverlay({
           when: () => firedCuesRef.current.has('flip-page-3') && firedCuesRef.current.has('toss-paper-2'),
           run: () => {
             actionsRef.current.setNotebookOpen(false);
-            tourCameraRef.current?.orbitBy({ zoomMultiplier: 1.05, deltaAzimuth: 0.24, deltaPolar: -0.04, duration: 1.1 });
+            if (!isPortraitViewport()) {
+              tourCameraRef.current?.orbitBy({ zoomMultiplier: 1.05, deltaAzimuth: 0.24, deltaPolar: -0.04, duration: 1.1 });
+            }
           },
         },
         {
           atMs: 10750,
           key: 'cursor-ceiling-light',
-          when: () => firedCuesRef.current.has('toss-paper-2') && !!tourCameraRef.current?.isSettled(),
+          when: () => !isPortraitViewport() && firedCuesRef.current.has('toss-paper-2') && !!tourCameraRef.current?.isSettled(),
           run: () => {
             moveCursorToWorld(WORLD_POINTS.ceilingLight);
           },
@@ -378,7 +411,7 @@ export default function GuidedTourOverlay({
         {
           atMs: 11700,
           key: 'swing-ceiling-light',
-          when: () => firedCuesRef.current.has('cursor-ceiling-light'),
+          when: () => !isPortraitViewport() && firedCuesRef.current.has('cursor-ceiling-light'),
           run: () => {
             triggerCursorClick();
             actionsRef.current.toggleCeilingLight();
@@ -387,7 +420,7 @@ export default function GuidedTourOverlay({
         {
           atMs: 12300,
           key: 'ceiling-light-on',
-          when: () => firedCuesRef.current.has('swing-ceiling-light'),
+          when: () => !isPortraitViewport() && firedCuesRef.current.has('swing-ceiling-light'),
           run: () => {
             triggerCursorClick();
             actionsRef.current.toggleCeilingLight();
@@ -397,7 +430,7 @@ export default function GuidedTourOverlay({
       ],
       check: (s) => {
         const tossed = firedCuesRef.current.has('toss-paper-2') && firedCuesRef.current.has('close-notebook-3d') && !s.aimingPaper;
-        const ceilingSwung = firedCuesRef.current.has('ceiling-light-on');
+        const ceilingSwung = isPortraitViewport() || firedCuesRef.current.has('ceiling-light-on');
         const readyForWindow = s.catState === 'onWindow' && s.cityReady;
         let waitingLabel = 'Flipping notebook and tossing paper balls…';
         if (tossed && !ceilingSwung) waitingLabel = 'Interacting with ceiling light…';
@@ -427,7 +460,11 @@ export default function GuidedTourOverlay({
           when: (s) => s.outside && s.outsideArrived,
           run: () => {
             // Smoothly pan right toward the elevated metros and distant bridge, zoom in, and hold for 6+ seconds.
-            tourCameraRef.current?.lookOutside({ yaw: -0.22, pitch: -0.06, zoom: 0.72, rate: 1.15 });
+            tourCameraRef.current?.lookOutside(
+              isPortraitViewport()
+                ? { yaw: -0.44, pitch: -0.06, zoom: 0.48, rate: 1.25 }
+                : { yaw: -0.22, pitch: -0.06, zoom: 0.72, rate: 1.15 }
+            );
           },
         },
         {
@@ -436,7 +473,11 @@ export default function GuidedTourOverlay({
           when: (s) => s.outside && s.outsideArrived && firedCuesRef.current.has('drag-right-zoom-bridge'),
           run: () => {
             // Two seconds before returning to 3D, focus smoothly toward the bottom-left exterior view.
-            tourCameraRef.current?.lookOutside({ yaw: 0.22, pitch: -0.1, zoom: 0.56, rate: 1.45 });
+            tourCameraRef.current?.lookOutside(
+              isPortraitViewport()
+                ? { yaw: 0.34, pitch: -0.1, zoom: 0.42, rate: 1.45 }
+                : { yaw: 0.22, pitch: -0.1, zoom: 0.56, rate: 1.45 }
+            );
           },
         },
       ],
@@ -465,7 +506,7 @@ export default function GuidedTourOverlay({
           key: 'drag-to-upliance-on-land',
           when: (s) => s.catState === 'uplianceLick',
           run: () => {
-            tourCameraRef.current?.glideCamera({ position: [6.4, 1.5, 8.8], target: [5.6, -0.55, -0.2], duration: 2.4 });
+            tourCameraRef.current?.glideCamera({ position: [7.8, 1.5, 9.2], target: [6.75, -0.5, -0.17], duration: 2.4 });
             moveCursorToWorld(WORLD_POINTS.upliance, 'Upliance');
             actionsRef.current.setUplianceHovered(true);
           },
@@ -858,7 +899,7 @@ export default function GuidedTourOverlay({
   return (
     <div className={styles.tourLayer} data-closing={closing ? 'true' : 'false'} aria-live="polite">
       {/* Combined glassy narrative & icon controls card */}
-      <aside className={styles.narrativeWrap} data-side={narrativeSide} data-compact={compactNarrative ? 'true' : 'false'} aria-label="Guided tour info and controls">
+      <aside className={styles.narrativeWrap} data-side={narrativeSide} data-compact={compactNarrative ? 'true' : 'false'} data-outside={roomState.outside ? 'true' : 'false'} aria-hidden={roomState.outside ? 'true' : undefined} aria-label="Guided tour info and controls">
         {isCountingDown ? (
           <div key="countdown" className={styles.narrativeInner}>
             <p className={styles.narrativeEyebrow}>00 / STARTING TOUR</p>

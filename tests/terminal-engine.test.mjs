@@ -114,5 +114,7 @@ test('adminview is discoverable, read-only and refreshed from the current sessio
   assert.match(runCommand('rm adminview',state).output,/Read-only/);
   assert.match(runCommand('touch adminview',state).output,/Read-only/);
   assert.match(runCommand('sudo cat adminview',state).output,/No activity recorded yet/);
+  assert.match(runCommand('adminview',state,0,{activity}).output,/app_open  Terminal/);
+  assert.match(runCommand('~/adminview',inProjects,0,{activity}).output,/photo:true/);
   assert.doesNotMatch(runCommand('cat adminview',createTerminalState()).output,/app_open/);
 });

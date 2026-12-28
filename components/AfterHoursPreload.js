@@ -48,6 +48,27 @@ export default function AfterHoursPreload({ children }) {
     return () => { active = false; };
   }, [started]);
   const ready = loaded >= total && codeReady && stage !== 'error';
+  useEffect(() => {
+    if (!ready || !eligible) return undefined;
+    let cancelled = false;
+    const warm = () => {
+      if (cancelled) return;
+      void import('./workbench/PreloadAssets')
+        .then(mod => { if (!cancelled) mod.warmSecondaryAssets?.(); })
+        .catch(() => {});
+    };
+    const id = typeof window !== 'undefined' && 'requestIdleCallback' in window
+      ? window.requestIdleCallback(warm, { timeout: 1500 })
+      : window.setTimeout(warm, 900);
+    return () => {
+      cancelled = true;
+      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window && 'requestIdleCallback' in window) {
+        window.cancelIdleCallback(id);
+      } else {
+        window.clearTimeout(id);
+      }
+    };
+  }, [ready, eligible]);
   // Reserve the last step for the scene code, so a full card means ready to enter.
   const progress = ready ? 100 : Math.min(99, loaded / total * 100);
   return <PreloadContext.Provider value={{ stage, progress, ready, onError }}>

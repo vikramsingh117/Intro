@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, NearestFilter, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import InteractiveObject from './InteractiveObject';
+import useSwitchSound from './useSwitchSound';
 import { CENTERED_PROJECTOR, resistedPull } from './projectorMotion.mjs';
 import { drawWorkBoardIcon, WORK_BOARD_TILES, workBoardTileIndex } from './workBoardTiles.mjs';
 export const WORK_BOARD_TARGET=[1.5,2.35,-3.07];
@@ -116,19 +117,19 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
     drawWorkBoardIcon(context,leetcode,48,30,76);
     context.fillStyle='#d8c58e';context.font='bold 40px monospace';context.fillText('LEETCODE / SNAPSHOT',148,70);
     context.fillStyle='#819687';context.font='18px monospace';context.fillText('VIKRAMANDANSHU · SAVED PROFILE METRICS',148,98);
-    const stats=[['SOLVED','534 / 4,110'],['CONTEST RATING','1,471'],['PROFILE RANK','190,208'],['TOP','54.42%']];
+    const stats=[['SOLVED','600 / 4,110'],['CONTEST RATING','1,471'],['PROFILE RANK','190,208'],['TOP','54.42%']];
     stats.forEach(([label,value],index)=>{
       const x=42+(index%2)*350,y=130+Math.floor(index/2)*112;
       context.fillStyle='#20382e';context.fillRect(x,y,326,92);
       context.fillStyle='#8da291';context.font='16px monospace';context.fillText(label,x+20,y+28);
       context.fillStyle='#f1e8c9';context.font='bold 31px monospace';context.fillText(value,x+20,y+68);
     });
-    const difficulties=[['EASY',222,975,'#34b8ab'],['MEDIUM',298,2146,'#e8b443'],['HARD',14,989,'#df6563']];
+    const difficulties=[['EASY',250,975,'#34b8ab'],['MEDIUM',330,2146,'#e8b443'],['HARD',20,989,'#df6563']];
     difficulties.forEach(([label,solved,total,color],index)=>{
       const y=374+index*48;
       context.fillStyle=color;context.font='bold 17px monospace';context.fillText(label,48,y+18);
       context.fillStyle='#16251f';context.fillRect(154,y,460,18);
-      context.fillStyle=color;context.fillRect(154,y,Math.max(8,460*solved/534),18);
+      context.fillStyle=color;context.fillRect(154,y,Math.max(8,460*solved/600),18);
       context.fillStyle='#d9dccd';context.font='16px monospace';context.fillText(`${solved} / ${total}`,630,y+17);
     });
     context.fillStyle='#819687';context.font='15px monospace';context.fillText('3 CONTESTS · 52 ACTIVE DAYS · 11 MAX STREAK · 5 BADGES',48,546);
@@ -176,13 +177,18 @@ function createBackTexture() {
   return texture;
 }
 
-export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomAction, onSelect, onTileSelect, onOpenUpliance, selectedTile, onHover, onDragging, projectorState=CENTERED_PROJECTOR, onProjectorChange }) {
+const AUTO_CYCLE_TILES = ['github', 'leetcode', 'upliance', 'office'];
+
+export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomAction, onSelect, onTileSelect, onOpenUpliance, selectedTile, openDetailTile = null, onHover, onDragging, projectorState=CENTERED_PROJECTOR, onProjectorChange }) {
   const [selectedCard,setSelectedCard]=useState(null);
   const [detailTile,setDetailTile]=useState(null);
   const [githubActivity,setGithubActivity]=useState([]);
   const [selectedGithubDay,setSelectedGithubDay]=useState(null);
   const [githubEvents,setGithubEvents]=useState([]);
   const [githubStatus,setGithubStatus]=useState('LOADING PUBLIC ACTIVITY');
+  const githubLoadedRef=useRef(false);
+  const lastAutoTileRef=useRef(null);
+  const playSwitch=useSwitchSound();
   const selectedIndex=selectedTile ? workBoardTileIndex(selectedTile) : selectedCard;
   const githubDays=useMemo(()=>activityDays(githubActivity),[githubActivity]);
   const texture=useMemo(()=>createBoardTexture(selectedIndex,detailTile,githubDays,selectedGithubDay,githubEvents,githubStatus),[selectedIndex,detailTile,githubDays,selectedGithubDay,githubEvents,githubStatus]);
@@ -231,13 +237,32 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
   const invalidate=useThree(state=>state.invalidate);
   useEffect(()=>{invalidate();return()=>texture.dispose();},[invalidate,texture]);
   useEffect(()=>()=>backTexture.dispose(),[backTexture]);
-  useEffect(()=>{if(!focused)setDetailTile(null);},[focused]);
-  useEffect(()=>setDetailTile(null),[selectedTile]);
   useEffect(()=>{
-    if(detailTile!=='github')return;
+    if(!focused){
+      setDetailTile(null);
+      return;
+    }
+    setDetailTile(openDetailTile || null);
+  },[focused, openDetailTile]);
+  useEffect(()=>{if(!openDetailTile)setDetailTile(null);},[selectedTile, openDetailTile]);
+  useEffect(()=>{
+    if(focused||!powered)return undefined;
+    const timer=window.setInterval(()=>{
+      setDetailTile(current=>{
+        if(current)return null;
+        const choices=AUTO_CYCLE_TILES.filter(id=>id!==lastAutoTileRef.current);
+        const next=choices[Math.floor(Math.random()*choices.length)]||AUTO_CYCLE_TILES[0];
+        lastAutoTileRef.current=next;
+        return next;
+      });
+    },5000);
+    return()=>window.clearInterval(timer);
+  },[focused,powered]);
+  useEffect(()=>{
+    if(detailTile!=='github'||githubLoadedRef.current)return;
     let active=true;setSelectedGithubDay(null);setGithubEvents([]);setGithubStatus('LOADING PUBLIC ACTIVITY');
     fetch('/api/github-activity?user=vikramsingh117').then(response=>response.ok?response.json():Promise.reject()).then(data=>{
-      if(!active)return;setGithubActivity(data.activity||[]);setGithubStatus('CLICK A GREEN TILE TO INSPECT');
+      if(!active)return;githubLoadedRef.current=true;setGithubActivity(data.activity||[]);setGithubStatus('CLICK A GREEN TILE TO INSPECT');
     }).catch(()=>active&&setGithubStatus('ACTIVITY FEED UNAVAILABLE'));
     return()=>{active=false;};
   },[detailTile]);
@@ -285,7 +310,7 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
   const togglePower=event=>{
     event?.stopPropagation();
     if(dragged.current){dragged.current=false;return;}
-    if(!event||event.delta<=5)onProjectorChange?.(current=>({...current,powered:!current.powered}));
+    if(!event||event.delta<=5){playSwitch(!powered);onProjectorChange?.(current=>({...current,powered:!current.powered}));}
   };
   const startDrag=event=>{
     event.stopPropagation();

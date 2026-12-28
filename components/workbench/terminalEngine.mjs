@@ -110,6 +110,10 @@ export function runCommand(line,state,now=Date.now(),runtime={}) {
       command=args.shift();
       if(['sudo','cd','exit','history'].includes(command))fail('this command cannot run through simulated sudo');
     }
+    if(command==='adminview' || command==='~/adminview'){
+      if(args.length)fail(MANUAL.cat);
+      return result(next.fs[ACTIVITY_FILE]);
+    }
     if(!Object.prototype.hasOwnProperty.call(MANUAL,command))return result(`${command}: command not found. Type help.`);
     if(args.includes('--help'))return result(MANUAL[command]);
     const path=value=>resolvePath(value,next.cwd);

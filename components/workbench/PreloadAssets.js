@@ -11,6 +11,16 @@ const textures = ['/images/upliance-display.svg', '/images/workbench-about-pixel
 export const CORE_ASSET_COUNT = coreModels.length + textures.length;
 export const ASSET_COUNT = coreModels.length + secondaryModels.length + textures.length;
 
+export function warmSecondaryAssets() {
+  secondaryModels.forEach(url => {
+    try {
+      useLoader.preload(RoomGLTFLoader, url);
+    } catch {
+      // Ignore background warmup failures; on-demand Suspense loading still handles them.
+    }
+  });
+}
+
 function Asset({ url, texture, onLoaded }) {
   // Use the same loader/cache keys as the room, including parsed models and textures.
   useLoader(texture ? TextureLoader : RoomGLTFLoader, url);

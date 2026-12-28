@@ -25,7 +25,7 @@ export default function useSwitchSound() {
         }
         const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
         source.buffer=buffer;filter.type='bandpass';filter.frequency.value=on?2400:1700;filter.Q.value=.7;
-        gain.gain.value=.22;
+        gain.gain.value=.154;
         source.connect(filter);filter.connect(gain);gain.connect(context.destination);
         source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
         source.start();

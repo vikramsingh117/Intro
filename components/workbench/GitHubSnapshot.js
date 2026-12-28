@@ -4,12 +4,12 @@ import { contributions } from '../../lib/contributions';
 import { DETAILS } from './journeyTimeline.mjs';
 import styles from '../../styles/AboutJourney.module.css';
 
-export default function GitHubSnapshot() {
+export default function GitHubSnapshot({ onOpenProjector }) {
   const detail = DETAILS.github;
   return <section className={`${styles.desktopProfile} ${styles.githubView}`} aria-label="GitHub profile snapshot">
     <header className={styles.closeupBar}>
       <span>GITHUB / BUILDING IN THE OPEN</span>
-      <a href={detail.href} target="_blank" rel="noopener noreferrer">Live profile ↗</a>
+      {onOpenProjector ? <button type="button" onClick={onOpenProjector}>Live profile ↗</button> : <a href={detail.href} target="_blank" rel="noopener noreferrer">Live profile ↗</a>}
     </header>
     <article className={styles.detail}>
       <span className={styles.eyebrow}>{detail.meta}</span>
