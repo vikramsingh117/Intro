@@ -1,6 +1,6 @@
 # Portfolio concepts and technical architecture
 
-**Vikram Singh · Technical overview · 23 December 2026**
+**Vikram Singh · Technical overview · 28 December 2026**
 
 This portfolio combines a readable professional website with an interactive 3D workspace. Its most distinctive engineering work is the coordination between a Three.js scene, a real HTML desktop, browser input, custom GLSL shaders, procedural geometry and audio, sprite choreography, and server-backed features. The room is an interface to the portfolio: objects lead to work, conversations, drawings, visitor contributions, and connected playful systems.
 
@@ -232,7 +232,7 @@ Active shortcuts and apps in `DesktopWorkspace` (`DC` order):
 - **Portfolio & work:** **My Work** (Upliance, Office Solutions, Cribble Org with handoff to physical Upliance), **Projects** (Go Web Crawler, Personal Portfolio, **MoneyManager** offline-first reverse-engineered Android app built via `javac → D8 → baksmali → Smali` + `Apktool`, Chrome Web Store extensions *LeetCode Classic Dot* and *Tab Reminder*, and open-source PRs), **About Me** (`My Journey`), **GitHub** (whose `Live profile` button zooms to the projector's GitHub detail), **LeetCode** (600 solved, Python3), and LinkedIn. *(Note: the standalone desktop `Photos`, `History`/`Build Log`, and `Email` shortcuts were removed from `DesktopWorkspace`; `History` (`Build Log`) now lives at the top inside **Behind the Scenes**, while physical desk `PhotoFrame`, `/api/photos`, and `Photos.js` remain in the repo.)*
 - **AI & simulated system tools:** **AI Assistant** (observability-rich CLI), **Terminal** (session-only virtual Linux filesystem that auto-types `tree` on initial open, supports bare `adminview`, and handles real authenticated `sudo` MongoDB console), and **Task Manager** (2-second local-only browser/WebGL diagnostics via `collectSystemInformation`, app task killer, and live chapter-aware Room dashboard).
 - **Engineering showcases & attribution:**
-  - **Behind the Scenes (`BTS`, `BehindTheScenes.js`):** An interactive engineering lab window combining at the top: (1) **`History` (`Build Log`, `History.js`):** embedding the recorded side-by-side comparison video (`/videos/side-by-side-comparison.webm`) from `BENCHMARK_COMPARISON.md`, auto-pausing when the window is minimized or unfocused while preserving manual user pauses (`programmaticPause` ref), alongside headline metrics (`20.85 → 5.49 MB`, `23.8 → 30 FPS`, `183 → 12` heavy stutters `>50 ms`, `91.6 → 58.3 MB` heap) and the top 3 optimization summaries; followed by (2) a live embedded `/cars` OrbitControls 3D vehicle studio iframe, (3) a `CatSpriteCarousel` stepping through all 16 desk/monitor cat sprite animations (`autoScroll` pausing on hover, manual frame stepping), and (4) a `/city` studio preview card with direct launcher.
+  - **Behind the Scenes (`BTS`, `BehindTheScenes.js`):** An interactive engineering lab window combining at the top: (1) **`History` (`Build Log`, `History.js`):** embedding the recorded side-by-side comparison video (`/videos/side-by-side-comparison.webm`) from `BENCHMARK_COMPARISON.md`, auto-pausing when the window is minimized or unfocused while preserving manual user pauses (`programmaticPause` ref), alongside headline metrics (`20.85 → 5.49 MB`, `23.8 → 30 FPS`, `183 → 12` heavy stutters `>50 ms`, `91.6 → 58.3 MB` heap) and the top 3 optimization summaries; followed by (2) a live embedded `/cars` OrbitControls 3D vehicle studio iframe, (3) a `CatSpriteCarousel` stepping through the desk/monitor cat sprite animations (all 23 extracted motions across 22 folders are previewed at `/cat`), and (4) a `/city` studio preview card with direct launcher.
   - **Credits (`AssetCredits.js` & `DesktopWorkspace.js`):** Renders third-party model attributions inside `.creditsStage` / `.creditsTrack` as a continuous 36-second rolling movie credits sequence (`@keyframes creditsRoll`) that keeps playing uninterrupted across pointer hover and degrades to a normal scrollable panel under `prefers-reduced-motion`.
 
 ### Stateful SVG `DesktopMascot` and `MusicMascot`
@@ -326,7 +326,7 @@ The portfolio pairs visual spatial interactions with accessible alternatives: ke
 
 ## 17. Verification, test coverage, and coding practices
 
-The repository includes 16 targeted Node test suites (`tests/*.test.mjs`) covering deterministic core logic without requiring a headless WebGL GPU context:
+The repository includes 19 targeted Node test suites (`npm test` / `tests/*.test.mjs`, 63 tests) covering deterministic core logic without requiring a headless WebGL GPU context:
 
 - `artwork-loading.test.mjs`, `upliance-artwork.test.mjs` — SVG preload priority and fallback behavior.
 - `city-shutter.test.mjs` — GLTF dependency URL extraction, monotonic byte progress, and shutter slat kinematics.
@@ -334,7 +334,7 @@ The repository includes 16 targeted Node test suites (`tests/*.test.mjs`) coveri
 - `room-hover.test.mjs`, `shadow-cursor-hover.test.mjs`, `shadow-motion.test.mjs` — coarse group-hover vs precise click picking, outline bounds caching, shadow cursor hysteresis, and stationary shadow invalidation.
 - `notebook-paper.test.mjs`, `paper-aim-flow.test.mjs`, `paper-pile.test.mjs`, `paper-rendering.test.mjs`, `basketball.test.mjs` — page deformation, multi-tear skipping, inventory consumption, held-ball shadow exclusion, and hoop scoring geometry.
 - `note-placement.test.mjs`, `wall-notes.test.mjs` — wall clamping, validation, and browser-token ownership.
-- `desk-cat.test.mjs` — pure `stepDeskCatSimulation` state transitions, reduced-motion sleep gating, and guided-tour hold flags.
+- `desk-cat.test.mjs`, `guided-tour.test.mjs`, `mascot-cycle.test.mjs` — pure `stepDeskCatSimulation` state transitions, check-gated tour progression, and mascot pose cycling.
 - `terminal-engine.test.mjs`, `visitor-context.test.mjs` — virtual filesystem parser, visitor-question regex matching, sanitization, and fallback summaries.
 
 ### Coding practices maintained in this codebase

@@ -1,5 +1,5 @@
 // Presents the About Me timeline and its zoomable year-specific desk details.
-// It drives PixelDeskScene, hands manifest-backed objects to the physical room, and enables the 2D layout editor via `?pixel-editor=1` on `/after-hours` or `/workbench`.
+// It drives PixelDeskScene, hands manifest-backed objects to the physical room, and enables the 2D layout editor via `?pixel-editor=1` on `/after-hours`.
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { contributions } from '../../lib/contributions';
 import { trackInteraction } from '../../lib/visitor-analytics';

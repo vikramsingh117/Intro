@@ -1,0 +1,30 @@
+# Normalize text files to LF across Windows/macOS/Linux checkouts.
+# This keeps byte-size manifests (e.g. components/workbench/cityLoadProgress.mjs)
+# identical on every platform and matches production Linux builds.
+* text=auto eol=lf
+
+*.gltf text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.txt text eol=lf
+*.html text eol=lf
+
+# Binary assets
+*.glb binary
+*.bin binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.ttf binary
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.webm binary
+*.docx binary

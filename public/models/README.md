@@ -19,13 +19,9 @@ Author: https://sketchfab.com/thethieme
 License: https://creativecommons.org/licenses/by/4.0/
 Original glTF, binary, and textures retained in `keyboard/`; scaled and positioned in the scene. Static prop, without interactions. Original license: `keyboard/license.txt`. Visitor-facing credit appears below the preview.
 
-## Subway
+## Subway (removed)
 
-“Lowpoly Berlin U-bahn Station” by n-malmberg, CC BY 4.0.
-Source: https://sketchfab.com/3d-models/lowpoly-berlin-u-bahn-station-2a02d3f2eccf4cd29bbaa1348787395e
-Author: https://sketchfab.com/n-malmberg
-License: https://creativecommons.org/licenses/by/4.0/
-Original files and license retained in `subway/`. `runtime.gltf` adapts legacy specular/glossiness materials to approximate metallic/roughness materials for Three.js: diffuse maps retained, metallic=0, roughness=0.8. Model centered and scaled at runtime. Legacy asset, retained for reference but not loaded; the current exterior is the night city.
+Earlier builds included “Lowpoly Berlin U-bahn Station” by n-malmberg (CC BY 4.0, https://sketchfab.com/3d-models/lowpoly-berlin-u-bahn-station-2a02d3f2eccf4cd29bbaa1348787395e). The `public/models/subway/` files were removed during asset optimization; the current exterior is the night city, elevated trains, and distant bridge.
 
 ## Chair
 
@@ -41,7 +37,23 @@ Original download preserved in `chair/`. `runtime.gltf` approximates legacy spec
 Source: https://sketchfab.com/3d-models/low-poly-night-city-building-skyline-b0035b8713b048bb8ddf311ee67c28c8
 Author: https://sketchfab.com/99.Miles
 License: https://creativecommons.org/licenses/by/4.0/
-Original glTF, binary, textures, and license retained in `city/`. Geometry normalized to a 20-unit maximum dimension and centered, then positioned/scaled/rotated using scene settings. Original PBR materials preserved; emission adjustable. Replaces the subway at runtime; subway files retained for reference. Runtime uses `city/optimized.gltf`: 1536px WebP color and emissive maps (quality 80/85), with 512px lossless WebP normal, roughness/metallic and clearcoat maps. Runtime city payload is approximately 1.47 MB versus the original 10 MB. Resized normals are renormalized. Rebuild using `scripts/optimize-city.cjs` with Sharp available. Original assets remain unchanged.
+Original glTF, binary, textures, and license retained in `city/`. Geometry normalized to a 20-unit maximum dimension and centered, then positioned/scaled/rotated using scene settings. Original PBR materials preserved; emission adjustable. Replaces the subway at runtime. Runtime uses `city/optimized.gltf`: 1536px WebP color and emissive maps (quality 80/85), with 512px lossless WebP normal, roughness/metallic and clearcoat maps. Resized normals are renormalized. Rebuild using `scripts/optimize-city.cjs` with Sharp available. Original assets remain unchanged. Note: if `city/optimized.gltf` or its referenced files change, update `KNOWN_CITY_ASSET_BYTES` in `components/workbench/cityLoadProgress.mjs` (LF bytes) so `tests/city-shutter.test.mjs` stays accurate.
+
+## Distant bridge
+
+“Bridge” by Maxim Samsonkin, CC BY 4.0.
+Source: https://sketchfab.com/3d-models/bridge-346220b3831141a19bd8911bdbb823f4
+Author: https://sketchfab.com/Maximus159
+License: https://creativecommons.org/licenses/by/4.0/ (`bridge/license.txt`).
+Used by `components/workbench/DistantBridge.js` alongside procedural multi-class vehicles from `components/workbench/bridgeVehicles.js`.
+
+## Elevated train
+
+“superconductor train concept WIP” by 3DHaupt, CC BY-NC 4.0 (non-commercial).
+Source: https://sketchfab.com/3d-models/superconductor-train-concept-wip-7ZA2tOVNoMbYbll27zJ0RWsMdxC
+Author: https://sketchfab.com/dennish2010
+License: https://creativecommons.org/licenses/by-nc/4.0/ (`train/license.txt`).
+Runtime uses `train/optimized.gltf` (Meshopt compressed with 1024px WebP color map), loaded by `CityGLTFLoader` in `components/workbench/CityTrain.js` with arc-bend vertex shader deformation. Note: if `train/optimized.*` changes, update `KNOWN_CITY_ASSET_BYTES` in `components/workbench/cityLoadProgress.mjs`.
 
 ## Radio
 
@@ -51,43 +63,59 @@ Author: https://sketchfab.com/calcman
 License: https://sketchfab.com/licenses
 User-provided download retained in `radio/`, including its license. Geometry preserved; optimized textures loaded at runtime. Placed in front of the lamp, with click-to-play/pause user-provided audio.
 
-## Aircraft
+## Aircraft (retired from live room)
 
 “Lowpoly AC-130” by SIpriv, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lowpoly-ac-130-63238efa8edd4c5ca518cf8fa7f49747
 Author: https://sketchfab.com/S1Priv
 License: https://creativecommons.org/licenses/by/4.0/
-Original files retained in `plane/`. Normalized to a 0.975-unit wingspan, positioned above the city, and animated on a custom flyby path at 0.18 scene units per second; faint emissive fill and navigation lights added. Bundled landing animation is not played. Motion pauses outside the city view, when hidden/offscreen, and for reduced motion.
+Files remain in `plane/` for reference; `FlyingPlane.js` is no longer mounted in `WorkbenchScene.js` or preloaded by `PreloadAssets.js`.
+
+## Firefly
+
+“Lowpoly Firefly” by Caledhril, CC BY 4.0.
+Source: https://sketchfab.com/3d-models/lowpoly-firefly-5effa6605b5545f2915da8b8fff8fa48
+Author: https://sketchfab.com/caledhril_01
+License: https://creativecommons.org/licenses/by/4.0/ (`firefly/license.txt`).
+Runtime uses `firefly/optimized.gltf` (rigged skeleton cloned 3× via `SkeletonUtils.clone` in `components/workbench/Fireflies.js`).
+
+## Basketball hoop
+
+“Basketball Hoop” by President1990, CC BY 4.0.
+Source: https://sketchfab.com/3d-models/basketball-hoop-d5e0f44a6ddd4bb792ec085110f99f28
+Author: https://sketchfab.com/President1990
+License: https://creativecommons.org/licenses/by/4.0/ (`basketball-hoop/license.txt`).
+Loaded via `RoomGLTFLoader` in `components/workbench/BasketballHoop.js` with swept backboard, rim collision, and downward score detection.
 
 ### Rhyzome Plant
 - Source: https://sketchfab.com/3d-models/rhyzome-plant-7191a1b935ac452987866573713e4da5
 - Author: Blizzy (https://sketchfab.com/jeffbas)
-- License: CC BY 4.0; original license retained in plant/license.txt.
-- Original geometry and textures; normalized and positioned on the floor to the left of the desk at [-6.65, -4.8, 0.2].
+- License: CC BY 4.0; original license retained in `plant/license.txt`.
+- Original geometry and textures; normalized and positioned on the floor to the left of the desk at `[-6.65, -4.8, 0.2]`.
 
 ### Bar Ceiling Light - 2048px²
 - Source: https://sketchfab.com/3d-models/bar-ceiling-light-2048px2-2ba27702aabe4d37822956a2b7bf43d8
 - Author: Mark Peters (https://sketchfab.com/mark-peters)
-- License: CC BY 4.0; original license retained in ceiling-light/license.txt.
-- Suspended above the right side of the desk, with modified bulb emission/transmission and toggleable warm lighting. Fixture lowered into the room framing: anchor Y=7.2, ceiling Y=24. The cord and ceiling cap remain connected.
+- License: CC BY 4.0; original license retained in `ceiling-light/license.txt`.
+- Suspended above the right side of the desk, with modified bulb emission and toggleable warm lighting. Fixture lowered into the room framing: anchor Y=7.2, ceiling Y=24. The cord and ceiling cap remain connected.
 
 ## Optimized room textures
 
-Plant, ceiling light, chair, radio, and keyboard load their own `optimized.gltf` manifests. Color textures use WebP quality 85 at up to 1024px, with full-quality alpha; data maps use lossless WebP at up to 512px. Normal vectors are renormalized after resizing. Geometry and material settings are unchanged, and original assets and licenses remain available. Run `scripts/optimize-room.cjs` with Sharp available to regenerate these textures. Both preloading and scene components use the optimized manifests.
+Plant, ceiling light, chair, radio, and keyboard load their own `optimized.gltf` manifests. Color textures use WebP quality 85 at up to 1024px, with full-quality alpha; data maps use lossless WebP at up to 512px. Normal vectors are renormalized after resizing. Geometry and material settings are unchanged, and original assets and licenses remain available. Run `scripts/optimize-room.cjs` with Sharp available to regenerate these textures. Both preloading and scene components use `RoomGLTFLoader` with the optimized manifests.
 
 ## Upliance appliance
 
-User-provided Autodesk OBJ/MTL: `Upliance Gen ll Assembly v29`, with originals retained in Downloads (not shipped with the website). `upliance/interactive.glb` preserves the assembly and supplied material colors, approximates metal roughness, removes unused UVs, combines compatible parts, simplifies geometry, and quantizes vertex attributes. Approximately 1,946,197 triangles reduced to 186,504; runtime interactive GLB is 4,491,216 bytes. Named body, lid assembly, light guides and screen nodes are retained for interaction. No textures or external decoder required. Rendered as a hover-activated appliance on the stool to the right of the desk; final position [6.61, -1.36, -0.17], rotation 0°, scale 0.79.
+User-provided Autodesk OBJ/MTL: `Upliance Gen ll Assembly v29`, with originals retained outside the repo (not shipped with the website). `upliance/interactive.glb` preserves the assembly and supplied material colors, approximates metal roughness, removes unused UVs, consolidates flat-color material splits into normalized `COLOR_0` vertex colors under shared PBR materials, simplifies geometry, and applies `EXT_meshopt_compression` (decoded via `RoomGLTFLoader` / Three.js `MeshoptDecoder`). Reduced from ~1,946,197 triangles (~240 MB OBJ) to `186,504` (4.49 MB) in pass 1, then consolidated to **`32,728` triangles / `616,084` bytes / `6` primitives** in pass 2. Named body, lid assembly, light guides and screen nodes are retained for interaction. Rendered as a hover-activated appliance on the stool to the right of the desk; final position `[6.61, -1.36, -0.17]`, rotation `0°`, scale `0.79`.
 
 Rebuild with `scripts/optimize-upliance.mjs INPUT.obj TOOL_DIRECTORY`; the temporary tool directory needs `@gltf-transform/core`, `@gltf-transform/functions`, `@gltf-transform/extensions`, and `meshoptimizer`. Original OBJ and matching MTL must be alongside one another.
 
 ## Pascal soft toy
 
-“Pascal” by Nordban, CC BY-NC 4.0.
+“Pascal” by Nordban, CC BY-NC 4.0 (non-commercial).
 Source: https://sketchfab.com/3d-models/pascal-bc8582ae72e24ae6a30816ea452f50a0
 Author: https://sketchfab.com/Nordban
 License: https://creativecommons.org/licenses/by-nc/4.0/
-Original files and license retained in `pascal/`. Runtime uses `pascal/optimized.gltf`, with WebP color textures at up to 1024px and lossless data maps at up to 512px. Normal vectors renormalized after resizing. Approximately 2.92 MB reduced to 1.03 MB; geometry preserved. Static toy placed beside the desk lamp at [-4.02, -1.53, -1.11], rotation -31°, scale 1. Rebuild using `scripts/optimize-room.cjs pascal` with Sharp available.
+Original files and license retained in `pascal/`. Runtime uses `pascal/optimized.gltf`, with WebP color textures at up to 1024px and lossless data maps at up to 512px. Normal vectors renormalized after resizing. Approximately 2.92 MB reduced to 1.03 MB; geometry preserved. Static toy placed beside the desk lamp at `[-4.02, -1.53, -1.11]`, rotation `-31°`, scale `1`. Rebuild using `scripts/optimize-room.cjs pascal` with Sharp available.
 
 ## Wooden stool
 
@@ -95,9 +123,9 @@ Original files and license retained in `pascal/`. Runtime uses `pascal/optimized
 Source: https://sketchfab.com/3d-models/wooden-stool-79847abac75a4211a4f072c45516fbea
 Author: https://sketchfab.com/diana_ver
 License: https://creativecommons.org/licenses/by/4.0/
-Originals and license retained in `stool/`. Runtime `optimized.gltf` uses 1024px WebP color and 512px lossless WebP data maps, with renormalized normals. Payload reduced from 7.70 MB to 0.56 MB; original geometry preserved in the asset, with a runtime deformation to extend the legs 30% while retaining the seat size. Regenerate with `scripts/optimize-room.cjs stool` with Sharp available. Initial height is 2.4 scene units, before the 30% leg extension. Final position [6.53, -4.8, 0.13], rotation 0°, scale 1.12. Temporary placement controls have been removed.
+Originals and license retained in `stool/`. Runtime `optimized.gltf` uses 1024px WebP color and 512px lossless WebP data maps, with renormalized normals. Payload reduced from 7.70 MB to 0.56 MB; original geometry preserved in the asset, with a runtime deformation to extend the legs 30% while retaining the seat size. Regenerate with `scripts/optimize-room.cjs stool` with Sharp available. Initial height is 2.4 scene units, before the 30% leg extension. Final position `[6.53, -4.8, 0.13]`, rotation `0°`, scale `1.12`. Temporary placement controls have been removed.
 
-The upliance lid opens and blue LEDs/display fade on together on hover, reversing on pointer exit; click/tap focuses its physical display to show upliance work pages, keeping the appliance awake while focused. The original lid pieces move as one assembly around a presentation pivot. The SVG cooking screen is drawn from the supplied reference, not a live recipe or appliance backend. Runtime screen geometry follows the measured CAD panel plane. Work pages use a generated canvas texture; controls are projected onto the screen edges and appear after camera arrival. LED segments are instanced in one draw call. The former static `upliance/model.glb` is retained but no longer preloaded.
+The upliance lid opens and blue LEDs/display fade on together on hover, reversing on pointer exit; click/tap focuses its physical display to show upliance work pages, keeping the appliance awake while focused. The original lid pieces move as one assembly around a presentation pivot. The SVG cooking screen is drawn from the supplied reference, not a live recipe or appliance backend. Runtime screen geometry follows the measured CAD panel plane. Work pages use a generated canvas texture; controls are projected onto the screen edges and appear after camera arrival. LED segments are instanced in one draw call. The former static `upliance/model.glb` was removed from the repo.
 
 ## Paper ball
 
@@ -109,4 +137,4 @@ User-provided download retained in `paper-ball/`, including the original license
 
 ## Rendering quality
 
-All scene views use SMAA after bloom and output conversion. The normal room renders at DPR 1; notebook, Upliance, and WORK / BUILD projector close-ups can request up to DPR 2 for readable detail, while the standalone city workspace has its own device-aware 1.5 cap. Composer sizing follows the active renderer pixel ratio, and SMAA lookup image readiness invalidates the demand renderer. The uncapped Optimise profile bypasses that composer, shadows, and MSAA, pauses decorative background motion/lights, and adaptively lowers room DPR from 1 only during sustained active-frame pressure. The perspective-projected HTML desktop is outside this pipeline; a thin CSS mask smooths only its perimeter. These changes do not alter model geometry or source licensing.
+In full-quality mode, `NightEffects` allocates a `HalfFloatType` render target with native WebGL2 MSAA (up to `4×` samples) and only falls back to `SMAAPass` after `OutputPass` when `maxSamples === 0`. A lightweight sharpen/contrast/vignette/dither pass runs after `OutputPass`, and render-space lens passes instantiate lazily on first wear. The normal room renders at DPR `1`; notebook, Upliance, and WORK / BUILD projector close-ups and `/city` cap at `Math.min(1.5, devicePixelRatio)`. `DynamicMotionDpr` steps internal DPR down to `0.75` during camera motion if active FPS is not consistently above `25`. The uncapped Optimise profile bypasses that composer, shadows, and MSAA, pauses decorative background motion/lights, and adaptively lowers room DPR from `1` only during sustained active-frame pressure. The perspective-projected HTML desktop is outside this pipeline; a thin CSS mask smooths only its perimeter. These changes do not alter model geometry or source licensing.

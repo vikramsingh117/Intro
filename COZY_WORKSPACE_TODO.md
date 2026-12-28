@@ -1,13 +1,13 @@
 # After Hours — cozy workspace
 
-Current implementation on `main` (updated 2026-11-24). `/after-hours` and `/workbench` share the fullscreen room. The Simple portfolio remains the readable alternative.
+Current implementation on `main` (updated 2026-12-28). `/after-hours` hosts the fullscreen room *(legacy `/workbench` alias was removed)*. The Simple portfolio remains the readable alternative.
 
 ## Implemented
 
 - [x] Wooden desk, drawers, extended room shell and ceiling, window with night-city skyline.
 - [x] Smooth monitor/window/notebook camera transitions, main-room orbit/pinch zoom and bounded window look-around.
 - [x] Perspective-projected desktop remains on the monitor in room and focused views.
-- [x] My Work, About Me, Projects, AI Assistant, Terminal, Task Manager, Photos and Credits apps; GitHub, LinkedIn, LeetCode and email shortcuts.
+- [x] My Work, About Me, Projects, AI Assistant, Terminal, Task Manager, Behind the Scenes (with Build Log at top), GitHub, LeetCode, and Credits apps; LinkedIn shortcut. *(Standalone desktop `Photos`, `Build Log`, and `Email` shortcuts were removed; `Photos.js` and `/api/photos` remain in the repo.)*
 - [x] Movable/resizable windows, minimize/maximize/restore, taskbar and desktop context menu. Native drag/resize pointers; themed square cursor elsewhere.
 - [x] Mobile app layout, larger controls, plain monitor background and software-keyboard-aware sizing.
 - [x] Simulated terminal with virtual files, history/completion, common Linux commands and sudo. Top/ps report desktop app snapshots, not OS telemetry.
@@ -16,7 +16,7 @@ Current implementation on `main` (updated 2026-11-24). `/after-hours` and `/work
 - [x] Physical notebook opening/page-turn animations, three rough-note spreads, local page/open state, readable projected pages and accessible text.
 - [x] Drawer and glasses animations; lens blur allows continued exploration.
 - [x] Shared MongoDB sticky notes with in-scene writing, peeling, placement, reading, browser ownership and validated CRUD.
-- [x] Night-city view, slow AC-130 flyby, navigation lights and subtle trails. Aircraft pauses outside the city view, when hidden, or with reduced motion.
+- [x] Night-city exterior with elevated multi-track trains, distant bridge, and procedural traffic *(earlier AC-130 flyby was retired from the live room)*.
 - [x] Decorative chair, keyboard, plant, Pascal soft toy and stool; hover-driven upliance lid, blue LEDs and cooking display with click/tap work-display focus and reduced-motion support.
 - [x] Stool legs lengthened 30% without changing seat size. Final placement settings applied; temporary controls removed.
 - [x] Simple loads before After Hours. Homepage room illustration fills silently with asset progress; no ready/loading popup.
@@ -36,8 +36,8 @@ Current implementation on `main` (updated 2026-11-24). `/after-hours` and `/work
 - [x] Production MongoDB IP-based landing counts, action history, elapsed/visible-tab duration, and privacy disclosure.
 - [x] Best-effort ntfy notifications for new photos, India landings, and newly shared sticky-note messages.
 - [x] Office Solutions Power BI benchmarking details aligned across Simple, monitor apps, and assistant knowledge.
-- [x] About Me synchronizes the 2021, 2025, and 2026 physical room variants. The 2025 WORK / BUILD action opens a ceiling-projector-controlled four-card wall projection with keyboard, click-outside, Escape, and visible back-control exits.
-- [x] WORK / BUILD close-up uses DPR up to 2 for readable board detail. Its approved mobile view fits the projection vertically, allows horizontal crop, and uses source-controlled framing; temporary adjustment controls have been removed.
+- [x] **2026** WORK / BUILD experience opens a ceiling-projector-controlled four-card wall projection with keyboard, click-outside, Escape, and visible back-control exits.
+- [x] WORK / BUILD close-up uses DPR up to `1.5` (`Math.min(1.5, devicePixelRatio)`) for readable board detail. Its approved mobile view fits the projection vertically, allows horizontal crop, and uses source-controlled framing; temporary adjustment controls have been removed.
 - [x] Optimise is uncapped: it removes postprocessing, shadows, MSAA, nonessential city/firefly lights, and background motion before adaptively reducing DPR under sustained active-frame pressure.
 
 ## Final placement
@@ -70,13 +70,13 @@ Current mascot baseline: monitor greeting waves/jumps, then idle pixel-step stro
 - [x] Important: show an accessible loading message after a queued After Hours click, then enter automatically when ready.
 - [x] Important: remove Simple's repeated About Me introduction; use the hero, work experience, background, and toolbox sections instead.
 - [x] Important: record major chooser, mascot hint/dismiss, optimise toggle, numbered glasses (`1:blur`..`4:sketch`), and `guide_followed`/`guide_ignored` steps through the existing database analytics pipeline; no text content or animation-frame events.
-- [x] 2026 About Me monitor opens `/simple` in an in-monitor iframe with 2026 side notes; slow-start FPS shows a 6-second bottom-left Optimise recommendation and button highlight (local dev defaults to Optimised); one-time shadow cursor guides monitor, 2025 timeline, minimize, and paper flick, paired with a stationary-cursor "Zoom in" hint.
+- [x] 2026 About Me monitor opens `/simple` in an in-monitor iframe with 2026 side notes; slow-start FPS shows a 6-second bottom-left Optimise recommendation and button highlight (local dev defaults to full quality); one-time shadow cursor guides monitor, 2025 timeline, minimize, and paper flick, paired with a stationary-cursor "Zoom in" hint.
 - [x] Add draggable ceiling-light suspension above upliance: flexible segmented rope bends with slack when lifted; gravity drops the light on release, then damped motion settles it upright. Starts raised and drops on load; heavier shade and lower damping retain more wobble. Startup drop is disabled for reduced motion. Owner visual review pending.
 - [x] Drag the notebook's right-hand page to lift and tear it on release; normal clicks turn pages. Torn sheets flip only their ragged binding strip on both sides. Torn paper goes into a background-free paper-ball icon at bottom left. Click the icon to center the downloaded ball model, then flick with mouse or touch: direction aims the throw and release speed sets force (5.4-unit baseline, reduced 40%). Aiming shows only “Flick to throw” and Esc; Escape restores inventory. Camera and room controls pause only while aiming. Inventory hides in focused views. One stored ball at a time; thrown balls persist for the session with gravity, collisions, bounce, friction and sleep. Owner visual review pending.
-- [ ] Task manager should also show how many componetns user has interacted with, out of all.
+- [ ] Task manager should also show how many components user has interacted with, out of all.
 
-Validation: new automated tests are not added or run unless the owner requests them. Mobile positioning and animation appearance still need owner visual review; no browser inspector was used for the finalized projector framing. Local/preview analytics remain intentionally disabled, so no production database writes were made during testing. Review the intended diff and run `git diff --check` before handoff; retain final visual values in source rather than browser storage or temporary controls.
+Validation: run `npm run lint`, `npm test` (19 pure-Node suites / 63 tests), and `git diff --check` before handoff. Historically, the owner prefers minimal/focused automated tests and handles visual/browser review personally. Local/preview analytics remain intentionally disabled, so no production database writes are made during testing. Retain final visual values in source rather than browser storage or temporary controls.
 
-The earlier subway exterior and click-to-sit chair were replaced: the skyline is current, and the chair is decorative. No new work on those earlier interactions is planned.
+The earlier subway exterior, AC-130 flyby, and click-to-sit chair were replaced/retired: the night city skyline, elevated trains, and distant bridge are current, and the chair is decorative. No new work on those earlier interactions is planned.
 
-See `README.md` for setup and architecture, `public/models/README.md` for asset attribution and reproducible optimization, and `STYLE_GUIDE.md` for design direction. Keep assistant knowledge in `lib/profile.js` and `lib/assistant-context.js` aligned with implemented behavior.
+See `AGENTS.md` for agent onboarding, `README.md` for setup and architecture, `public/models/README.md` for asset attribution and reproducible optimization, and `STYLE_GUIDE.md` for design direction. Keep assistant knowledge in `lib/profile.js` and `lib/assistant-context.js` aligned with implemented behavior.

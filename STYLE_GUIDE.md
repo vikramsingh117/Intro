@@ -113,29 +113,28 @@ Prefer native CSS, SVG, and React to new animation dependencies for small effect
 
 ## After Hours — cozy interactive room
 
-`/after-hours` shares the fullscreen React Three Fiber scene at `/workbench`.
-Simple remains a readable portfolio; the homepage chooser is the entry point.
+`/after-hours` hosts the fullscreen React Three Fiber scene *(the legacy `/workbench` alias was removed)*. Simple remains a readable portfolio; the homepage chooser is the entry point.
 
 - Olive walls, warm wood, amber desk lighting, dark metal, and cool city-window light.
-- The homepage preview is a lightweight SVG illustration of the actual arrangement: plant left, city window, lamp/Pascal/notebook/radio, monitor and chair, appliance on stool right, raised ceiling light. Update `public/images/after-hours-workbench.svg` when the room changes. Keep its bottom-up asset-loading fill; no notification popup.
+- The homepage preview is a lightweight SVG illustration of the actual arrangement: plant left, city window, lamp/Pascal/notebook/radio, monitor and chair, appliance on stool right, raised ceiling light. Keep its bottom-up asset-loading fill; no notification popup. (`public/images/workbench-about-pixel.svg` is the static monitor texture; `public/images/after-hours-workbench.svg` is retained as reference.)
 - Portfolio facts live in readable HTML apps projected onto the physical monitor. Keep windows mounted while minimized; closing intentionally resets them.
 - Use smooth camera focus/return transitions; respect reduced motion. No separate content popup for notebook pages or the exterior.
 - Handwritten notebook pages should resemble rough working notes, diagrams and doodles, not polished motivational copy.
 - Mobile uses plain monitor wallpaper, full-width app windows, large controls, and touch orbit/pinch.
-- The 2025 WORK / BUILD experience is a ceiling-projector wall projection, not a monitor window. Its mobile camera must retain the full projected height, may crop horizontally, keeps the physical back control reachable, and uses the focused-view DPR cap for legibility. Store approved framing as named source constants; do not ship tuning sliders.
+- The **2026** WORK / BUILD experience is a ceiling-projector wall projection, not a monitor window. Its mobile camera must retain the full projected height, may crop horizontally, keeps the physical back control reachable, and uses the focused-view DPR cap (`1.5`) for legibility. Store approved framing as named source constants; do not ship tuning sliders.
 - Optimise is an uncapped quality profile, not a fixed frame-rate setting. Prefer removing expensive effects, shadows, MSAA, background lights, and decorative motion before adaptive DPR; profile before introducing model LODs or broad culling.
 - The mint square cursor turns subtly 90 degrees on hover. Preserve native pointers for window dragging/resizing and input controls.
-- Props remain decorative unless an interaction has a clear purpose. Audio begins only with a user gesture.
-- Model originals and licenses are preserved. Optimize runtime geometry/textures, and preload exactly the URLs used by scene components. Do not add fake CPU/RAM numbers or byte-progress claims.
+- Props remain decorative unless an interaction has a clear purpose. Audio begins only with a user gesture or once browser autoplay policy permits.
+- Model originals and licenses are preserved. Optimize runtime geometry/textures, and preload exactly the URLs used by scene components via `RoomGLTFLoader`. Do not add fake CPU/RAM numbers or byte-progress claims.
 - Shared notes use real MongoDB persistence; browser ownership is not login authentication. Document configuration and failures honestly.
-- Core files: `components/workbench/`, `styles/Workbench.module.css`, `components/AfterHoursPreload.js`. Final object placement is source-controlled, not overridden by old temporary browser settings.
+- Core files: `components/workbench/`, `styles/Workbench.module.css`, `components/AfterHoursPreload.js`, `AGENTS.md`. Final object placement is source-controlled, not overridden by old temporary browser settings.
 
 ### Current interaction details
 
 - Home entry uses a preview zoom, fade through black, then a gentle scene reveal. Respect reduced motion. On phones, the small recommended label sits below After Hours without adding card height.
 - Keep the room Home link small and unboxed; hide it during focused views. Browser Back returns to the room before leaving the route.
 - Upliance work content stays on its physical display. Plain chevrons sit inside the left/right edges, with a small × at the top right; reveal controls after arrival. The left arrow has space before the text indent.
-- Home entry can start radio playback using the entry gesture, fading to 0.28 over 11 seconds. Direct visits remain silent. Manual toggles keep the static effect and playback indicator.
-- Apply SMAA after output conversion to all scene views. Feather only the projected HTML monitor perimeter; do not blur its text.
-- Photos use a retro CRT filter with horizontal scanlines, baked into newly shared images and visible in the camera preview.
-- Analytics record control labels, never typed content. Explain actual data collection at /privacy; note messages are shared with ntfy only when explicitly published.
+- Radio waits until `deferAutoplay` clears (after models/screens are ready and the tour countdown reaches `0` if active), then attempts playback (retrying on first user interaction if autoplay is blocked). Manual toggles keep the static effect and playback indicator.
+- `NightEffects` uses native WebGL2 MSAA (up to `4×`) with `SMAAPass` fallback after `OutputPass` when MSAA is unavailable, followed by a subtle sharpen/contrast/vignette/dither pass. Feather only the projected HTML monitor perimeter; do not blur its text.
+- Photos (`Photos.js` / `/api/photos`, endpoint active though desktop shortcut removed) use a retro CRT filter with horizontal scanlines, baked into newly shared images and visible in the camera preview.
+- Analytics record semantic control labels (`data-analytics="semantic"`) and safe in-app inputs (assistant prompts, terminal commands with `sudo` credentials redacted, and sticky-note text/drafts up to 240 chars); photo contents are never recorded. Explain actual data collection at `/privacy`; note messages are shared with ntfy only when explicitly published.

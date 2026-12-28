@@ -1,5 +1,5 @@
 // Assembles independently placeable SVG items into each About Me year scene.
-// The shared layout manifest (`pixelRoomLayout.mjs`) drives both artwork transforms and interactive hotspots; pass `layoutEditor` (`?pixel-editor=1` on `/after-hours` or `/workbench`) to open `PixelLayoutEditor` with `localStorage` draft persistence (`pixel-room-layout-draft-v3`).
+// The shared layout manifest (`pixelRoomLayout.mjs`) drives both artwork transforms and interactive hotspots; pass `layoutEditor` (`?pixel-editor=1` on `/after-hours`) to open `PixelLayoutEditor` with `localStorage` draft persistence (`pixel-room-layout-draft-v3`).
 import { ComputerDetails, NotebookDetails, ApplianceDetails, ChairDetails, PlantDetails, RadioDetails } from './PixelDeskDetails';
 import { objectsAt, seasonAt } from './journeyTimeline.mjs';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
