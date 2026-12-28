@@ -738,8 +738,8 @@ export default function ProductWorkbench() {
     {/* Non-blur lens passes run in WebGL, so they use the static monitor surface instead of unfiltered projected HTML. */}
     {desktop && !tourActive && <button type="button" tabIndex={-1} className={styles.monitorDismiss} onClick={leave} aria-label="Click outside the monitor to return to the desk"/>}
     <section ref={desktopRef} className={`${styles.desktop} ${styles.monitorDesktop}`}
-      style={{pointerEvents:!tourActive && desktop ? 'auto' : 'none', opacity:photo || outside || notebook || upliance || (wearingGlasses && glassesLens !== 'blur') ? 0 : 1, filter: loadBlurPx > 0 ? `blur(${loadBlurPx}px)` : undefined}}
-      inert={desktop && !tourActive ? undefined : ''} aria-hidden={!desktop} aria-label="Vikram’s monitor desktop">
+      style={{pointerEvents:!tourActive && desktop ? 'auto' : 'none', opacity:!roomLoadProgress.ready || photo || outside || notebook || upliance || (wearingGlasses && glassesLens !== 'blur') ? 0 : 1, filter: loadBlurPx > 0 ? `blur(${loadBlurPx}px)` : undefined}}
+      inert={desktop && !tourActive ? undefined : ''} aria-hidden={!roomLoadProgress.ready || !desktop} aria-label="Vikram’s monitor desktop">
       <DesktopWorkspace
         tourActive={tourActive}
         celebrating={celebrating}
@@ -771,7 +771,7 @@ export default function ProductWorkbench() {
         desktopRef={desktopRef}
         tourControlRef={desktopTourRef}
         interactive={desktop}
-        visible={!photo && !outside && !notebook && !upliance}
+        visible={roomLoadProgress.ready && !photo && !outside && !notebook && !upliance}
         reduced={reduced}
         exitRef={exitButton}
         onLeave={leave}
