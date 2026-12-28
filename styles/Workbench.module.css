@@ -2,31 +2,82 @@
    Component sections stay together because they share the same full-screen stacking context. */ .roomLoadHud {
   position:absolute;
   z-index:265;
-  top:20px;
+  top:50%;
   left:50%;
-  transform:translateX(-50%);
-  width:min(240px,calc(100vw - 44px));
-  padding:5px;
-  border-radius:999px;
-  border:1px solid rgba(128,185,171,.36);
-  background:rgba(14,38,40,.48);
-  backdrop-filter:blur(14px) saturate(140%);
-  -webkit-backdrop-filter:blur(14px) saturate(140%);
-  box-shadow:0 10px 28px rgba(0,0,0,.35);
+  transform:translate(-50%,-50%);
+  width:min(300px,calc(100vw - 44px));
+  padding:14px 16px 15px;
+  border-radius:14px;
+  border:1px solid rgba(128,185,171,.34);
+  background:linear-gradient(180deg,rgba(16,40,42,.74),rgba(10,24,28,.82));
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 28px rgba(128,185,171,.12),inset 0 1px 0 rgba(255,255,255,.12);
   pointer-events:none
 }
+.roomLoadHeader {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:9px;
+  font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase
+}
+.roomLoadTitle {
+  color:rgba(216,232,226,.86)
+}
+.roomLoadPercent {
+  color:#eac595;
+  font-variant-numeric:tabular-nums
+}
 .roomLoadTrack {
-  height:4px;
+  position:relative;
+  height:6px;
   width:100%;
   border-radius:999px;
-  background:rgba(255,255,255,.14);
+  background:rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
   overflow:hidden
 }
+.roomLoadTrack[data-indeterminate='true']::after {
+  content:'';
+  position:absolute;
+  inset:0 auto 0 -45%;
+  width:45%;
+  border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(128,185,171,.75),rgba(234,197,149,.85),transparent);
+  animation:roomLoadSweep 1.35s cubic-bezier(.4,0,.2,1) infinite
+}
 .roomLoadFill {
+  position:relative;
   height:100%;
   border-radius:999px;
-  background:linear-gradient(90deg,#80b9ab,#eac595);
-  transition:width .2s ease
+  background:linear-gradient(90deg,#70b8a8,#9ed6c5,#eac595);
+  box-shadow:0 0 14px rgba(128,185,171,.48);
+  transition:width .24s cubic-bezier(.22,1,.36,1)
+}
+.roomLoadFill::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  animation:roomLoadSweep 1.6s linear infinite
+}
+@keyframes roomLoadSweep {
+  from {
+    transform:translateX(-100%)
+  }
+  to {
+    transform:translateX(320%)
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .roomLoadTrack[data-indeterminate='true']::after,
+  .roomLoadFill::after {
+    animation:none
+  }
 }
 .optimiseButton {
   position:absolute;

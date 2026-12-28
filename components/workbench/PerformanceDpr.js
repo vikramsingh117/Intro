@@ -149,7 +149,7 @@ export function DynamicMotionDpr({ enabled, optimised, highDetail }) {
   return null;
 }
 
-export function FirstRoomFrame({ onReady }) {
+export function FirstRoomFrame({ onReady, onFirstPaint }) {
   const frames = useRef(0);
   const { gl, scene, camera, invalidate } = useThree();
   useEffect(() => {
@@ -160,6 +160,7 @@ export function FirstRoomFrame({ onReady }) {
   useFrame(() => {
     if (frames.current >= 4) return;
     frames.current += 1;
+    if (frames.current === 1) onFirstPaint?.();
     if (frames.current === 4) onReady?.();
     else invalidate();
   });

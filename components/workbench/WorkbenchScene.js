@@ -165,8 +165,10 @@ export default function MonitorScene({
   const [uplianceReady,setUplianceReady]=useState(false);
   const [outsideArrived,setOutsideArrived]=useState(false);
   const [loadedModels, setLoadedModels] = useState({});
+  const [firstFramePainted, setFirstFramePainted] = useState(false);
   const [mountWave, setMountWave] = useState(reduced ? 3 : 0);
   const [cityLoadAllowed, setCityLoadAllowed] = useState(false);
+  const handleFirstPaint = useCallback(() => setFirstFramePainted(true), []);
   useEffect(()=>{if(!outside){setOutsideArrived(false);onOutsideArrivedChange?.(false);}},[outside,onOutsideArrivedChange]);
   const markModelLoaded = useCallback(id => {
     setLoadedModels(prev => (prev[id] ? prev : { ...prev, [id]: true }));
@@ -205,7 +207,7 @@ export default function MonitorScene({
       setMountWave(3);
       return undefined;
     }
-    if (mountWave >= 3) return undefined;
+    if (!firstFramePainted || mountWave >= 3) return undefined;
     const waveGates = [
       ['monitor', 'keyboard', 'desk-lamp', 'chair'],
       ['desk-cat', 'paper-pile', 'photo'],
@@ -215,9 +217,9 @@ export default function MonitorScene({
     if (!activeGate.every(id => loadedModels[id])) return undefined;
     const timer = window.setTimeout(() => {
       setMountWave(w => Math.min(3, w + 1));
-    }, 55);
+    }, 150);
     return () => window.clearTimeout(timer);
-  }, [reduced, mountWave, loadedModels, expectedModels]);
+  }, [reduced, firstFramePainted, mountWave, loadedModels, expectedModels]);
 
   const screensReady = monitorReady && (!currentRoom || uplianceReady) && allModelsReady;
   useEffect(() => {
@@ -263,7 +265,7 @@ export default function MonitorScene({
     <FpsMeter/>
     <AdaptivePerformanceDpr enabled={optimised}/>
     <DynamicMotionDpr enabled={!optimised && !(wearingGlasses && glassesLens && glassesLens !== 'blur')} optimised={optimised} highDetail={notebook || upliance || workBoard}/>
-    <FirstRoomFrame onReady={onInitialCanvasFrame}/>
+    <FirstRoomFrame onReady={onInitialCanvasFrame} onFirstPaint={handleFirstPaint}/>
     {screensReady && (!currentRoom||roomVisualsReady) && notebookImagesReady && <FirstRoomFrame onReady={onRestartReady}/>}
     {cityLoadAllowed && currentRoom && <PreloadAssets onVisualReady={markRoomVisualsReady} onVisualError={markRoomVisualsFailed} onReady={markRoomAssetsReady} onError={markRoomAssetsReady}/>}
     {!optimised && <StationaryShadows/>}

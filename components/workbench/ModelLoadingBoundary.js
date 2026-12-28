@@ -23,19 +23,19 @@ export function ModelBoundaryBox({ position = [0, 0, 0], size = [1, 1, 1], rotat
 
   useFrame((state) => {
     if (reduced) return;
-    const pulse = 0.55 + 0.3 * Math.sin(state.clock.elapsedTime * 3.4);
+    const pulse = 0.78 + 0.22 * Math.sin(state.clock.elapsedTime * 3.4);
     if (edgeMat.current) edgeMat.current.opacity = pulse;
-    if (fillMat.current) fillMat.current.opacity = 0.025 + 0.025 * pulse;
+    if (fillMat.current) fillMat.current.opacity = 0.065 + 0.05 * pulse;
     state.invalidate();
   });
 
   return (
     <group position={position} rotation={rotation}>
       <mesh geometry={boxGeometry} raycast={noopRaycast}>
-        <meshBasicMaterial ref={fillMat} color="#80b9ab" transparent opacity={0.045} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial ref={fillMat} color="#72b5a6" transparent opacity={0.09} depthWrite={false} toneMapped={false} />
       </mesh>
       <lineSegments geometry={edgesGeometry} raycast={noopRaycast}>
-        <lineBasicMaterial ref={edgeMat} color="#80b9ab" transparent opacity={0.78} toneMapped={false} />
+        <lineBasicMaterial ref={edgeMat} color="#98dfd0" transparent opacity={0.9} toneMapped={false} />
       </lineSegments>
     </group>
   );

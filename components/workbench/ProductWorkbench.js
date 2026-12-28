@@ -569,7 +569,8 @@ export default function ProductWorkbench() {
   };
   useFocusHistory(focused, clearAllFocus);
   const loadRatio = roomLoadProgress.ready ? 1 : Math.max(0, Math.min(1, roomLoadProgress.loaded / Math.max(1, roomLoadProgress.total)));
-  const loadBlurPx = roomLoadProgress.ready ? 0 : Number(((1 - loadRatio) * 8).toFixed(2));
+  const loadPercent = Math.round(loadRatio * 100);
+  const loadBlurPx = roomLoadProgress.ready ? 0 : Number((Math.pow(1 - loadRatio, 0.85) * 18).toFixed(2));
   return <div ref={workbenchRef} className={styles.workbench} onKeyDown={handleWorkbenchKeyDown}>
     {roomLoadProgress.ready&&!tourActive&&!aimingPaper&&roomYearTransition==='idle'&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={!isMobile&&optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
       {sceneRestarting ? optimiseTarget.current ? 'Optimising…' : 'Restoring…' : optimised ? 'Optimised' : 'Optimise'}
@@ -594,8 +595,14 @@ export default function ProductWorkbench() {
         aria-valuemax={Math.max(1, roomLoadProgress.total)}
         aria-valuenow={roomLoadProgress.loaded}
       >
-        <div className={styles.roomLoadTrack} aria-hidden="true">
-          <div className={styles.roomLoadFill} style={{ width: `${Math.round((roomLoadProgress.loaded / Math.max(1, roomLoadProgress.total)) * 100)}%` }} />
+        <div className={styles.roomLoadHeader} aria-hidden="true">
+          <span className={styles.roomLoadTitle}>
+            {roomLoadProgress.loaded === 0 ? 'Preparing workspace' : 'Placing objects'}
+          </span>
+          <span className={styles.roomLoadPercent}>{loadPercent}%</span>
+        </div>
+        <div className={styles.roomLoadTrack} data-indeterminate={roomLoadProgress.loaded === 0 ? 'true' : undefined} aria-hidden="true">
+          <div className={styles.roomLoadFill} style={{ width: `${loadPercent}%` }} />
         </div>
       </div>
     )}
