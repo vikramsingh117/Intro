@@ -1,4 +1,4 @@
-// Verifies window-view wheel zoom progress stepping and 60% FOV magnification math.
+// Verifies window-view wheel zoom progress stepping and FOV magnification math.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -7,14 +7,14 @@ import {
   windowZoomFov,
 } from '../components/workbench/cameraZoom.mjs';
 
-test('windowZoomFov leaves base FOV untouched at 0 and magnifies by 60% at 1', () => {
+test('windowZoomFov leaves base FOV untouched at 0 and magnifies by WINDOW_MAX_ZOOM_SCALE at 1', () => {
   const baseFov = 45;
   assert.equal(windowZoomFov(baseFov, 0), baseFov);
 
   const zoomedFov = windowZoomFov(baseFov, 1);
   const magnification = Math.tan((baseFov * Math.PI) / 360) / Math.tan((zoomedFov * Math.PI) / 360);
   assert.ok(Math.abs(magnification - WINDOW_MAX_ZOOM_SCALE) < 1e-9);
-  assert.ok(Math.abs(magnification - 1.6) < 1e-9);
+  assert.ok(Math.abs(magnification - 2.85) < 1e-9);
 });
 
 test('stepWindowZoom eases smoothly toward any wheel target, settles cleanly, and respects reduced motion', () => {

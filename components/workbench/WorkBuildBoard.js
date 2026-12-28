@@ -4,12 +4,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, NearestFilter, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import InteractiveObject from './InteractiveObject';
 import useSwitchSound from './useSwitchSound';
+import { LEETCODE_SNAPSHOT } from '../../lib/leetcodeData.mjs';
 import { CENTERED_PROJECTOR, resistedPull } from './projectorMotion.mjs';
 import { drawWorkBoardIcon, WORK_BOARD_TILES, workBoardTileIndex } from './workBoardTiles.mjs';
 export const WORK_BOARD_TARGET=[1.5,2.35,-3.07];
 const PROJECTOR_POSITION=[1.5,5.1,1.25];
 const CEILING_Y=24.02;
-const contributions=[];
 const ACTIVITY_DAY=24*60*60*1000;
 const activityKey=value=>{
   const date=value?.date instanceof Date?value.date:value;
@@ -38,19 +38,6 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
   context.fillStyle=vignette;context.fillRect(0,0,768,576);
   if(detailTile==='github'){
     const github=WORK_BOARD_TILES[0];
-    drawWorkBoardIcon(context,github,48,34,74);
-    context.fillStyle='#d8c58e';context.font='bold 42px monospace';context.fillText('GITHUB / OPEN SOURCE',146,72);
-    context.fillStyle='#819687';context.font='18px monospace';context.fillText('SELECTED CONTRIBUTIONS · SAVED STATUS',148,99);
-    contributions.forEach((item,index)=>{
-      const y=130+index*126;
-      context.fillStyle='#0e1814';context.fillRect(48,y+8,672,102);
-      context.fillStyle=index%2?'#b9c8ae':'#d9d7c6';context.fillRect(40,y,672,102);
-      context.fillStyle='#20302a';context.font='bold 25px monospace';context.fillText(item.project.toUpperCase(),62,y+36);
-      context.font='17px monospace';context.fillText(item.title.toUpperCase().slice(0,58),62,y+67);
-      context.fillStyle=item.status==='Merged'?'#426c55':'#9a713c';context.fillRect(570,y+24,116,38);
-      context.fillStyle='#fff4cf';context.font='bold 17px monospace';context.fillText(item.status.toUpperCase(),590,y+49);
-    });
-    context.fillStyle='#819687';context.font='16px monospace';context.fillText('STATUSES ARE SAVED SNAPSHOTS · NOT LIVE GITHUB DATA',48,536);
     context.fillStyle='#182a24';context.fillRect(18,18,732,530);
     drawWorkBoardIcon(context,github,46,30,70);
     context.fillStyle='#d8c58e';context.font='bold 40px monospace';context.fillText('GITHUB / ACTIVITY',142,68);
@@ -116,23 +103,22 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
     const leetcode=WORK_BOARD_TILES[1];
     drawWorkBoardIcon(context,leetcode,48,30,76);
     context.fillStyle='#d8c58e';context.font='bold 40px monospace';context.fillText('LEETCODE / SNAPSHOT',148,70);
-    context.fillStyle='#819687';context.font='18px monospace';context.fillText('VIKRAMANDANSHU · SAVED PROFILE METRICS',148,98);
-    const stats=[['SOLVED','600 / 4,110'],['CONTEST RATING','1,471'],['PROFILE RANK','190,208'],['TOP','54.42%']];
+    context.fillStyle='#819687';context.font='18px monospace';context.fillText(`${LEETCODE_SNAPSHOT.username.toUpperCase()} · SAVED PROFILE METRICS`,148,98);
+    const stats=[['SOLVED',`${LEETCODE_SNAPSHOT.solved} / ${LEETCODE_SNAPSHOT.total.toLocaleString('en-US')}`],['CONTEST RATING',LEETCODE_SNAPSHOT.contestRating],['PROFILE RANK',LEETCODE_SNAPSHOT.profileRank],['TOP',LEETCODE_SNAPSHOT.topPercent]];
     stats.forEach(([label,value],index)=>{
       const x=42+(index%2)*350,y=130+Math.floor(index/2)*112;
       context.fillStyle='#20382e';context.fillRect(x,y,326,92);
       context.fillStyle='#8da291';context.font='16px monospace';context.fillText(label,x+20,y+28);
       context.fillStyle='#f1e8c9';context.font='bold 31px monospace';context.fillText(value,x+20,y+68);
     });
-    const difficulties=[['EASY',250,975,'#34b8ab'],['MEDIUM',330,2146,'#e8b443'],['HARD',20,989,'#df6563']];
-    difficulties.forEach(([label,solved,total,color],index)=>{
+    LEETCODE_SNAPSHOT.difficulties.forEach(({label,solved,total,color},index)=>{
       const y=374+index*48;
-      context.fillStyle=color;context.font='bold 17px monospace';context.fillText(label,48,y+18);
+      context.fillStyle=color;context.font='bold 17px monospace';context.fillText(label.toUpperCase(),48,y+18);
       context.fillStyle='#16251f';context.fillRect(154,y,460,18);
-      context.fillStyle=color;context.fillRect(154,y,Math.max(8,460*solved/600),18);
+      context.fillStyle=color;context.fillRect(154,y,Math.max(8,460*solved/LEETCODE_SNAPSHOT.solved),18);
       context.fillStyle='#d9dccd';context.font='16px monospace';context.fillText(`${solved} / ${total}`,630,y+17);
     });
-    context.fillStyle='#819687';context.font='15px monospace';context.fillText('3 CONTESTS · 52 ACTIVE DAYS · 11 MAX STREAK · 5 BADGES',48,546);
+    context.fillStyle='#819687';context.font='15px monospace';context.fillText(`${LEETCODE_SNAPSHOT.attended} CONTESTS · ${LEETCODE_SNAPSHOT.pastYear.activeDays} ACTIVE DAYS · ${LEETCODE_SNAPSHOT.pastYear.maxStreak} MAX STREAK · ${LEETCODE_SNAPSHOT.badges} BADGES`,48,546);
   }else{
     context.fillStyle='#17261fcc';context.fillRect(28,24,712,76);
     context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('WORK / BUILD',54,73);
@@ -255,7 +241,7 @@ export default function WorkBuildBoard({ focused, keyboardFocused, registerRoomA
         lastAutoTileRef.current=next;
         return next;
       });
-    },5000);
+    },10000);
     return()=>window.clearInterval(timer);
   },[focused,powered]);
   useEffect(()=>{

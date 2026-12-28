@@ -5,14 +5,14 @@ export const TRAIN_MODEL_URL = '/models/train/optimized.gltf';
 export const CITY_DOWNLOAD_WEIGHT = 0.94;
 
 export const KNOWN_CITY_ASSET_BYTES = {
-  '/models/city/optimized.gltf': 7950,
+  '/models/city/optimized.gltf': 8346,
   '/models/city/optimized.bin': 87504,
   '/models/city/optimized/Background_Night_Buildings_baseColor.webp': 228856,
   '/models/city/optimized/Background_Night_Buildings_clearcoat.webp': 76432,
   '/models/city/optimized/Background_Night_Buildings_emissive.webp': 225198,
   '/models/city/optimized/Background_Night_Buildings_metallicRoughness.webp': 122974,
   '/models/city/optimized/Background_Night_Buildings_normal.webp': 220768,
-  '/models/train/optimized.gltf': 12156,
+  '/models/train/optimized.gltf': 12762,
   '/models/train/optimized.bin': 560656,
   '/models/train/optimized/material_baseColor.webp': 124092,
 };

@@ -7,6 +7,7 @@ import GuidedTourOverlay from './GuidedTourOverlay';
 import { UPLIANCE_WORK } from './uplianceWork';
 import Link from 'next/link';
 import useFocusHistory from './useFocusHistory';
+import useRoomFocus from './useRoomFocus';
 import dynamic from 'next/dynamic';
 import { preloadAboutJourney } from './loadAboutJourney';
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import { CELEBRATION_MS } from './basketball.mjs';
 import { initialPaperInventory, consumePaper, refillPage, STARTING_PAPER_COUNT } from './paperInventoryState.mjs';
 import RoomHoverLabel, { useRoomHoverStore } from './RoomHoverLabel';
 import DesktopZoomControl from './DesktopZoomControl';
-import { NOTEBOOK_PAGES, notebookPagesForYear } from './notebookPages';
+import { notebookPagesForYear } from './notebookPages';
 import { nextNotebookPage } from './notebookPaper.mjs';
 import { CITY_SETTINGS_BY_YEAR, DEFAULT_CITY_SETTINGS } from './citySettings';
 import { DEFAULT_BRIDGE_SETTINGS } from './DistantBridge';
@@ -103,17 +104,6 @@ export default function ProductWorkbench() {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-  useEffect(() => {
-    const requested = consumeTourRequest();
-    if (requested) {
-      window.clearTimeout(tourCloseTimer.current);
-      setNotebookOpen(false);
-      setNotebookPage(0);
-      setTourClosing(false);
-      setTourActive(true);
-      setTourPaused(false);
-    }
-  }, [consumeTourRequest]);
   const toggleTourPause = useCallback(() => {
     if (tourClosing) return;
     setTourPaused(prev => {
@@ -257,10 +247,6 @@ export default function ProductWorkbench() {
   const citySettings=CITY_SETTINGS_BY_YEAR[roomYear]||DEFAULT_CITY_SETTINGS;
   const bridgeSettings = DEFAULT_BRIDGE_SETTINGS;
   const notebookPages=notebookPagesForYear(roomYear);
-  const [notebookOpen,setNotebookOpen] = useState(false);
-  const [notebookLoaded,setNotebookLoaded] = useState(false);
-  const [notebook,setNotebook] = useState(false);
-  const [notebookPage,setNotebookPage] = useState(0);
   const [tornPages,setTornPages] = useState([]);
   const [paperInventory,setPaperInventory] = useState(initialPaperInventory);
   const heldPaper = paperInventory[0] || null;
@@ -281,6 +267,43 @@ export default function ProductWorkbench() {
   }, []);
   const paperControls = useRef(null);
   const paperSequence = useRef(STARTING_PAPER_COUNT);
+  const hoverStore = useRoomHoverStore();
+  const setHoverLabel = hoverStore.setLabel;
+  const [cityReady,setCityReady] = useState(false);
+  const roomActions = useRef(new Map());
+  const registerRoomAction = useCallback((id,action)=>{
+    roomActions.current.set(id,action);
+    return ()=>{if(roomActions.current.get(id)===action)roomActions.current.delete(id);};
+  },[]);
+  const enterButton = useRef(null);
+  const {
+    focused, returnFocus, notebookText, windowBack, desktopRef, exitButton, uplianceBack,
+    photoDismiss, workBoardDismiss, uplianceReturnToMonitor, notebookReturnToMonitor,
+    windowReturnToMonitor, workBoardReturnToMonitor,
+    notebookOpen, setNotebookOpen, notebook, setNotebook, notebookPage, setNotebookPage,
+    upliance, setUpliance, upliancePage, setUpliancePage, uplianceArrived, setUplianceArrived,
+    photo, setPhoto, workBoard, setWorkBoard, workBoardTile, workBoardOpenDetail,
+    workBoardDetail, setWorkBoardDetail, outside, setOutside, entered, setEntered, desktop, setDesktop,
+    roomResetKey, openNotebook, openMonitor, openWindow, openPhoto, closePhoto,
+    openWorkBoard, closeWorkBoard, leaveNotebook, leave, closeUpliance,
+    openUplianceFromWorkBoard, openUplianceFromMonitor, openNotebookFromMonitor,
+    openNotesFromMonitor, openWindowFromMonitor, openWorkBoardFromMonitor,
+    selectWorkBoardTile, leaveWindow, zoomOutOfFocus, clearAllFocus, rememberFocus,
+  } = useRoomFocus({
+    cityReady, aimingPaper, stickyNotes, setWearingGlasses, setHoverLabel,
+    roomActions, enterButton, noteEditorRef,
+  });
+  useEffect(() => {
+    const requested = consumeTourRequest();
+    if (requested) {
+      window.clearTimeout(tourCloseTimer.current);
+      setNotebookOpen(false);
+      setNotebookPage(0);
+      setTourClosing(false);
+      setTourActive(true);
+      setTourPaused(false);
+    }
+  }, [consumeTourRequest, setNotebookOpen, setNotebookPage]);
   const tearPage = (page = notebookPage) => {
     if (!notebook || page !== notebookPage || tornPages.includes(page)) return;
     setTornPages(pages => [...pages, page]);
@@ -297,33 +320,6 @@ export default function ProductWorkbench() {
   useEffect(() => {
     if (aimingPaper && !paperInventory.length) setAimingPaper(false);
   }, [aimingPaper, paperInventory.length]);
-  const hoverStore = useRoomHoverStore();
-  const setHoverLabel = hoverStore.setLabel;
-  const notebookText = useRef(null), returnFocus = useRef(null);
-  const [cityReady,setCityReady] = useState(false);
-  const windowBack = useRef(null);
-  const desktopRef = useRef(null);
-  const [upliance,setUpliance] = useState(null);
-  const [upliancePage,setUpliancePage] = useState(0);
-  const [uplianceArrived,setUplianceArrived] = useState(false);
-  const uplianceBack=useRef(null);
-  const uplianceReturnToMonitor=useRef(false);
-  const notebookReturnToMonitor=useRef(false);
-  const notesReturnToMonitor=useRef(false);
-  const windowReturnToMonitor=useRef(false);
-  const monitorReturnFocus=useRef(null);
-  useEffect(()=>{if(uplianceArrived&&upliance)uplianceBack.current?.focus();},[uplianceArrived,upliance]);
-  const [photo,setPhoto] = useState(false);
-  const photoDismiss = useRef(null);
-  useEffect(() => { if(photo) photoDismiss.current?.focus(); }, [photo]);
-  const [workBoard,setWorkBoard]=useState(false);
-  const [workBoardTile,setWorkBoardTile]=useState(null);
-  const [workBoardOpenDetail,setWorkBoardOpenDetail]=useState(null);
-  const [workBoardDetail,setWorkBoardDetail]=useState(null);
-  const workBoardReturnToMonitor=useRef(false);
-  const workBoardDismiss=useRef(null);
-  useEffect(()=>{if(workBoard)workBoardDismiss.current?.focus();},[workBoard]);
-  const [outside,setOutside] = useState(false);
   const [lampOn,setLampOn] = useState(true);
   const [ceilingOn,setCeilingOn] = useState(true);
   const [radioPlaying,setRadioPlaying] = useState(false);
@@ -332,73 +328,12 @@ export default function ProductWorkbench() {
     setRadioPlaying(playing);
     setMusicPlaying(playing&&allowMascot);
   },[]);
-  const [entered,setEntered] = useState(false);
-  const [desktop,setDesktop] = useState(false);
-  const [roomResetKey,setRoomResetKey] = useState(0);
   const [keyboardObject,setKeyboardObject] = useState(-1);
-  const roomActions = useRef(new Map());
-  const registerRoomAction = useCallback((id,action)=>{
-    roomActions.current.set(id,action);
-    return ()=>{if(roomActions.current.get(id)===action)roomActions.current.delete(id);};
-  },[]);
   const activeRoomObjects=roomYearFor(roomYear).objects;
   const [reduced,setReduced] = useState(true);
   reducedRef.current = reduced;
-  const enterButton = useRef(null), exitButton = useRef(null);
   useEffect(() => { const q=matchMedia('(prefers-reduced-motion: reduce)'); const update=()=>setReduced(q.matches); update(); q.addEventListener('change',update); return ()=>q.removeEventListener('change',update); },[]);
-  useEffect(() => {
-    if (!desktop) return;
-    const target = monitorReturnFocus.current;
-    monitorReturnFocus.current = null;
-    if (target?.isConnected) target.focus({preventScroll:true});
-    else exitButton.current?.focus();
-  },[desktop]);
-  useEffect(() => { if(outside) windowBack.current?.focus(); },[outside]);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('cozy-notebook') || 'null');
-      if(saved && Number.isInteger(saved.page) && saved.page>=0 && saved.page<NOTEBOOK_PAGES.length) {
-        setNotebookPage(saved.page); setNotebookOpen(saved.open===true);
-      }
-    } catch {}
-    setNotebookLoaded(true);
-  }, []);
-  useEffect(() => {
-    if(!notebookLoaded) return;
-    try { localStorage.setItem('cozy-notebook',JSON.stringify({open:notebookOpen,page:notebookPage})); } catch {}
-  }, [notebookLoaded, notebookOpen, notebookPage]);
-  const rememberFocus = () => { returnFocus.current = document.activeElement; setHoverLabel(''); };
-  const restoreFocus = () => requestAnimationFrame(() => {
-    const target = returnFocus.current;
-    if (target?.isConnected && target !== document.body) target.focus(); else enterButton.current?.focus();
-  });
-  const openNotebook = () => { if(photo || workBoard || entered || outside || notebook || upliance) return; rememberFocus(); setNotebookOpen(true); setNotebook(true); };
-  const openMonitor = () => { if(photo || workBoard || entered || outside || notebook || upliance) return; rememberFocus(); setWearingGlasses(false); setEntered(true); };
-  const openWindow = () => {
-    if(!cityReady) { window.dispatchEvent(new CustomEvent('cursor-loading-pulse')); return; }
-    if(photo || workBoard || entered || outside || notebook || upliance) return;
-    rememberFocus(); setOutside(true);
-  };
-  const openPhoto = () => { if(photo || workBoard || entered || outside || notebook || upliance || stickyNotes.editor || stickyNotes.placing) return; rememberFocus(); setPhoto(true); };
-  const closePhoto = () => { setPhoto(false); restoreFocus(); };
-  const openWorkBoard=()=>{if(photo||workBoard||entered||outside||notebook||upliance||aimingPaper)return;rememberFocus();setWorkBoardOpenDetail(null);setWorkBoardTile(null);setWorkBoard(true);};
-  const closeWorkBoard=()=>{
-    const returnToMonitor=workBoardReturnToMonitor.current;
-    workBoardReturnToMonitor.current=false;setWorkBoard(false);setWorkBoardTile(null);setWorkBoardOpenDetail(null);
-    if(returnToMonitor){setDesktop(false);setEntered(true);}
-    else restoreFocus();
-  };
-  const leaveNotebook = () => {
-    const returnToMonitor = notebookReturnToMonitor.current;
-    notebookReturnToMonitor.current = false;
-    setNotebook(false);
-    if (returnToMonitor) { setDesktop(false); setEntered(true); }
-    else restoreFocus();
-  };
-  useEffect(() => { if(notebook) notebookText.current?.focus(); }, [notebook]);
-  const leave = () => { setDesktop(false); setEntered(false); setRoomResetKey(value=>value+1); restoreFocus(); };
   useTrackedState({roomYear,photo,workBoard,monitor:entered,window:outside,notebook,notebookPage:notebook?notebookPage:'closed',upliance:!!upliance,upliancePage:upliance?upliancePage:'closed',lamp:lampOn,glasses:wearingGlasses?`${GLASSES_NUMBERS[glassesLens]||1}:${glassesLens}`:false,noteEditor:!!stickyNotes.editor,notePlacement:!!stickyNotes.placing});
-  const focused=!!(photo||workBoard||entered||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
   const [scrollHintPhase,setScrollHintPhase]=useState('visible');
   const [scrollHintPositioned,setScrollHintPositioned]=useState(false);
   const [mouseIdle,setMouseIdle]=useState(false);
@@ -609,7 +544,7 @@ export default function ProductWorkbench() {
       return rect&&rect.width?{x:rect.left+rect.width/2,y:rect.top+rect.height/2,element:el}:null;
     }
     return null;
-  },[guideStep]);
+  },[guideStep, desktopRef]);
   const shadowGuideActive=currentGuideReady&&guideDelayDone&&!!guideOrigin;
   useEffect(() => {
     if (paperInventory.length || lastFlickAt === null || tearHintShown.current) return;
@@ -627,14 +562,7 @@ export default function ProductWorkbench() {
       } else enterButton.current?.focus({ preventScroll: true });
     }, Math.max(0, 3000 - (performance.now() - lastFlickAt)));
     return () => clearTimeout(timer);
-  }, [paperInventory.length,lastFlickAt,focused,tornPages,notebookPages]);
-  const closeUpliance=()=>{
-    const returnToMonitor=uplianceReturnToMonitor.current;
-    uplianceReturnToMonitor.current=false;
-    setUpliance(null);setUplianceArrived(false);
-    if(returnToMonitor){setDesktop(false);setEntered(true);}
-    restoreFocus();
-  };
+  }, [paperInventory.length,lastFlickAt,focused,tornPages,notebookPages,returnFocus,setNotebookPage,setNotebookOpen,setNotebook]);
   const availableRoomObjects=ROOM_OBJECTS.filter(object=>activeRoomObjects.includes(object.id)).map(object=>object.id==='window'?{...object,label:cityReady?WINDOW_LABELS[roomYear]:'Window · loading city…'}:object);
   const keyboardTarget=keyboardObject>=0?availableRoomObjects[keyboardObject]:null;
   useEffect(()=>{if(!focused&&keyboardTarget)setHoverLabel(keyboardTarget.label);},[focused,keyboardTarget,setHoverLabel]);
@@ -653,73 +581,6 @@ export default function ProductWorkbench() {
     else if(id==='window')openWindow();
     else if(id==='notebook')openNotebook();
     else roomActions.current.get(id)?.();
-  };
-  const openUplianceFromWorkBoard=()=>{
-    const fromMonitor=workBoardReturnToMonitor.current;
-    workBoardReturnToMonitor.current=false;
-    uplianceReturnToMonitor.current=fromMonitor;
-    setWorkBoard(false);setWorkBoardTile(null);setHoverLabel('');
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      roomActions.current.get('upliance')?.();
-    }));
-  };
-  const openUplianceFromMonitor=()=>{
-    monitorReturnFocus.current=document.activeElement;
-    uplianceReturnToMonitor.current=true;
-    setDesktop(false);setEntered(false);setHoverLabel('');
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      enterButton.current?.focus({preventScroll:true});
-      roomActions.current.get('upliance')?.();
-    }));
-  };
-  const openNotebookFromMonitor=()=>{
-    monitorReturnFocus.current=document.activeElement;
-    notebookReturnToMonitor.current=true;
-    setDesktop(false);setEntered(false);setHoverLabel('');
-    setNotebookOpen(true);setNotebook(true);
-  };
-  const openNotesFromMonitor=(note=null)=>{
-    monitorReturnFocus.current=document.activeElement;
-    notesReturnToMonitor.current=true;
-    setDesktop(false);setEntered(false);setHoverLabel('');
-    stickyNotes.edit(note);
-    requestAnimationFrame(()=>requestAnimationFrame(()=>noteEditorRef.current?.querySelector('textarea')?.focus({preventScroll:true})));
-  };
-  const openWindowFromMonitor=()=>{
-    if(!cityReady){window.dispatchEvent(new CustomEvent('cursor-loading-pulse'));return;}
-    monitorReturnFocus.current=document.activeElement;
-    windowReturnToMonitor.current=true;
-    setDesktop(false);setEntered(false);setHoverLabel('');setOutside(true);
-  };
-  const openWorkBoardFromMonitor=(id,openDetail=false)=>{
-    monitorReturnFocus.current=document.activeElement;
-    workBoardReturnToMonitor.current=true;
-    setWorkBoardOpenDetail(openDetail?id:null);
-    setWorkBoardTile(id);setDesktop(false);setEntered(false);setHoverLabel('');setWorkBoard(true);
-  };
-  const selectWorkBoardTile=id=>{
-    setWorkBoardTile(id);
-    if(!workBoardReturnToMonitor.current)return;
-    workBoardReturnToMonitor.current=false;
-    setWorkBoardOpenDetail(null);
-    setWorkBoardDetail({id,at:Date.now()});setWorkBoard(false);setDesktop(false);setEntered(true);
-  };
-  const leaveWindow=()=>{
-    const returnToMonitor=windowReturnToMonitor.current;
-    windowReturnToMonitor.current=false;
-    workBoardReturnToMonitor.current=false;
-    setOutside(false);
-    if(returnToMonitor){setDesktop(false);setEntered(true);}
-    else restoreFocus();
-  };
-  const zoomOutOfFocus=()=>{
-    if(photo)closePhoto();
-    else if(workBoard)closeWorkBoard();
-    else if(upliance)closeUpliance();
-    else if(stickyNotes.editor||stickyNotes.placing)stickyNotes.cancel();
-    else if(notebook)leaveNotebook();
-    else if(outside)leaveWindow();
-    else if(entered)leave();
   };
   const zoomOutOfFocusRef=useRef(zoomOutOfFocus);
   zoomOutOfFocusRef.current=zoomOutOfFocus;
@@ -810,11 +671,6 @@ export default function ProductWorkbench() {
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     return () => window.removeEventListener('wheel', onWheel, { capture: true });
   }, [tourActive]);
-  useEffect(()=>{
-    if(!notesReturnToMonitor.current || stickyNotes.editor || stickyNotes.placing)return;
-    notesReturnToMonitor.current=false;
-    setDesktop(false);setEntered(true);
-  },[stickyNotes.editor,stickyNotes.placing]);
   const toggleRadioFromMonitor=()=>{roomActions.current.get('radio')?.();};
   const requestRoomYear=year=>{
     if(tourActive)return;
@@ -864,15 +720,7 @@ export default function ProductWorkbench() {
     if(event.key==='Enter'||event.key===' '){event.preventDefault();activateRoomObject();return;}
     if(event.key==='Escape'&&keyboardObject>=0){event.preventDefault();setKeyboardObject(-1);setHoverLabel('');}
   };
-  useFocusHistory(focused,()=>{
-    uplianceReturnToMonitor.current=false;
-    notebookReturnToMonitor.current=false;
-    notesReturnToMonitor.current=false;
-    windowReturnToMonitor.current=false;
-    monitorReturnFocus.current=null;
-    setPhoto(false);setWorkBoard(false);setDesktop(false);setEntered(false);setOutside(false);setNotebook(false);
-    setUpliance(null);setUplianceArrived(false);stickyNotes.cancel(true);restoreFocus();
-  });
+  useFocusHistory(focused, clearAllFocus);
   const loadRatio = roomLoadProgress.ready ? 1 : Math.max(0, Math.min(1, roomLoadProgress.loaded / Math.max(1, roomLoadProgress.total)));
   const loadBlurPx = roomLoadProgress.ready ? 0 : Number(((1 - loadRatio) * 8).toFixed(2));
   return <div ref={workbenchRef} className={styles.workbench} onKeyDown={handleWorkbenchKeyDown}>
@@ -927,7 +775,7 @@ export default function ProductWorkbench() {
       <article aria-live="polite" className={styles.screenReaderOnly}><h2>{UPLIANCE_WORK[upliancePage].title}</h2><p>{UPLIANCE_WORK[upliancePage].lines.join(' ')}</p></article>
     </div>}
     {photo && <button ref={photoDismiss} type="button" className={styles.photoDismiss} onClick={closePhoto} aria-label="Close photo and return to desk" />}
-    {workBoard && <button ref={workBoardDismiss} type="button" className={styles.journeyRoomBack} onClick={closeWorkBoard}>{workBoardReturnToMonitor.current?'× Back to About Me':'← Back to desk'}</button>}
+    {workBoard && <button ref={workBoardDismiss} type="button" className={`${styles.roomBackLink} ${styles.roomBackTopLeft}`} onClick={closeWorkBoard}>{workBoardReturnToMonitor.current?'× BACK TO ABOUT ME':'← BACK TO DESK'}</button>}
     {outside && <div className={styles.subwayToolbar}><button ref={windowBack} className={styles.roomBackLink} onClick={leaveWindow}>{windowReturnToMonitor.current?'× BACK TO ABOUT ME':'← BACK TO DESK'}</button></div>}
     {notebook && <>
       {!tourActive && <button className={`${styles.roomBackLink} ${notebookReturnToMonitor.current ? styles.roomBackTopRight : styles.roomBackTopLeft}`} onClick={leaveNotebook}>{notebookReturnToMonitor.current ? '× BACK TO ABOUT ME' : '← BACK TO DESK'}</button>}

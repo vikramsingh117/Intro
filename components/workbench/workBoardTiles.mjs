@@ -1,4 +1,6 @@
 // Shared Work / Build tile metadata and pixel marks keep the 2D room and 3D projection visually identical.
+import { LEETCODE_SNAPSHOT } from '../../lib/leetcodeData.mjs';
+
 export const WORK_BOARD_TILES = [
   { id:'github', title:'GITHUB', detail:'OPEN SOURCE', summary:'REPOSITORIES  /  SELECTED CONTRIBUTIONS', color:'#d9d7c6', ink:'#20302a', worldOffset:[-1.246,.5], iconGrid:24, icon:[
     // Octocat silhouette: pointed ears, broad head, tapered body, feet, and curling tail.
@@ -7,7 +9,7 @@ export const WORK_BOARD_TILES = [
     [9,17,4,4],[15,16,3,5],[8,21,6,2],[14,21,6,2],
     [3,14,4,1],[2,13,3,1],[1,14,3,2],[2,16,3,1],[3,17,3,1],[4,18,5,2],[6,20,4,1],
   ]},
-  { id:'leetcode', title:'LEETCODE', detail:'600 SOLVED', summary:'ALGORITHMS  /  SAVED PROFILE SNAPSHOT', color:'#e4dfd4', ink:'#242923', worldOffset:[1.138,.5], iconGrid:24, icon:[
+  { id:'leetcode', title:'LEETCODE', detail:`${LEETCODE_SNAPSHOT.solved} SOLVED`, summary:'ALGORITHMS  /  SAVED PROFILE SNAPSHOT', color:'#e4dfd4', ink:'#242923', worldOffset:[1.138,.5], iconGrid:24, icon:[
     // LeetCode's open angular loop with its distinct horizontal gray terminal.
     [9,2,5,2,'#f5a623'],[7,3,4,2,'#f5a623'],[5,5,4,2,'#f5a623'],[3,7,4,3,'#f5a623'],
     [2,10,4,4,'#f5a623'],[3,14,4,3,'#f5a623'],[5,17,4,2,'#f5a623'],[7,19,5,2,'#f5a623'],
