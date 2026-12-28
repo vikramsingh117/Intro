@@ -7,7 +7,8 @@ import { Canvas, events as createPointerEvents, useLoader, useThree } from '@rea
 import { AdaptivePerformanceDpr, DynamicMotionDpr, FirstRoomFrame, FpsMeter } from './PerformanceDpr';
 import MonitorProjection from './MonitorProjection';
 import RoomCameraRig from './RoomCameraRig';
-import CityExterior, { NightEffects } from './CityExterior';
+import CityExterior from './CityExterior';
+import NightEffects from './NightEffects';
 import { CityGLTFLoader, preloadCityBundle, TRAIN_MODEL_URL } from './cityLoader';
 import PhotoFrame from './PhotoFrame';
 import Notebook from './Notebook';
@@ -66,7 +67,87 @@ function MonitorBounceLight({ desktop, roomYear, optimised }) {
     />
   );
 }
-export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = false, onRestartReady, onRoomLoadProgress, paperInventory, onPickUpPaper, basketScore, celebrating, onBasket, photo, onPhotoOpen, workBoard, workBoardTile, workBoardOpenDetail=null, onWorkBoardOpen, onWorkBoardTileSelect, onOpenUplianceFromWorkBoard, projectorState, onProjectorChange, onPlaybackChange, onCeilingPowerChange, onNotebookTear, onPaperMotionChange, aimingPaper, heldPaper, paperControls, onPaperThrown, tornPages, keyboardTarget, registerRoomAction, upliance, upliancePage, uplianceArrived, uplianceControlsRef, onUplianceArrive, onUplianceSelect, propPlacement, glassesPlacement, stickyNotePlacement, lensSettings, entered, reduced, onEnter, onArrive, lampOn, onLampToggle, onWindowSelect, windowZoomControls, outside, cityReady=false, onCityReady, onOutsideArrivedChange, onSceneScreensReady, tourCameraRef, tourActive=false, tourPaused=false, tourCatWakeToken=0, tourHoldCatOnUpliance=false, tourHoldCatBeforeMonitor=false, tourUplianceHovered=false, onCatStateChange, desktopRef, desktop, notebook, notebookPage, onNotebookOpen, onHover, notebookOpen, onNotebookPageChange, onNotebookExit, citySettings, bridgeSettings, wearingGlasses, glassesLens, glassesLeaving, onWearGlasses, stickyNotes, noteEditorRef, roomResetKey }) {
+export default function MonitorScene({
+  roomYear = DEFAULT_ROOM_YEAR,
+  optimised = false,
+  onRestartReady,
+  onRoomLoadProgress,
+  paperInventory,
+  onPickUpPaper,
+  basketScore,
+  celebrating,
+  onBasket,
+  photo,
+  onPhotoOpen,
+  workBoard,
+  workBoardTile,
+  workBoardOpenDetail = null,
+  onWorkBoardOpen,
+  onWorkBoardTileSelect,
+  onOpenUplianceFromWorkBoard,
+  projectorState,
+  onProjectorChange,
+  onPlaybackChange,
+  onCeilingPowerChange,
+  onNotebookTear,
+  onPaperMotionChange,
+  aimingPaper,
+  heldPaper,
+  paperControls,
+  onPaperThrown,
+  tornPages,
+  keyboardTarget,
+  registerRoomAction,
+  upliance,
+  upliancePage,
+  uplianceArrived,
+  uplianceControlsRef,
+  onUplianceArrive,
+  onUplianceSelect,
+  propPlacement,
+  glassesPlacement,
+  stickyNotePlacement,
+  lensSettings,
+  entered,
+  reduced,
+  onEnter,
+  onArrive,
+  lampOn,
+  onLampToggle,
+  onWindowSelect,
+  windowZoomControls,
+  outside,
+  cityReady = false,
+  onCityReady,
+  onOutsideArrivedChange,
+  onSceneScreensReady,
+  tourCameraRef,
+  tourActive = false,
+  tourPaused = false,
+  tourCatWakeToken = 0,
+  tourHoldCatOnUpliance = false,
+  tourHoldCatBeforeMonitor = false,
+  tourUplianceHovered = false,
+  onCatStateChange,
+  desktopRef,
+  desktop,
+  notebook,
+  notebookPage,
+  onNotebookOpen,
+  onHover,
+  notebookOpen,
+  onNotebookPageChange,
+  onNotebookExit,
+  citySettings,
+  bridgeSettings,
+  wearingGlasses,
+  glassesLens,
+  glassesLeaving,
+  onWearGlasses,
+  stickyNotes,
+  noteEditorRef,
+  roomResetKey,
+}) {
   const { sceneReady } = useAfterHoursTransition();
   const effectiveYear = tourActive ? '2026' : roomYear;
   const initialRevealTriggered = useRef(false);
@@ -202,8 +283,47 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
       <Radio visible={showObject('radio')} deferAutoplay={tourActive || !screensReady} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/>
     </ModelSlot>
     {showObject('photo') && (mountWave >= 1 ? <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover} onReady={() => markModelLoaded('photo')}/> : <ModelBoundaryBox position={[4.25, -0.92, -0.65]} size={[0.95, 1.1, 0.25]} reduced={reduced}/>)}
-    <RoomCameraRig paperOrbit={paperOrbit} photo={photo} workBoard={workBoard} projectorState={projectorState} pauseCamera={aimingPaper} tourCameraRef={tourCameraRef} tourActive={tourActive} tourPaused={tourPaused} {...{upliance,onUplianceArrive,entered,outside,windowZoomControls,notebook,citySettings,reduced,onArrive,roomResetKey}} onOutsideArrive={markOutsideArrived} noteMode={stickyNotes.editor ? (stickyNotes.editor.id?'read':'write') : stickyNotes.placing?'wall':null} noteX={stickyNotes.editor?.x} noteY={stickyNotes.editor?.y} notePlacement={stickyNotePlacement} interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}/>
-    {mountWave >= 1 && currentRoom && <Suspense fallback={null}><PaperBalls reduced={reduced} orbitControls={paperOrbit} onScore={onBasket} onMotionChange={onPaperMotionChange} aiming={aimingPaper} heldPaper={heldPaper} controls={paperControls} onThrown={onPaperThrown} canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}/></Suspense>}
+    <RoomCameraRig
+      paperOrbit={paperOrbit}
+      photo={photo}
+      workBoard={workBoard}
+      projectorState={projectorState}
+      pauseCamera={aimingPaper}
+      tourCameraRef={tourCameraRef}
+      tourActive={tourActive}
+      tourPaused={tourPaused}
+      upliance={upliance}
+      onUplianceArrive={onUplianceArrive}
+      entered={entered}
+      outside={outside}
+      windowZoomControls={windowZoomControls}
+      notebook={notebook}
+      citySettings={citySettings}
+      reduced={reduced}
+      onArrive={onArrive}
+      roomResetKey={roomResetKey}
+      onOutsideArrive={markOutsideArrived}
+      noteMode={stickyNotes.editor ? (stickyNotes.editor.id ? 'read' : 'write') : stickyNotes.placing ? 'wall' : null}
+      noteX={stickyNotes.editor?.x}
+      noteY={stickyNotes.editor?.y}
+      notePlacement={stickyNotePlacement}
+      interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}
+    />
+    {mountWave >= 1 && currentRoom && (
+      <Suspense fallback={null}>
+        <PaperBalls
+          reduced={reduced}
+          orbitControls={paperOrbit}
+          onScore={onBasket}
+          onMotionChange={onPaperMotionChange}
+          aiming={aimingPaper}
+          heldPaper={heldPaper}
+          controls={paperControls}
+          onThrown={onPaperThrown}
+          canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        />
+      </Suspense>
+    )}
     <ModelSlot id="basketball-hoop" active={currentRoom} mounted={mountWave >= 2} position={[-7.85, 2.55, -2.02]} rotation={[0, -92 * Math.PI / 180, 0]} size={[2.25, 1.85, 0.9]} reduced={reduced} onReady={markModelLoaded}>
       <BasketballHoop/>
     </ModelSlot>
@@ -226,14 +346,108 @@ export default function MonitorScene({ roomYear=DEFAULT_ROOM_YEAR, optimised = f
     <ModelSlot id="pascal" active={currentRoom} mounted={mountWave >= 2} position={[pascalPos.x, pascalPos.y + 0.55, pascalPos.z]} rotation={[0, pascalPos.rotation * Math.PI / 180, 0]} size={[1.2, 1.1, 1.2]} reduced={reduced} onReady={markModelLoaded}>
       <Pascal placement={propPlacement?.pascal}/>
     </ModelSlot>
-    {currentRoom && (mountWave >= 1 ? <DeskCat interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} outside={outside} optimised={optimised} reduced={reduced} onHover={onHover} tourPaused={tourPaused} tourWakeToken={tourCatWakeToken} holdOnUpliance={tourHoldCatOnUpliance} holdBeforeMonitor={tourHoldCatBeforeMonitor} onStateChange={onCatStateChange} onReady={() => markModelLoaded('desk-cat')}/> : <ModelBoundaryBox position={[3.15, -0.96, 1.18]} size={[1.05, 1.05, 0.25]} reduced={reduced}/>)}
+    {currentRoom && (mountWave >= 1 ? (
+      <DeskCat
+        interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        outside={outside}
+        optimised={optimised}
+        reduced={reduced}
+        onHover={onHover}
+        tourPaused={tourPaused}
+        tourWakeToken={tourCatWakeToken}
+        holdOnUpliance={tourHoldCatOnUpliance}
+        holdBeforeMonitor={tourHoldCatBeforeMonitor}
+        onStateChange={onCatStateChange}
+        onReady={() => markModelLoaded('desk-cat')}
+      />
+    ) : (
+      <ModelBoundaryBox position={[3.15, -0.96, 1.18]} size={[1.05, 1.05, 0.25]} reduced={reduced} />
+    ))}
     <ModelSlot id="upliance" active={currentRoom} mounted={mountWave >= 3} position={[upliancePos.x, upliancePos.y + 0.75, upliancePos.z]} size={[1.45, 1.5, 1.45]} reduced={reduced} onReady={markUplianceReady}>
-      <Upliance celebrating={celebrating} preloadArtwork={uplianceReady && cityLoadAllowed} onReady={markUplianceReady} keyboardFocused={keyboardTarget==='upliance'} tourHovered={tourUplianceHovered} registerRoomAction={registerRoomAction} controlsRef={uplianceControlsRef} focused={!!upliance} zoomComplete={uplianceArrived} workPage={upliancePage} onSelect={onUplianceSelect} placement={propPlacement?.upliance} reduced={reduced} interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing} onHover={onHover}/>
+      <Upliance
+        celebrating={celebrating}
+        preloadArtwork={uplianceReady && cityLoadAllowed}
+        onReady={markUplianceReady}
+        keyboardFocused={keyboardTarget === 'upliance'}
+        tourHovered={tourUplianceHovered}
+        registerRoomAction={registerRoomAction}
+        controlsRef={uplianceControlsRef}
+        focused={!!upliance}
+        zoomComplete={uplianceArrived}
+        workPage={upliancePage}
+        onSelect={onUplianceSelect}
+        placement={propPlacement?.upliance}
+        reduced={reduced}
+        interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        onHover={onHover}
+      />
     </ModelSlot>
-    {showObject('ceiling-light') && (mountWave >= 3 ? <CeilingLight optimised={optimised} fireflyHit={fireflyLightHit} onPowerChange={onCeilingPowerChange} basketScore={basketScore} reduced={reduced} onDragging={setLightDragging} interactive={!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing} keyboardFocused={keyboardTarget==='ceiling-light'} registerRoomAction={registerRoomAction} onHover={onHover} onReady={() => markModelLoaded('ceiling-light')}/> : <ModelBoundaryBox position={[6.8, 7.6, -0.45]} size={[2.2, 2.0, 2.2]} reduced={reduced}/>)}
-    <CozyRoom roomYear={effectiveYear} cityReady={cityReady} outside={outside} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} reduced={reduced} optimised={optimised} wearingGlasses={wearingGlasses} glassesPlacement={glassesPlacement} glassesLens={glassesLens} onWearGlasses={onWearGlasses} onWindowSelect={notebook ? onNotebookExit : onWindowSelect} onHover={onHover} />
-    {showObject('work-board') && <WorkBuildBoard focused={workBoard} selectedTile={workBoardTile} openDetailTile={workBoardOpenDetail} keyboardFocused={keyboardTarget==='work-board'} registerRoomAction={registerRoomAction} onSelect={onWorkBoardOpen} onTileSelect={onWorkBoardTileSelect} onOpenUpliance={onOpenUplianceFromWorkBoard} onHover={onHover} onDragging={setProjectorDragging} projectorState={projectorState} onProjectorChange={onProjectorChange}/>}
-    {screensReady && <InteractiveObject moving focused={keyboardTarget==='notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}><Notebook roomYear={effectiveYear} deferDoodles={tourActive} onImagesReady={markNotebookImagesReady} onTear={onNotebookTear} canTear={true} tornPages={tornPages} focused={notebook} open={notebookOpen} onPageChange={onNotebookPageChange} page={notebookPage} reduced={reduced} onOpen={onNotebookOpen} /></InteractiveObject>}
+    {showObject('ceiling-light') && (mountWave >= 3 ? (
+      <CeilingLight
+        optimised={optimised}
+        fireflyHit={fireflyLightHit}
+        onPowerChange={onCeilingPowerChange}
+        basketScore={basketScore}
+        reduced={reduced}
+        onDragging={setLightDragging}
+        interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        keyboardFocused={keyboardTarget === 'ceiling-light'}
+        registerRoomAction={registerRoomAction}
+        onHover={onHover}
+        onReady={() => markModelLoaded('ceiling-light')}
+      />
+    ) : (
+      <ModelBoundaryBox position={[6.8, 7.6, -0.45]} size={[2.2, 2.0, 2.2]} reduced={reduced} />
+    ))}
+    <CozyRoom
+      roomYear={effectiveYear}
+      cityReady={cityReady}
+      outside={outside}
+      keyboardTarget={keyboardTarget}
+      registerRoomAction={registerRoomAction}
+      reduced={reduced}
+      optimised={optimised}
+      wearingGlasses={wearingGlasses}
+      glassesPlacement={glassesPlacement}
+      glassesLens={glassesLens}
+      onWearGlasses={onWearGlasses}
+      onWindowSelect={notebook ? onNotebookExit : onWindowSelect}
+      onHover={onHover}
+    />
+    {showObject('work-board') && (
+      <WorkBuildBoard
+        focused={workBoard}
+        selectedTile={workBoardTile}
+        openDetailTile={workBoardOpenDetail}
+        keyboardFocused={keyboardTarget === 'work-board'}
+        registerRoomAction={registerRoomAction}
+        onSelect={onWorkBoardOpen}
+        onTileSelect={onWorkBoardTileSelect}
+        onOpenUpliance={onOpenUplianceFromWorkBoard}
+        onHover={onHover}
+        onDragging={setProjectorDragging}
+        projectorState={projectorState}
+        onProjectorChange={onProjectorChange}
+      />
+    )}
+    {screensReady && (
+      <InteractiveObject moving focused={keyboardTarget === 'notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}>
+        <Notebook
+          roomYear={effectiveYear}
+          deferDoodles={tourActive}
+          onImagesReady={markNotebookImagesReady}
+          onTear={onNotebookTear}
+          canTear={true}
+          tornPages={tornPages}
+          focused={notebook}
+          open={notebookOpen}
+          onPageChange={onNotebookPageChange}
+          page={notebookPage}
+          reduced={reduced}
+          onOpen={onNotebookOpen}
+        />
+      </InteractiveObject>
+    )}
     <ModelSlot id="keyboard" mounted={true} position={[1.5, -1.37, 1.12]} size={[2.45, 0.24, 0.95]} reduced={reduced} onReady={markModelLoaded}>
       <Keyboard/>
     </ModelSlot>

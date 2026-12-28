@@ -34,7 +34,11 @@ test('API enforces ownership, validates writes, and makes create retries idempot
     async deleteOne(filter){const doc=documents.get(filter._id);if(doc?.ownerHash!==filter.ownerHash)return {deletedCount:0};documents.delete(filter._id);return {deletedCount:1};},
   };
   let source=await readFile(new URL('../pages/api/wall-notes.js',import.meta.url),'utf8');
-  source=source.replace("import { wallNotesCollection } from '../../lib/mongodb';",'const wallNotesCollection=async()=>globalThis.wallNotesTestCollection;').replace("'../../lib/wall-notes.mjs'",JSON.stringify(new URL('../lib/wall-notes.mjs',import.meta.url).href));
+  source=source
+    .replace("import { wallNotesCollection } from '../../lib/mongodb';",'const wallNotesCollection=async()=>globalThis.wallNotesTestCollection;')
+    .replace("import { notifyStickyNote } from '../../lib/photo-notifications';",'const notifyStickyNote=async()=>{};')
+    .replace("'../../lib/database-time.mjs'",JSON.stringify(new URL('../lib/database-time.mjs',import.meta.url).href))
+    .replace("'../../lib/wall-notes.mjs'",JSON.stringify(new URL('../lib/wall-notes.mjs',import.meta.url).href));
   const {default:handler}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   const owner=crypto.randomUUID(),other=crypto.randomUUID(),id=crypto.randomUUID();
   async function request(method,body,token=owner){const res={code:200,setHeader(){},status(value){this.code=value;return this;},json(value){this.data=value;return this;}};await handler({method,body,headers:{'content-type':'application/json',...(token?{'x-note-owner':token}:{})},socket:{remoteAddress:'test'}},res);return res;}

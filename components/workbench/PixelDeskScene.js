@@ -432,8 +432,75 @@ export default function PixelDeskScene({ month, previousMonth = month, transitio
       </g></PixelItem>
       {layoutEditor&&activeLayout[selectedItem]&&<rect className={styles.pixelLayoutSelection} x={activeLayout[selectedItem].x} y={activeLayout[selectedItem].y} width={activeLayout[selectedItem].width} height={activeLayout[selectedItem].height} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
-    {graduationRoom&&wallNotes.map((note,index)=>{const {x,y}=pixelNotePosition(note);return <button key={`note-${note.id}`} ref={node=>{if(index===0)objectRefs.current.notes=node;}} data-analytics="semantic" className={styles.hotspot} disabled={transitioning||disabled} aria-label={`View sticky note ${index+1} on the wall`} onClick={()=>onSelect?.('notes',note)} style={{left:`${x/4.8}%`,top:`${y/2.4}%`,width:`${PIXEL_NOTE_AREA.size/4.8}%`,height:`${PIXEL_NOTE_AREA.size/2.4}%`}}><span>Sticky note</span></button>;})}
-    {objectsAt(month).filter(object=>{const item=OBJECT_ITEMS[object.id],projected=['github','leetcode','upliance-tile','office'].includes(object.id);return (!projected||pixelProjectorOn)&&(!item||!!activeLayout[item]);}).map(object => { const box=objectBoxAt(object,activeLayout),item=OBJECT_ITEMS[object.id],projected=['github','leetcode','upliance-tile','office'].includes(object.id),offsetX=projected?pixelProjectorOffset.x:0,offsetY=projected?pixelProjectorOffset.y:0,loadingWindow=object.id==='window'&&windowLoading; return <button {...(object.id === "ceiling" && !layoutEditor ? ceilingDrag : {})} data-analytics="semantic" data-ceiling-hotspot={object.id === "ceiling" ? true : undefined} data-guide-target={object.id === 'window' ? 'pixel-window' : undefined} data-cursor-loading={loadingWindow ? 'Loading…' : undefined} key={object.id} ref={node => { objectRefs.current[object.id] = node; }} className={styles.hotspot} disabled={transitioning || disabled} aria-label={object.id === 'lamp' ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}` : object.id === 'radio' ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}` : object.id === 'ceiling' ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}` : loadingWindow ? 'Window · loading city…' : `Explore ${object.label}`} aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined} title={layoutEditor&&item?`Edit ${item}`:loadingWindow?'Window · loading city…':object.label} onClick={() => layoutEditor&&item ? setSelectedItem(item) : onSelect?.(object.id)} style={{ touchAction: object.id === "ceiling" && !layoutEditor ? "none" : undefined, left: `${(box[0]+offsetX) / 4.8}%`, top: `${(box[1]+offsetY) / 2.4}%`, width: `${box[2] / 4.8}%`, height: `${box[3] / 2.4}%` }}><span>{loadingWindow ? 'Window · loading city…' : object.label}</span></button>; })}
+    {graduationRoom && wallNotes.map((note, index) => {
+      const { x, y } = pixelNotePosition(note);
+      return (
+        <button
+          key={`note-${note.id}`}
+          ref={(node) => { if (index === 0) objectRefs.current.notes = node; }}
+          data-analytics="semantic"
+          className={styles.hotspot}
+          disabled={transitioning || disabled}
+          aria-label={`View sticky note ${index + 1} on the wall`}
+          onClick={() => onSelect?.('notes', note)}
+          style={{
+            left: `${x / 4.8}%`,
+            top: `${y / 2.4}%`,
+            width: `${PIXEL_NOTE_AREA.size / 4.8}%`,
+            height: `${PIXEL_NOTE_AREA.size / 2.4}%`,
+          }}
+        >
+          <span>Sticky note</span>
+        </button>
+      );
+    })}
+    {objectsAt(month).filter((object) => {
+      const item = OBJECT_ITEMS[object.id];
+      const projected = ['github', 'leetcode', 'upliance-tile', 'office'].includes(object.id);
+      return (!projected || pixelProjectorOn) && (!item || !!activeLayout[item]);
+    }).map((object) => {
+      const box = objectBoxAt(object, activeLayout);
+      const item = OBJECT_ITEMS[object.id];
+      const projected = ['github', 'leetcode', 'upliance-tile', 'office'].includes(object.id);
+      const offsetX = projected ? pixelProjectorOffset.x : 0;
+      const offsetY = projected ? pixelProjectorOffset.y : 0;
+      const loadingWindow = object.id === 'window' && windowLoading;
+      const ariaLabel = object.id === 'lamp'
+        ? `Desk lamp · turn ${lampOn ? 'off' : 'on'}`
+        : object.id === 'radio'
+          ? `Radio · ${radioPlaying ? 'turn music off' : 'play music'}`
+          : object.id === 'ceiling'
+            ? `Ceiling light · turn ${ceilingOn ? 'off' : 'on'}`
+            : loadingWindow
+              ? 'Window · loading city…'
+              : `Explore ${object.label}`;
+      return (
+        <button
+          {...(object.id === 'ceiling' && !layoutEditor ? ceilingDrag : {})}
+          data-analytics="semantic"
+          data-ceiling-hotspot={object.id === 'ceiling' ? true : undefined}
+          data-guide-target={object.id === 'window' ? 'pixel-window' : undefined}
+          data-cursor-loading={loadingWindow ? 'Loading…' : undefined}
+          key={object.id}
+          ref={(node) => { objectRefs.current[object.id] = node; }}
+          className={styles.hotspot}
+          disabled={transitioning || disabled}
+          aria-label={ariaLabel}
+          aria-pressed={object.id === 'lamp' ? lampOn : object.id === 'radio' ? radioPlaying : object.id === 'ceiling' ? ceilingOn : undefined}
+          title={layoutEditor && item ? `Edit ${item}` : loadingWindow ? 'Window · loading city…' : object.label}
+          onClick={() => (layoutEditor && item ? setSelectedItem(item) : onSelect?.(object.id))}
+          style={{
+            touchAction: object.id === 'ceiling' && !layoutEditor ? 'none' : undefined,
+            left: `${(box[0] + offsetX) / 4.8}%`,
+            top: `${(box[1] + offsetY) / 2.4}%`,
+            width: `${box[2] / 4.8}%`,
+            height: `${box[3] / 2.4}%`,
+          }}
+        >
+          <span>{loadingWindow ? 'Window · loading city…' : object.label}</span>
+        </button>
+      );
+    })}
     {layoutEditor&&<PixelLayoutEditor year={year} layouts={draftLayouts} selected={selectedItem} onSelect={setSelectedItem} onChange={updatePlacement} onResetYear={resetYear} onResetAll={resetAll}/>}
   </div>;
 }
