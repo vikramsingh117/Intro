@@ -154,6 +154,7 @@ export default function DistantBridge({
   optimised = false,
   active = false,
   roomMuffled = false,
+  onReady,
 }) {
   const { scene } = useLoader(RoomGLTFLoader, BRIDGE_MODEL_URL);
   const { invalidate, size: viewportSize } = useThree();
@@ -185,6 +186,10 @@ export default function DistantBridge({
       mats.forEach((m) => m?.dispose?.());
     });
   }, [model]);
+
+  useEffect(() => {
+    onReady?.();
+  }, [model, onReady]);
 
   useEffect(() => {
     const dayScale = year === '2021' ? 0.15 : 1;

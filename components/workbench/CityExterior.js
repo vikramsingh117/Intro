@@ -460,7 +460,8 @@ function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=fa
     clone.position.sub(center.multiplyScalar(scale));
     clone.traverse(node => {
       if (!node.isMesh) return;
-      node.castShadow = !optimised && outside;
+      // Keep castShadow static per quality mode so entering outside view never triggers a global shadow-shader recompile or GLTF re-clone.
+      node.castShadow = !optimised;
       node.receiveShadow = !optimised;
       const tune = source => {
         const material = source.clone();
@@ -470,7 +471,7 @@ function CitySkyline({ onReady, settings, year='2026', outside=false, reduced=fa
       node.material = Array.isArray(node.material) ? node.material.map(tune) : tune(node.material);
     });
     return clone;
-  }, [scene,optimised,outside]);
+  }, [scene, optimised]);
   const [modelReady, setModelReady] = useState(false);
   const [trainReady, setTrainReady] = useState(false);
   const needsTrain = year === '2026' && !!(settings.tracks?.length);
@@ -504,14 +505,83 @@ const PREALLOCATED_STREETLIGHTS = [0, 1];
 const PREALLOCATED_TRAINS = [0, 1];
 
 export default function CityExterior({ onReady, settings, bridgeSettings, year='2026', outside=false, rain=false, reduced=false, optimised=false, ready=true, trainLightPoolRef, trainTelemetryRef }) {
+  const { gl, scene, camera, invalidate } = useThree();
   const treatment=CITY_TREATMENTS[year]||CITY_TREATMENTS['2026'];
   const warmTarget = useMemo(() => new Object3D(), []);
+  const exteriorGroupRef = useRef(null);
+  const [skylineReady, setSkylineReady] = useState(false);
+  const [bridgeReady, setBridgeReady] = useState(false);
+  const handleSkylineReady = useCallback((value) => {
+    setSkylineReady(true);
+    onReady?.(value);
+  }, [onReady]);
+  const handleBridgeReady = useCallback(() => setBridgeReady(true), []);
   // Pre-allocate exterior streetlight and train pointLights outside Suspense so NUM_POINT_LIGHTS stays fixed at t=0.
   const streetLightPool = useMemo(() => PREALLOCATED_STREETLIGHTS.map(() => null), []);
   const trainLightPool = useMemo(() => PREALLOCATED_TRAINS.map(() => ({ cabinA: null, cabinB: null, headlight: null })), []);
   const trainTelemetryPool = useMemo(() => PREALLOCATED_TRAINS.map(() => ({ vNorm: 0, accel: 0, worldPos: new Vector3(0, 0, -25) })), []);
   useEffect(() => { if (trainLightPoolRef) trainLightPoolRef.current = trainLightPool; }, [trainLightPoolRef, trainLightPool]);
   useEffect(() => { if (trainTelemetryRef) trainTelemetryRef.current = trainTelemetryPool; }, [trainTelemetryRef, trainTelemetryPool]);
+  useEffect(() => {
+    if (!ready || !skylineReady || !bridgeReady || !exteriorGroupRef.current) return undefined;
+    const targetGroup = exteriorGroupRef.current;
+    let cancelled = false;
+    let idleHandle = 0;
+    let timerHandle = 0;
+    const schedule = (fn) => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        idleHandle = window.requestIdleCallback(fn, { timeout: 600 });
+      } else {
+        timerHandle = window.setTimeout(fn, 16);
+      }
+    };
+    schedule(() => {
+      if (cancelled || !exteriorGroupRef.current) return;
+      const warmTextures = () => {
+        if (cancelled || typeof gl.initTexture !== 'function') return;
+        const textures = new Set();
+        targetGroup.traverse((node) => {
+          if (!node.isMesh || !node.material) return;
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((mat) => {
+            ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap'].forEach((key) => {
+              if (mat?.[key]?.isTexture) textures.add(mat[key]);
+            });
+          });
+        });
+        const queue = Array.from(textures);
+        const stepTexture = () => {
+          if (cancelled || !queue.length) {
+            if (!cancelled) invalidate();
+            return;
+          }
+          const tex = queue.shift();
+          try { gl.initTexture(tex); } catch {}
+          if (queue.length) schedule(stepTexture);
+          else invalidate();
+        };
+        if (queue.length) schedule(stepTexture);
+      };
+      if (typeof gl.compileAsync === 'function') {
+        gl.compileAsync(targetGroup, camera, scene)
+          .then(() => {
+            if (cancelled) return;
+            invalidate();
+            warmTextures();
+          })
+          .catch(() => warmTextures());
+      } else {
+        warmTextures();
+      }
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerHandle);
+      if (idleHandle && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleHandle);
+      }
+    };
+  }, [ready, skylineReady, bridgeReady, gl, camera, scene, invalidate]);
   return <>
   {!optimised && <>
     {PREALLOCATED_STREETLIGHTS.map(idx => (
@@ -525,13 +595,14 @@ export default function CityExterior({ onReady, settings, bridgeSettings, year='
       </group>
     ))}
   </>}
-  <group position={[settings.x,settings.y,settings.z]}>
+  <group ref={exteriorGroupRef} position={[settings.x,settings.y,settings.z]}>
     {ready && <CityBackdrop year={year} />}
-    {ready && <Suspense fallback={null}><DistantBridge settings={bridgeSettings} year={year} optimised={optimised} active={outside && !reduced} roomMuffled={!outside && !reduced} /></Suspense>}
-    {ready && <Suspense fallback={null}><CitySkyline onReady={onReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool} trainTelemetryPool={trainTelemetryPool}/></Suspense>}
+    {ready && <Suspense fallback={null}><DistantBridge settings={bridgeSettings} year={year} optimised={optimised} active={outside && !reduced} roomMuffled={!outside && !reduced} onReady={handleBridgeReady} /></Suspense>}
+    {ready && <Suspense fallback={null}><CitySkyline onReady={handleSkylineReady} settings={settings} year={year} outside={outside} reduced={reduced} optimised={optimised} treatment={treatment} streetLightPool={streetLightPool} trainLightPool={trainLightPool} trainTelemetryPool={trainTelemetryPool}/></Suspense>}
     {!optimised&&<>
       <primitive object={warmTarget} />
-      <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow={outside} shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
+      {/* Keep castShadow enabled from frame 1 so NUM_SPOT_LIGHT_SHADOWS stays fixed; StationaryShadows caches its 512px map until dirty. */}
+      <spotLight userData={{cacheStationaryShadow:true}} position={[-5,10,8]} target={warmTarget} angle={Math.PI*.48} penumbra={.75} color={treatment.warmColor} intensity={settings.warm*treatment.warm} castShadow shadow-intensity={settings.shadows} shadow-mapSize={[512,512]} shadow-bias={-.001} shadow-normalBias={.015} distance={42} decay={2}/>
       <pointLight position={[6,8,-3]} color={treatment.coolColor} intensity={settings.cool*treatment.cool} distance={40} decay={2}/>
     </>}
   </group>
