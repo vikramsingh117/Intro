@@ -1601,8 +1601,13 @@
   transition:transform .35s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .extensionPreview svg,
-.extensionCard:focus-within .extensionPreview svg {
+.extensionCard:focus-within .extensionPreview svg,
+.extensionCard[data-tour-active="true"] .extensionPreview svg {
   transform:translateY(-1.5px)
+}
+.extensionCard[data-tour-active="true"] {
+  border-color:#91ddbd55;
+  transition:border-color .35s ease
 }
 .svgAsterisk {
   transform-box:fill-box;
@@ -1610,8 +1615,35 @@
   transition:transform .7s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .svgAsterisk,
-.extensionCard:focus-within .svgAsterisk {
+.extensionCard:focus-within .svgAsterisk,
+.extensionCard[data-tour-active="true"] .svgAsterisk {
   transform:rotate(90deg)
+}
+.svgCatGroup {
+  transform-box:fill-box;
+  transform-origin:center bottom;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgCatGroup,
+.extensionCard:focus-within .svgCatGroup,
+.extensionCard[data-tour-active="true"] .svgCatGroup {
+  transform:translateY(-2.5px)
+}
+.svgCatTail {
+  transform-box:fill-box;
+  transform-origin:right bottom;
+  animation:projTailSway 3.2s ease-in-out infinite
+}
+.svgCatBlink {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projCatBlink 4.8s ease-in-out infinite
+}
+.svgCatFloat {
+  animation:projFloatUp 3.2s ease-in-out infinite
+}
+.svgCatFloat2 {
+  animation:projFloatUp 3.8s ease-in-out .9s infinite
 }
 .svgScanBar,
 .svgVaultBar {
@@ -1619,11 +1651,13 @@
   transform-origin:left center
 }
 .extensionCard:hover .svgScanBar,
-.extensionCard:focus-within .svgScanBar {
+.extensionCard:focus-within .svgScanBar,
+.extensionCard[data-tour-active="true"] .svgScanBar {
   animation:projBarScan .75s cubic-bezier(.2,.7,.2,1) both
 }
 .extensionCard:hover .svgVaultBar,
-.extensionCard:focus-within .svgVaultBar {
+.extensionCard:focus-within .svgVaultBar,
+.extensionCard[data-tour-active="true"] .svgVaultBar {
   animation:projBarPulse .75s cubic-bezier(.2,.7,.2,1) both
 }
 .svgDelay1 {
@@ -1638,7 +1672,8 @@
   transition:transform .7s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .svgDonutGroup,
-.extensionCard:focus-within .svgDonutGroup {
+.extensionCard:focus-within .svgDonutGroup,
+.extensionCard[data-tour-active="true"] .svgDonutGroup {
   transform:rotate(28deg)
 }
 .svgSignalLine {
@@ -1656,7 +1691,8 @@
   transition:transform .35s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .svgPlayGlyph,
-.extensionCard:focus-within .svgPlayGlyph {
+.extensionCard:focus-within .svgPlayGlyph,
+.extensionCard[data-tour-active="true"] .svgPlayGlyph {
   transform:scale(1.18)
 }
 .svgScrubFill {
@@ -1665,14 +1701,16 @@
   transition:transform .6s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .svgScrubFill,
-.extensionCard:focus-within .svgScrubFill {
+.extensionCard:focus-within .svgScrubFill,
+.extensionCard[data-tour-active="true"] .svgScrubFill {
   transform:scaleX(1.24)
 }
 .svgScrubKnob {
   transition:transform .6s cubic-bezier(.2,.7,.2,1)
 }
 .extensionCard:hover .svgScrubKnob,
-.extensionCard:focus-within .svgScrubKnob {
+.extensionCard:focus-within .svgScrubKnob,
+.extensionCard[data-tour-active="true"] .svgScrubKnob {
   transform:translateX(14px)
 }
 .svgDot {
@@ -1680,13 +1718,49 @@
   transform-origin:center
 }
 .extensionCard:hover .svgDot,
-.extensionCard:focus-within .svgDot {
+.extensionCard:focus-within .svgDot,
+.extensionCard[data-tour-active="true"] .svgDot {
   animation:projDotPop .55s cubic-bezier(.2,.7,.2,1) both
 }
 .svgRemindRing {
   transform-box:fill-box;
   transform-origin:center;
   animation:projRingGlow 2.8s ease-in-out infinite
+}
+.svgRemindRipple {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projRingRipple 2.4s ease-out infinite
+}
+.svgRemindHand {
+  transform-box:fill-box;
+  transform-origin:bottom center;
+  animation:projClockSpin 4.5s linear infinite
+}
+.svgRemindPill {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .3s ease,fill-opacity .3s ease
+}
+.extensionCard:hover .svgRemindPill,
+.extensionCard:focus-within .svgRemindPill,
+.extensionCard[data-tour-active="true"] .svgRemindPill {
+  fill-opacity:.42;
+  transform:scale(1.06)
+}
+.svgRemindBar {
+  transform-box:fill-box;
+  transform-origin:left center;
+  animation:projBarBreath 2.6s ease-in-out infinite
+}
+.svgTabIdle {
+  transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s ease
+}
+.extensionCard:hover .svgTabIdle,
+.extensionCard:focus-within .svgTabIdle,
+.extensionCard[data-tour-active="true"] .svgTabIdle {
+  transform:translateX(3px);
+  opacity:.75
 }
 @keyframes projDashFlow {
   from {
@@ -1727,6 +1801,17 @@
     opacity:1
   }
 }
+@keyframes projBarBreath {
+  0%,
+  100% {
+    transform:scaleX(1);
+    opacity:.85
+  }
+  50% {
+    transform:scaleX(.65);
+    opacity:.55
+  }
+}
 @keyframes projDotPop {
   0% {
     transform:scale(1)
@@ -1747,6 +1832,54 @@
   50% {
     opacity:.65;
     transform:scale(1.16)
+  }
+}
+@keyframes projRingRipple {
+  0% {
+    transform:scale(1);
+    opacity:.7
+  }
+  100% {
+    transform:scale(2.1);
+    opacity:0
+  }
+}
+@keyframes projClockSpin {
+  from {
+    transform:rotate(0deg)
+  }
+  to {
+    transform:rotate(360deg)
+  }
+}
+@keyframes projTailSway {
+  0%,
+  100% {
+    transform:rotate(0deg)
+  }
+  50% {
+    transform:rotate(-14deg)
+  }
+}
+@keyframes projCatBlink {
+  0%,
+  92%,
+  100% {
+    transform:scaleY(1)
+  }
+  95% {
+    transform:scaleY(.12)
+  }
+}
+@keyframes projFloatUp {
+  0%,
+  100% {
+    transform:translateY(0);
+    opacity:.45
+  }
+  50% {
+    transform:translateY(-4px);
+    opacity:1
   }
 }
 .extensionCard strong {
@@ -1786,28 +1919,53 @@
 @media(prefers-reduced-motion:reduce) {
   .extensionCard:hover .extensionPreview svg,
   .extensionCard:focus-within .extensionPreview svg,
+  .extensionCard[data-tour-active="true"] .extensionPreview svg,
   .extensionCard:hover .svgAsterisk,
   .extensionCard:focus-within .svgAsterisk,
+  .extensionCard[data-tour-active="true"] .svgAsterisk,
+  .extensionCard:hover .svgCatGroup,
+  .extensionCard:focus-within .svgCatGroup,
+  .extensionCard[data-tour-active="true"] .svgCatGroup,
   .extensionCard:hover .svgDonutGroup,
   .extensionCard:focus-within .svgDonutGroup,
+  .extensionCard[data-tour-active="true"] .svgDonutGroup,
   .extensionCard:hover .svgPlayGlyph,
   .extensionCard:focus-within .svgPlayGlyph,
+  .extensionCard[data-tour-active="true"] .svgPlayGlyph,
   .extensionCard:hover .svgScrubFill,
   .extensionCard:focus-within .svgScrubFill,
+  .extensionCard[data-tour-active="true"] .svgScrubFill,
   .extensionCard:hover .svgScrubKnob,
-  .extensionCard:focus-within .svgScrubKnob {
+  .extensionCard:focus-within .svgScrubKnob,
+  .extensionCard[data-tour-active="true"] .svgScrubKnob,
+  .extensionCard:hover .svgRemindPill,
+  .extensionCard:focus-within .svgRemindPill,
+  .extensionCard[data-tour-active="true"] .svgRemindPill,
+  .extensionCard:hover .svgTabIdle,
+  .extensionCard:focus-within .svgTabIdle,
+  .extensionCard[data-tour-active="true"] .svgTabIdle {
     transform:none
   }
   .svgSignalLine,
   .svgLedPulse,
   .svgTabDot,
   .svgRemindRing,
+  .svgRemindRipple,
+  .svgRemindHand,
+  .svgRemindBar,
+  .svgCatTail,
+  .svgCatBlink,
+  .svgCatFloat,
+  .svgCatFloat2,
   .extensionCard:hover .svgScanBar,
   .extensionCard:focus-within .svgScanBar,
+  .extensionCard[data-tour-active="true"] .svgScanBar,
   .extensionCard:hover .svgVaultBar,
   .extensionCard:focus-within .svgVaultBar,
+  .extensionCard[data-tour-active="true"] .svgVaultBar,
   .extensionCard:hover .svgDot,
-  .extensionCard:focus-within .svgDot {
+  .extensionCard:focus-within .svgDot,
+  .extensionCard[data-tour-active="true"] .svgDot {
     animation:none
   }
 }

@@ -122,12 +122,23 @@ export default function DesktopWorkspace({ desktopRef, tourControlRef, tourActiv
         const bodies=workspace.current?.querySelectorAll('[data-window-body="true"]');
         const activeBody=bodies&&bodies.length?bodies[bodies.length-1]:null;
         if(!activeBody)return;
-        if(reduced||durationMs<=0){activeBody.scrollTop=topPx;return;}
+        const syncTourCards=()=>{
+          const bodyRect=activeBody.getBoundingClientRect();
+          activeBody.querySelectorAll('[data-tour-card]').forEach(card=>{
+            const r=card.getBoundingClientRect();
+            const visible=r.bottom>bodyRect.top+16&&r.top<bodyRect.bottom-16;
+            if(visible)card.setAttribute('data-tour-active','true');
+            else card.removeAttribute('data-tour-active');
+          });
+        };
+        if(reduced||durationMs<=0){activeBody.scrollTop=topPx;syncTourCards();return;}
         const startTop=activeBody.scrollTop,delta=topPx-startTop,startAt=performance.now();
+        syncTourCards();
         const step=now=>{
           const t=Math.min(1,(now-startAt)/durationMs);
           const ease=t<.5?4*t*t*t:1-(-2*t+2)**3/2;
           activeBody.scrollTop=startTop+delta*ease;
+          syncTourCards();
           if(t<1)requestAnimationFrame(step);
         };
         requestAnimationFrame(step);

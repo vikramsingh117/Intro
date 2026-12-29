@@ -384,7 +384,7 @@ export default function GuidedTourOverlay({
           <div key="countdown" className={styles.narrativeInner}>
             <p className={styles.narrativeEyebrow}>00 / STARTING TOUR</p>
             <h2 className={styles.narrativeTitle}>
-              Starting in
+              Starting in{' '}
               <em key={countdownDigit} className={styles.countdownDigit}>{countdownDigit}</em>
             </h2>
             <p className={styles.narrativeBody}>
@@ -395,7 +395,7 @@ export default function GuidedTourOverlay({
           <div key={currentStep.id} className={styles.narrativeInner}>
             <p className={styles.narrativeEyebrow}>{currentStep.eyebrow}</p>
             <h2 className={styles.narrativeTitle}>
-              {currentStep.title}
+              {currentStep.title}{' '}
               <em>{currentStep.accent}</em>
             </h2>
             <p className={styles.narrativeBody}>{currentStep.body}</p>

@@ -7,7 +7,7 @@ import { getSessionActivity, trackInteraction } from "../lib/visitor-analytics";
 import { isVisitorInfoQuestion } from "../lib/visitor-question.mjs";
 
 const suggestions = [
-  "What are you building at Upliance?",
+  "What did you build at Upliance?",
   "How is this website built?",
   "How does this assistant stream replies?",
   "What do you know about me?",

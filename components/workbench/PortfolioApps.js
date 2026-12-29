@@ -56,7 +56,7 @@ function Projects() {
   return <div className={styles.portfolioApp}>
     <p className={styles.eyebrow}>PERSONAL PROJECTS / OPEN SOURCE</p><h2>Things I’ve built and contributed to.</h2>
     <div className={styles.extensionGrid}>
-      <div className={styles.extensionCard}>
+      <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
             <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
@@ -84,13 +84,37 @@ function Projects() {
           <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
         </div>
       </div>
-      <div className={styles.extensionCard}>
+      <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
             <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-            <text className={styles.svgAsterisk} x="24" y="48" fill="#eac595" fontSize="34" fontFamily="monospace">✳</text>
-            <text x="68" y="36" fill="#f1eee5" fontSize="15" fontWeight="600" fontFamily="sans-serif">vikram.dev</text>
-            <text x="68" y="52" fill="#8faeac" fontSize="8" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
+            <rect x="14" y="56" width="58" height="3" rx="1.5" fill="#31444e"/>
+            <rect x="46" y="34" width="22" height="17" rx="2.5" fill="#10181c" stroke="#31444e"/>
+            <rect x="49" y="37" width="16" height="11" rx="1.2" fill="#23483b"/>
+            <rect x="52" y="40" width="8" height="2" rx="1" fill="#91ddbd"/>
+            <rect x="52" y="43.5" width="5" height="2" rx="1" fill="#eac595"/>
+            <rect x="55" y="51" width="4" height="5" rx="1" fill="#31444e"/>
+            <g className={styles.svgCatGroup}>
+              <path className={styles.svgCatTail} d="M23 50 C14 50 13 40 18 37" stroke="#eac595" strokeWidth="3" strokeLinecap="round"/>
+              <rect x="21" y="40" width="18" height="16" rx="6" fill="#eac595"/>
+              <polygon points="22,34 25,24 31,32" fill="#eac595"/>
+              <polygon points="38,34 35,24 29,32" fill="#eac595"/>
+              <polygon points="24,32 25.5,27 28.5,31" fill="#dd775b"/>
+              <polygon points="36,32 34.5,27 31.5,31" fill="#dd775b"/>
+              <rect x="21" y="30" width="18" height="14" rx="5" fill="#eac595"/>
+              <g className={styles.svgCatBlink}>
+                <circle cx="26.5" cy="36.5" r="1.5" fill="#10181c"/>
+                <circle cx="33.5" cy="36.5" r="1.5" fill="#10181c"/>
+              </g>
+              <circle cx="30" cy="39.2" r="1" fill="#dd775b"/>
+              <rect x="24" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
+              <rect x="32" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
+            </g>
+            <circle className={styles.svgCatFloat} cx="41" cy="20" r="1.6" fill="#91ddbd"/>
+            <text className={styles.svgCatFloat2} x="19" y="23" fill="#eac595" fontSize="6.5" fontFamily="monospace">z</text>
+            <text x="84" y="35" fill="#f1eee5" fontSize="15" fontWeight="600" fontFamily="sans-serif">vikram.dev</text>
+            <circle className={styles.svgLedPulse} cx="88" cy="48.5" r="2.2" fill="#3aab7c"/>
+            <text x="95" y="51" fill="#8faeac" fontSize="7.5" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
           </svg>
         </div>
         <small>02 / AN EVOLVING EXPERIMENT · 2022 — NOW</small>
@@ -101,7 +125,7 @@ function Projects() {
           <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
         </div>
       </div>
-      <div className={styles.extensionCard}>
+      <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
             <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
@@ -126,7 +150,7 @@ function Projects() {
           <ExternalLink href="https://github.com/vikramsingh117/MoneyManager">View on GitHub</ExternalLink>
         </div>
       </div>
-      <div className={styles.extensionCard}>
+      <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
             <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
@@ -167,7 +191,7 @@ function Projects() {
     <article><small>CHROME WEB STORE</small><h3>Browser extensions</h3>
       <p>Published Chrome extensions built for developer focus and everyday tab workflows.</p>
       <div className={styles.extensionGrid}>
-        <div className={styles.extensionCard}>
+        <div className={styles.extensionCard} data-tour-card="true">
           <div className={styles.extensionPreview} aria-hidden="true">
             <svg viewBox="0 0 220 76" fill="none">
               <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
@@ -189,20 +213,24 @@ function Projects() {
             <ExternalLink href="https://github.com/vikramsingh117/leetcode-ui">GitHub</ExternalLink>
           </div>
         </div>
-        <div className={styles.extensionCard}>
+        <div className={styles.extensionCard} data-tour-card="true">
           <div className={styles.extensionPreview} aria-hidden="true">
             <svg viewBox="0 0 220 76" fill="none">
               <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
               <rect x="12" y="10" width="76" height="16" rx="4" fill="#263b35" stroke="#5b887a"/>
               <rect x="22" y="16" width="42" height="4" rx="2" fill="#cde5dc"/>
               <circle className={styles.svgTabDot} cx="76" cy="18" r="3" fill="#eac595"/>
-              <rect x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
+              <rect className={styles.svgTabIdle} x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
               <rect x="104" y="16" width="38" height="4" rx="2" fill="#50626c"/>
               <rect x="12" y="34" width="196" height="30" rx="5" fill="#1b262c" stroke="#31444e"/>
+              <circle className={styles.svgRemindRipple} cx="28" cy="49" r="6" stroke="#eac595" strokeOpacity=".55" strokeWidth="1"/>
               <circle className={styles.svgRemindRing} cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
+              <line className={styles.svgRemindHand} x1="28" y1="49" x2="28" y2="45" stroke="#eac595" strokeWidth="1.2" strokeLinecap="round"/>
+              <line x1="28" y1="49" x2="31" y2="49" stroke="#eac595" strokeWidth="1.1" strokeLinecap="round"/>
               <rect x="42" y="44" width="84" height="5" rx="2" fill="#d9e5e1"/>
               <rect x="42" y="52" width="52" height="4" rx="2" fill="#70878f"/>
-              <rect x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>
+              <rect className={styles.svgRemindPill} x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>
+              <rect className={styles.svgRemindBar} x="163" y="47.5" width="28" height="3" rx="1.5" fill="#91ddbd" fillOpacity=".8"/>
             </svg>
           </div>
           <strong>Tab Reminder</strong>
