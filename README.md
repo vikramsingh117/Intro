@@ -77,17 +77,15 @@ Copy `.env.example` to untracked `.env.local`, set server-only variables, then r
 | --- | --- |
 | `GEMINI_KEY` or `GEMINI_API_KEY` | Generated assistant replies |
 | `GEMINI_MODEL` | Optional override; current code default is `gemini-3.1-flash-lite` |
-| `MONGODB_URI` | Notes, photos and visitor analytics database connection |
+| `MONGODB_URI` | Photos and visitor analytics database connection |
 | `MONGODB_DB` | Database name, currently `Portfolio` (case-sensitive) |
-| `NTFY_PHOTO_TOPIC` | Server-only ntfy topic for photos, India visits, new note messages and completed chats |
+| `NTFY_PHOTO_TOPIC` | Server-only ntfy topic for photos, India visits, and completed chats |
 | `ADMIN_PASSWORD_HASH` | Terminal `sudo` admin console hash (`salt:scrypt-64-byte-hex`) |
 | `ADMIN_SESSION_SECRET` | Random signing secret for 15-min HMAC-signed admin session cookies |
 
 Never use `NEXT_PUBLIC` for these credentials. Configure them separately on the deployment host.
 
 The assistant combines `lib/profile.js` and `lib/assistant-context.js`; it does not inspect live repositories, search vectors, or query GitHub/LeetCode. `/api/about` streams Gemini responses, validates input/history, enforces timeouts, and falls back to labelled “Résumé mode” when generation is unavailable. Its rate limiter is process-local, not distributed.
-
-The wall displays the latest 200 notes, up to 240 characters each, fetched once on startup (`useStickyNotes.js`). A local browser ownership token permits editing/moving/deleting its notes; only a hash is stored in MongoDB. Clearing browser storage loses editing rights. The API validates coordinates and ownership and applies process-local write limits. Missing database configuration makes the shared wall unavailable; it does not prevent the portfolio or assistant from loading.
 
 ## Assets and optimization
 
@@ -110,12 +108,12 @@ Texture scripts require Sharp in the tool environment. CAD tooling is documented
 - `components/workbench/`: room, desktop apps, props, and interactions.
 - `lib/profile.js`, `lib/assistant-context.js`: résumé and architecture knowledge.
 - `components/AboutChat.js`, `pages/api/about.js`: shared assistant.
-- `lib/wall-notes.mjs`, `lib/mongodb.js`, `pages/api/wall-notes.js`: shared notes.
+- `lib/ids.mjs`, `lib/mongodb.js`: shared UUID validation and MongoDB connection pool.
 - `STYLE_GUIDE.md`: design conventions.
 - `COZY_WORKSPACE_TODO.md`: implemented scope and remaining work.
 - `docs/PORTFOLIO_TECHNICAL_OVERVIEW.md`: architecture, verified constraints, and engineering practices.
 
-Visual/browser review is performed by the owner; `npm run lint`, `npm test` (19 pure-Node suites / 63 tests), and `git diff --check` complement that review.
+Visual/browser review is performed by the owner; `npm run lint`, `npm test` (17 pure-Node suites / 58 tests), and `git diff --check` complement that review.
 
 ## Shared Photos app
 
@@ -123,7 +121,7 @@ The monitor Photos app shows visitor images in pages of 40, with Load more for o
 
 The browser redraws images as JPEG at up to 1280px (under 600 KB) and creates 320px thumbnails. `/api/photos` checks JPEG markers, header dimensions and size, then stores binary images in the same configured MongoDB database's `photos` collection. Public image endpoints return JPEG with nosniff headers. Browser ownership tokens allow deleting one's own uploads; no login is required. Clearing browser storage loses deletion access. Upload limits are process-local (10/hour/address), not distributed moderation. Gallery auto-refresh runs every 30 seconds while active; image thumbnails load lazily.
 
-### Notifications (photos, visits and sticky notes)
+### Notifications (photos, visits and chats)
 
 Set the server-only `NTFY_PHOTO_TOPIC` environment variable to a long, random topic on ntfy.sh, then subscribe to that topic in the ntfy app. Keep the topic out of source control: free topics are accessible to anyone who knows their name. No account or email is required. Newly inserted photos trigger a text notification linking to the saved photo; duplicate retries and failed saves do not notify. Delivery is best-effort with a three-second timeout and cannot fail a successful upload. ntfy outages or rate limits can cause missed alerts; there is no delivery retry queue.
 
@@ -131,9 +129,9 @@ Set the server-only `NTFY_PHOTO_TOPIC` environment variable to a long, random to
 
 Production requests to `/api/visit` record the IP address and Vercel country/region headers in MongoDB. `visitor_activity` holds one document per browser page load, including the landing route and up to 1,000 deduplicated timestamped actions; `visitor_totals` records IP-based landing counts. Client-side route changes are page views, not new landings. IPs identify network connections, not reliably individual people (shared networks, VPNs and changing addresses affect counts). Geolocation is approximate; missing state information remains unknown.
 
-The existing private ntfy topic receives a notice for each new landing located in India. No IP address or interaction history is sent to ntfy. Alerts use the same free-service quota as photo alerts and are best-effort. Analytics are batched every four seconds and flushed when the page hides; blocking scripts, abrupt closes or network failures can cause missing events. Recorded interactions cover control/app actions and typed/submitted in-app inputs (assistant prompts, commands, and drafts; terminal commands and drafts; sticky-note text and drafts up to 240 characters), while redacting `sudo` credentials and never recording photo contents. Semantic controls use `data-analytics="semantic"` so opening, closing, or interacting inside monitor apps does not emit duplicate generic `click` rows. There is no public analytics read endpoint. Counts are based on retained visit documents, and no automatic retention deletion is configured.
+The existing private ntfy topic receives a notice for each new landing located in India. No IP address or interaction history is sent to ntfy. Alerts use the same free-service quota as photo alerts and are best-effort. Analytics are batched every four seconds and flushed when the page hides; blocking scripts, abrupt closes or network failures can cause missing events. Recorded interactions cover control/app actions and typed/submitted in-app inputs (assistant prompts, commands, and drafts; terminal commands and drafts), while redacting `sudo` credentials and never recording photo contents. Semantic controls use `data-analytics="semantic"` so opening, closing, or interacting inside monitor apps does not emit duplicate generic `click` rows. There is no public analytics read endpoint. Counts are based on retained visit documents, and no automatic retention deletion is configured.
 
-Visit documents also store `durationSeconds` (elapsed time since landing) and `activeSeconds` (time the tab was visible on a tracked portfolio route). Heartbeats run roughly every 15 seconds even without clicks; hiding/leaving sends a final best-effort update. Values are cumulative and merged with `$max` so retries or reordered requests cannot double-count time. These are estimates, not a guarantee of attention or exact exit timing. New sticky notes send their message text to the existing ntfy topic once after insertion; edits, moves, and duplicate retries do not trigger alerts.
+Visit documents also store `durationSeconds` (elapsed time since landing) and `activeSeconds` (time the tab was visible on a tracked portfolio route). Heartbeats run roughly every 15 seconds even without clicks; hiding/leaving sends a final best-effort update. Values are cumulative and merged with `$max` so retries or reordered requests cannot double-count time. These are estimates, not a guarantee of attention or exact exit timing.
 
 ## Career knowledge: Office Solutions
 
@@ -155,6 +153,6 @@ In the After Hours Terminal, `sudo <numeric password>` authenticates with the se
 
 The browser opens on Visitor activity: one card per IP, sorted by its latest activity timestamp descending (falling back to landing time for older records). Summary counts cover all recorded IPs and visits; cards show location, first/last seen in IST, visits, interactions and accumulated active time. Expanding a card fetches only that IP’s visits, newest activity first, in pages of 10 with expandable interaction timelines. IP groups paginate in batches of 25. Refresh reloads the current view. An IP is not a unique person, and simultaneous tabs can overlap in accumulated active time.
 
-Other collections—chatbot requests, visitor totals, wall notes, and photo metadata—retain pages of 25 expandable JSON records sorted by descending ID, not guaranteed creation order for random UUIDs. Binary photo data and ownership hashes are excluded. It accepts no arbitrary database commands or writes.
+Other collections—chatbot requests, visitor totals, historical wall notes, and photo metadata—retain pages of 25 expandable JSON records sorted by descending ID, not guaranteed creation order for random UUIDs. Binary photo data and ownership hashes are excluded. It accepts no arbitrary database commands or writes.
 
 Configure server-only `ADMIN_PASSWORD_HASH` (`salt:scrypt-64-byte-hex`) and `ADMIN_SESSION_SECRET` (random signing secret). Local credentials are configured in the untracked `.env.local`; production requires these same environment variable names to be set on the deployment host. The API fails closed without configuration. Restart the development server after environment changes. Login permits five attempts per address per 15-minute window using a bounded process-local limiter; this is not a distributed rate limit. Rotating the signing secret invalidates outstanding sessions.
