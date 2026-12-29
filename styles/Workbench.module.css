@@ -1597,7 +1597,157 @@
 .extensionPreview svg {
   display:block;
   width:100%;
-  height:auto
+  height:auto;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .extensionPreview svg,
+.extensionCard:focus-within .extensionPreview svg {
+  transform:translateY(-1.5px)
+}
+.svgAsterisk {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .7s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgAsterisk,
+.extensionCard:focus-within .svgAsterisk {
+  transform:rotate(90deg)
+}
+.svgScanBar,
+.svgVaultBar {
+  transform-box:fill-box;
+  transform-origin:left center
+}
+.extensionCard:hover .svgScanBar,
+.extensionCard:focus-within .svgScanBar {
+  animation:projBarScan .75s cubic-bezier(.2,.7,.2,1) both
+}
+.extensionCard:hover .svgVaultBar,
+.extensionCard:focus-within .svgVaultBar {
+  animation:projBarPulse .75s cubic-bezier(.2,.7,.2,1) both
+}
+.svgDelay1 {
+  animation-delay:.08s!important
+}
+.svgDelay2 {
+  animation-delay:.16s!important
+}
+.svgDonutGroup {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .7s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgDonutGroup,
+.extensionCard:focus-within .svgDonutGroup {
+  transform:rotate(28deg)
+}
+.svgSignalLine {
+  animation:projDashFlow 1.8s linear infinite
+}
+.svgLedPulse,
+.svgTabDot {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projSoftPulse 2.5s ease-in-out infinite
+}
+.svgPlayGlyph {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgPlayGlyph,
+.extensionCard:focus-within .svgPlayGlyph {
+  transform:scale(1.18)
+}
+.svgScrubFill {
+  transform-box:fill-box;
+  transform-origin:left center;
+  transition:transform .6s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgScrubFill,
+.extensionCard:focus-within .svgScrubFill {
+  transform:scaleX(1.24)
+}
+.svgScrubKnob {
+  transition:transform .6s cubic-bezier(.2,.7,.2,1)
+}
+.extensionCard:hover .svgScrubKnob,
+.extensionCard:focus-within .svgScrubKnob {
+  transform:translateX(14px)
+}
+.svgDot {
+  transform-box:fill-box;
+  transform-origin:center
+}
+.extensionCard:hover .svgDot,
+.extensionCard:focus-within .svgDot {
+  animation:projDotPop .55s cubic-bezier(.2,.7,.2,1) both
+}
+.svgRemindRing {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projRingGlow 2.8s ease-in-out infinite
+}
+@keyframes projDashFlow {
+  from {
+    stroke-dashoffset:10
+  }
+  to {
+    stroke-dashoffset:0
+  }
+}
+@keyframes projSoftPulse {
+  0%,
+  100% {
+    opacity:1;
+    transform:scale(1)
+  }
+  50% {
+    opacity:.45;
+    transform:scale(.86)
+  }
+}
+@keyframes projBarScan {
+  0% {
+    transform:scaleX(.25);
+    opacity:.65
+  }
+  100% {
+    transform:scaleX(1);
+    opacity:1
+  }
+}
+@keyframes projBarPulse {
+  0% {
+    transform:scaleX(.55);
+    opacity:.7
+  }
+  100% {
+    transform:scaleX(1);
+    opacity:1
+  }
+}
+@keyframes projDotPop {
+  0% {
+    transform:scale(1)
+  }
+  45% {
+    transform:scale(1.38)
+  }
+  100% {
+    transform:scale(1)
+  }
+}
+@keyframes projRingGlow {
+  0%,
+  100% {
+    opacity:1;
+    transform:scale(1)
+  }
+  50% {
+    opacity:.65;
+    transform:scale(1.16)
+  }
 }
 .extensionCard strong {
   display:block;
@@ -1632,6 +1782,34 @@
 .extensionLinks a:hover {
   background:#eac59524;
   border-color:#eac595
+}
+@media(prefers-reduced-motion:reduce) {
+  .extensionCard:hover .extensionPreview svg,
+  .extensionCard:focus-within .extensionPreview svg,
+  .extensionCard:hover .svgAsterisk,
+  .extensionCard:focus-within .svgAsterisk,
+  .extensionCard:hover .svgDonutGroup,
+  .extensionCard:focus-within .svgDonutGroup,
+  .extensionCard:hover .svgPlayGlyph,
+  .extensionCard:focus-within .svgPlayGlyph,
+  .extensionCard:hover .svgScrubFill,
+  .extensionCard:focus-within .svgScrubFill,
+  .extensionCard:hover .svgScrubKnob,
+  .extensionCard:focus-within .svgScrubKnob {
+    transform:none
+  }
+  .svgSignalLine,
+  .svgLedPulse,
+  .svgTabDot,
+  .svgRemindRing,
+  .extensionCard:hover .svgScanBar,
+  .extensionCard:focus-within .svgScanBar,
+  .extensionCard:hover .svgVaultBar,
+  .extensionCard:focus-within .svgVaultBar,
+  .extensionCard:hover .svgDot,
+  .extensionCard:focus-within .svgDot {
+    animation:none
+  }
 }
 @media(max-width:760px) {
   .extensionGrid {

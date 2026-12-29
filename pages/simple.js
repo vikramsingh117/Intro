@@ -165,15 +165,17 @@ export default function SimplePortfolio() {
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
-                  <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
-                  <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
-                  <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+                  <g className={styles.svgDonutGroup}>
+                    <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
+                    <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
+                    <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
+                    <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+                  </g>
                   <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
                   <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
-                  <rect x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
-                  <rect x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
-                  <rect x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
+                  <rect className={styles.svgVaultBar} x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar2}`} x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
+                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar3}`} x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
                 </svg>
               </div>
               <div className={styles.projectCopy}><p className={styles.tags}>JAVA · SMALI · ANDROID · APKTOOL · SQLITE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer">MoneyManager ↗</a></h3><p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS parsing.</p><div className={styles.cardDetails}><ProjectDetails>Built by compiling custom Java via javac → D8 → baksmali into Smali and patching the Axio/Walnut APK with Apktool. Includes side-by-side package install, SQLite-backed month-grouped search, and zero cloud telemetry.</ProjectDetails></div><a href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
@@ -184,7 +186,7 @@ export default function SimplePortfolio() {
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
                   <rect x="14" y="8" width="44" height="60" rx="6" fill="#10181c" stroke="#31444e"/>
-                  <circle cx="22" cy="15" r="2.2" fill="#3aab7c"/>
+                  <circle className={styles.svgLedPulse} cx="22" cy="15" r="2.2" fill="#3aab7c"/>
                   <rect x="27" y="13.5" width="22" height="3" rx="1.5" fill="#cde5dc"/>
                   <rect x="19" y="20" width="34" height="7" rx="2.5" fill="#1b262c" stroke="#2c3a42"/>
                   <circle cx="44" cy="23.5" r="1.8" fill="#eac595"/>
@@ -195,16 +197,16 @@ export default function SimplePortfolio() {
                   <rect x="38" y="40" width="15" height="7" rx="2" fill="#eac595" fillOpacity=".75"/>
                   <rect x="19" y="50" width="34" height="13" rx="3" fill="#161f24" stroke="#2c3a42"/>
                   <circle cx="36" cy="56.5" r="2" fill="#465863"/>
-                  <line x1="62" y1="38" x2="88" y2="38" stroke="#3aab7c" strokeWidth="1.2" strokeDasharray="3 2"/>
+                  <line className={styles.svgSignalLine} x1="62" y1="38" x2="88" y2="38" stroke="#3aab7c" strokeWidth="1.2" strokeDasharray="3 2"/>
                   <text x="75" y="31" textAnchor="middle" fill="#8faeac" fontSize="6" fontFamily="monospace">T1·T2·T3</text>
                   <rect x="92" y="10" width="114" height="52" rx="5" fill="#10181c" stroke="#31444e"/>
                   <rect x="97" y="15" width="104" height="36" rx="3" fill="#161f24" stroke="#24333b"/>
                   <rect x="102" y="19" width="24" height="7" rx="2" fill="#23483b"/>
                   <text x="114" y="24.5" textAnchor="middle" fill="#3aab7c" fontSize="5.5" fontFamily="monospace">HDMI</text>
-                  <polygon points="145,27 145,39 156,33" fill="#eac595"/>
+                  <polygon className={styles.svgPlayGlyph} points="145,27 145,39 156,33" fill="#eac595"/>
                   <rect x="102" y="44" width="94" height="3" rx="1.5" fill="#2c3a42"/>
-                  <rect x="102" y="44" width="58" height="3" rx="1.5" fill="#3aab7c"/>
-                  <circle cx="160" cy="45.5" r="2.5" fill="#eac595"/>
+                  <rect className={styles.svgScrubFill} x="102" y="44" width="58" height="3" rx="1.5" fill="#3aab7c"/>
+                  <circle className={styles.svgScrubKnob} cx="160" cy="45.5" r="2.5" fill="#eac595"/>
                   <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#31444e"/>
                 </svg>
               </div>
@@ -215,13 +217,13 @@ export default function SimplePortfolio() {
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <circle cx="20" cy="22" r="5" fill="#3aab7c"/>
+                  <circle className={styles.svgDot} cx="20" cy="22" r="5" fill="#3aab7c"/>
                   <rect x="34" y="18" width="112" height="8" rx="3" fill="#465863"/>
                   <rect x="164" y="17" width="38" height="10" rx="5" fill="#23483b"/>
-                  <circle cx="20" cy="40" r="5" fill="#d9a441"/>
+                  <circle className={`${styles.svgDot} ${styles.svgDot2}`} cx="20" cy="40" r="5" fill="#d9a441"/>
                   <rect x="34" y="36" width="132" height="8" rx="3" fill="#465863"/>
                   <rect x="164" y="35" width="38" height="10" rx="5" fill="#4a3a1e"/>
-                  <circle cx="20" cy="58" r="5" fill="#dd775b"/>
+                  <circle className={`${styles.svgDot} ${styles.svgDot3}`} cx="20" cy="58" r="5" fill="#dd775b"/>
                   <rect x="34" y="54" width="96" height="8" rx="3" fill="#465863"/>
                   <rect x="164" y="53" width="38" height="10" rx="5" fill="#4d2922"/>
                 </svg>
@@ -235,11 +237,11 @@ export default function SimplePortfolio() {
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
                   <rect x="12" y="10" width="76" height="16" rx="4" fill="#263b35" stroke="#5b887a"/>
                   <rect x="22" y="16" width="42" height="4" rx="2" fill="#cde5dc"/>
-                  <circle cx="76" cy="18" r="3" fill="#eac595"/>
+                  <circle className={styles.svgTabDot} cx="76" cy="18" r="3" fill="#eac595"/>
                   <rect x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
                   <rect x="104" y="16" width="38" height="4" rx="2" fill="#50626c"/>
                   <rect x="12" y="34" width="196" height="30" rx="5" fill="#1b262c" stroke="#31444e"/>
-                  <circle cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
+                  <circle className={styles.svgRemindRing} cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
                   <rect x="42" y="44" width="84" height="5" rx="2" fill="#d9e5e1"/>
                   <rect x="42" y="52" width="52" height="4" rx="2" fill="#70878f"/>
                   <rect x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>

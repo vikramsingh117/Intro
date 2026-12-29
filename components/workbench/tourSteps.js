@@ -47,7 +47,11 @@ export function buildTourStepSpecs({
           key: 'orbit-zoom-in',
           run: () => {
             hideCursor();
-            tourCameraRef.current?.orbitBy({ deltaAzimuth: 0.14, deltaPolar: -0.05, distance: 11.0, duration: 3.4 });
+            tourCameraRef.current?.orbitBy(
+              isPortraitViewport()
+                ? { deltaAzimuth: 0.12, deltaPolar: -0.03, zoomMultiplier: 1.05, duration: 2.8 }
+                : { deltaAzimuth: 0.14, deltaPolar: -0.05, distance: 11.0, duration: 3.4 }
+            );
           },
         },
         {
@@ -111,6 +115,7 @@ export function buildTourStepSpecs({
         {
           atMs: 4400,
           key: 'cursor-upliance',
+          when: () => !isPortraitViewport(),
           run: () => {
             moveCursorToWorld(WORLD_POINTS.upliance);
           },
@@ -118,33 +123,15 @@ export function buildTourStepSpecs({
         {
           atMs: 5600,
           key: 'hover-upliance',
+          when: () => !isPortraitViewport(),
           run: () => {
             actionsRef.current.setUplianceHovered(true);
           },
         },
         {
-          atMs: 5900,
-          key: 'mobile-swing-ceiling-light',
-          when: () => isPortraitViewport(),
-          run: () => {
-            moveCursorToWorld(WORLD_POINTS.ceilingLight);
-            triggerCursorClick();
-            actionsRef.current.toggleCeilingLight();
-          },
-        },
-        {
-          atMs: 6600,
-          key: 'mobile-ceiling-light-on',
-          when: () => isPortraitViewport() && firedCuesRef.current.has('mobile-swing-ceiling-light'),
-          run: () => {
-            triggerCursorClick();
-            actionsRef.current.toggleCeilingLight();
-            hideCursor();
-          },
-        },
-        {
           atMs: 8200,
           key: 'unhover-upliance',
+          when: () => !isPortraitViewport(),
           run: () => {
             hideCursor();
             actionsRef.current.setUplianceHovered(false);
