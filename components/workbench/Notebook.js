@@ -1,14 +1,13 @@
 // Builds the interactive 3D notebook, including cover motion, page turns, image-backed textures, and tear gestures.
-// Parent journey state owns the selected and torn pages while this component coordinates geometry, input, and demand rendering.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, DoubleSide, PlaneGeometry, SRGBColorSpace } from 'three';
 import { drawNotebook, drawNotebookDoodle } from './drawNotebook';
-import { notebookPagesForYear } from './notebookPages';
+import { NOTEBOOK_PAGES } from './notebookPages';
 import { deformTearingPage, visibleLeftPage, nextNotebookPage, notebookTurnLeaves, tornEdgeWidth } from './notebookPaper.mjs';
 
 export const NOTEBOOK_TARGET = [-1.7, -1.4, .65];
-export default function Notebook({ roomYear='2026', open, focused, page, reduced, deferDoodles = false, onOpen, onPageChange, tornPages = [], canTear, onTear, onImagesReady }) {
+export default function Notebook({ open, focused, page, reduced, deferDoodles = false, onOpen, onPageChange, tornPages = [], canTear, onTear, onImagesReady }) {
   const cover = useRef(null), sheet = useRef(null), turn = useRef(null);
   const coverMotion = useRef(null), wasFocused = useRef(false);
   const tearSheet = useRef(null), tearGesture = useRef(null), suppressClickUntil = useRef(0);
@@ -18,7 +17,7 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
   const [shownPage, setShownPage] = useState(page);
   const [flip, setFlip] = useState(null);
   const { invalidate, size } = useThree();
-  const pages=notebookPagesForYear(roomYear);
+  const pages = NOTEBOOK_PAGES;
   useEffect(() => {
     const cancel = () => {
       const gesture = tearGesture.current;
@@ -40,19 +39,50 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
     return geometry;
   }), [pages]);
   useEffect(() => () => tornEdges.forEach(geometry => geometry.dispose()), [tornEdges]);
+  const spreadCanvas = useRef(null);
+  const paintedPages = useRef(new Set());
+  const loadedDoodles = useRef(new Map());
+  // Allocate lightweight 1x1 placeholder textures upfront so mount never uploads 18 full-size canvases.
   const textures = useMemo(() => {
-    const spread = document.createElement('canvas'); spread.width = 1200; spread.height = 840;
-    const makeHalfTexture = (sx) => {
-      const half = document.createElement('canvas'); half.width = 600; half.height = 840;
-      half.getContext('2d').drawImage(spread, sx, 0, 600, 840, 0, 0, 600, 840);
-      const texture = new CanvasTexture(half); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 4;
+    paintedPages.current.clear();
+    const makePlaceholder = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = 4;
       return texture;
     };
-    return pages.map((entry, page) => {
-      drawNotebook(spread, entry, page, pages.length);
-      return { left: makeHalfTexture(0), right: makeHalfTexture(600) };
-    });
+    return pages.map(() => ({ left: makePlaceholder(), right: makePlaceholder() }));
   }, [pages]);
+  const ensurePagePainted = useCallback((pageIndex) => {
+    if (pageIndex < 0 || pageIndex >= pages.length || paintedPages.current.has(pageIndex)) return false;
+    if (!spreadCanvas.current) {
+      spreadCanvas.current = document.createElement('canvas');
+      spreadCanvas.current.width = 1200;
+      spreadCanvas.current.height = 840;
+    }
+    const spread = spreadCanvas.current;
+    drawNotebook(spread, pages[pageIndex], pageIndex, pages.length);
+    const writeHalf = (texture, sx) => {
+      const half = texture.image;
+      half.width = 600;
+      half.height = 840;
+      half.getContext('2d').drawImage(spread, sx, 0, 600, 840, 0, 0, 600, 840);
+    };
+    const slot = textures[pageIndex];
+    writeHalf(slot.left, 0);
+    writeHalf(slot.right, 600);
+    const ownDoodle = loadedDoodles.current.get(pageIndex);
+    if (ownDoodle) drawNotebookDoodle(slot.right.image, ownDoodle, pages[pageIndex].crop, 1);
+    const prevDoodle = loadedDoodles.current.get(pageIndex - 1);
+    if (prevDoodle) drawNotebookDoodle(slot.left.image, prevDoodle, pages[pageIndex - 1].crop, 0);
+    slot.left.needsUpdate = true;
+    slot.right.needsUpdate = true;
+    paintedPages.current.add(pageIndex);
+    return true;
+  }, [pages, textures]);
   useEffect(() => {
     if (deferDoodles) {
       onImagesReady?.();
@@ -68,15 +98,19 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
       image.onload = () => {
         if (cancelled) return;
         const index = pages.indexOf(entry);
-        const paint = (pageIndex, side) => {
+        loadedDoodles.current.set(index, image);
+        let updated = false;
+        const paintIfReady = (pageIndex, side) => {
+          if (!paintedPages.current.has(pageIndex)) return;
           const texture = side === 0 ? textures[pageIndex].left : textures[pageIndex].right;
           drawNotebookDoodle(texture.image, image, entry.crop, side);
           texture.needsUpdate = true;
+          updated = true;
         };
-        paint(index, 1);
+        paintIfReady(index, 1);
         // The reverse of this leaf appears on the following spread's left side.
-        if (index + 1 < textures.length) paint(index + 1, 0);
-        invalidate();
+        if (index + 1 < textures.length) paintIfReady(index + 1, 0);
+        if (updated) invalidate();
         settled();
       };
       image.onerror = settled;
@@ -127,7 +161,19 @@ export default function Notebook({ roomYear='2026', open, focused, page, reduced
   });
   const leftIndex = visibleLeftPage(flip && !flip.forward ? flip.to : shownPage, tornPages);
   const rightIndex = flip && flip.forward ? flip.to : shownPage;
-  const turningLeaves = flip ? notebookTurnLeaves(flip.from, flip.to) : [];
+  const turningLeaves = useMemo(() => (flip ? notebookTurnLeaves(flip.from, flip.to) : []), [flip]);
+  useLayoutEffect(() => {
+    let changed = false;
+    if (ensurePagePainted(leftIndex)) changed = true;
+    if (open && ensurePagePainted(rightIndex)) changed = true;
+    if (open) {
+      turningLeaves.forEach(index => {
+        if (ensurePagePainted(index)) changed = true;
+        if (ensurePagePainted(Math.min(index + 1, pages.length - 1))) changed = true;
+      });
+    }
+    if (changed) invalidate();
+  }, [open, leftIndex, rightIndex, turningLeaves, pages.length, ensurePagePainted, invalidate]);
   const resetTear = event => {
     const gesture = tearGesture.current;
     if (!gesture || (event && event.pointerId !== gesture.id)) return;

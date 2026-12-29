@@ -11,7 +11,7 @@ import { RoomGLTFLoader } from './gltfLoader';
 
 const noRaycast=()=>{};
 const LEDS=Array.from({length:56},(_,i)=>i*Math.PI*2/56);
-export default function Upliance({ celebrating=false, keyboardFocused=false, tourHovered=false, registerRoomAction, placement=DEFAULT_PROP_PLACEMENT.upliance, reduced=false, interactive=true, onHover=()=>{}, focused=false, zoomComplete=false, preloadArtwork=false, onReady, workPage=0, onSelect=()=>{}, controlsRef }) {
+export default function Upliance({ celebrating=false, keyboardFocused=false, tourHovered=false, registerRoomAction, placement=DEFAULT_PROP_PLACEMENT.upliance, reduced=false, interactive=true, onHover=()=>{}, focused=false, zoomComplete=false, preloadArtwork=false, onReady, workPage=0, onSelect=()=>{}, controlsRef, spillLight: hoistedSpillLight }) {
   const {scene}=useLoader(RoomGLTFLoader,'/models/upliance/interactive.glb');
   const display=useLoader(TextureLoader,'/images/upliance-display.svg');
   // Showcase artwork must never suspend the appliance itself.
@@ -76,7 +76,8 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, tou
   },[workPage,pageImage,mobile,gl]);
   useEffect(()=>()=>workTexture.dispose(),[workTexture]);
   useEffect(()=>{invalidate();},[workTexture,invalidate]);
-  const progress=useRef(0),screenMaterial=useRef(null),leds=useRef(null),spill=useRef(null),hitArea=useRef(null),lastClip=useRef('');
+  const progress=useRef(0),screenMaterial=useRef(null),leds=useRef(null),localSpill=useRef(null),spillAnchor=useRef(null),hitArea=useRef(null),lastClip=useRef('');
+  const spill=hoistedSpillLight||localSpill;
   const ledMaterial=useMemo(()=>new MeshStandardMaterial({color:'#b0d4ff',emissive:'#3878ff',emissiveIntensity:0,transparent:true,opacity:0,depthWrite:false}),[]);
   useEffect(()=>()=>ledMaterial.dispose(),[ledMaterial]);
   useLayoutEffect(()=>{const transform=new Object3D();LEDS.forEach((angle,i)=>{transform.position.set(Math.cos(angle)*9.95,0,Math.sin(angle)*9.95);transform.rotation.y=-angle;transform.updateMatrix();leds.current.setMatrixAt(i,transform.matrix);});leds.current.instanceMatrix.needsUpdate=true;invalidate();},[invalidate]);
@@ -185,7 +186,9 @@ export default function Upliance({ celebrating=false, keyboardFocused=false, tou
           <boxGeometry args={[.22,.13,.48]}/>
         </instancedMesh>
       </group>
-      <pointLight ref={spill} position={[0,7,0]} color="#397eff" intensity={0} distance={2.5} decay={2}/>
+      <group ref={spillAnchor} position={[0,7,0]}>
+        {!hoistedSpillLight && <pointLight ref={localSpill} color="#397eff" intensity={0} distance={2.5} decay={2}/>}
+      </group>
     </group></group>
   </group>;
 }

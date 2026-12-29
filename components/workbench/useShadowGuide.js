@@ -1,4 +1,4 @@
-// Manages the multi-step shadow cursor guide across the desk monitor, About Me icon, and 2025 timeline.
+// Manages the multi-step shadow cursor guide across the desk monitor and Rewind app icon.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { trackInteraction } from '../../lib/visitor-analytics';
 
@@ -9,7 +9,6 @@ export default function useShadowGuide({
   focused,
   aimingPaper,
   sceneRestarting,
-  roomYear,
   entered,
   desktop,
   photo,
@@ -17,7 +16,6 @@ export default function useShadowGuide({
   outside,
   notebook,
   upliance,
-  stickyNotes,
   wearingGlasses,
 }) {
   const [guideStep, setGuideStep] = useState('monitor');
@@ -25,10 +23,9 @@ export default function useShadowGuide({
   const [guideDelayDone, setGuideDelayDone] = useState(false);
   const guideStepShown = useRef(null);
 
-  const monitorGuideReady = guideStep === 'monitor' && !focused && !aimingPaper && !sceneRestarting && roomYear === '2026';
-  const aboutGuideReady = guideStep === 'about_me' && entered && desktop && !photo && !outside && !notebook && !upliance && roomYear === '2026';
-  const timelineGuideReady = guideStep === 'timeline_2025' && entered && desktop && !photo && !outside && !notebook && !upliance && roomYear === '2026';
-  const currentGuideReady = monitorGuideReady || aboutGuideReady || timelineGuideReady;
+  const monitorGuideReady = guideStep === 'monitor' && !focused && !aimingPaper && !sceneRestarting;
+  const rewindGuideReady = guideStep === 'rewind' && entered && desktop && !photo && !outside && !notebook && !upliance;
+  const currentGuideReady = monitorGuideReady || rewindGuideReady;
 
   useEffect(() => {
     setGuideDelayDone(false);
@@ -60,7 +57,7 @@ export default function useShadowGuide({
     if (guideStep !== 'monitor') return;
     if (entered) {
       if (guideStepShown.current === 'monitor') trackInteraction('guide_followed', 'monitor');
-      setGuideStep('about_me');
+      setGuideStep('rewind');
       return;
     }
     const ignored = photo
@@ -73,54 +70,31 @@ export default function useShadowGuide({
             ? 'notebook'
             : upliance
               ? 'upliance'
-              : stickyNotes.editor || stickyNotes.placing
-                ? 'sticky_note'
-                : wearingGlasses
-                  ? 'glasses'
-                  : roomYear !== '2026'
-                    ? `room_${roomYear}`
-                    : null;
+              : wearingGlasses
+                ? 'glasses'
+                : null;
     if (ignored) {
       if (guideStepShown.current === 'monitor') trackInteraction('guide_ignored', ignored);
       setGuideStep('done');
     }
-  }, [guideStep, entered, photo, workBoard, outside, notebook, upliance, stickyNotes.editor, stickyNotes.placing, wearingGlasses, roomYear]);
+  }, [guideStep, entered, photo, workBoard, outside, notebook, upliance, wearingGlasses]);
 
   useEffect(() => {
-    if ((guideStep === 'about_me' || guideStep === 'timeline_2025') && !entered && !outside && guideStepShown.current === guideStep) {
+    if (guideStep === 'rewind' && !entered && !outside && guideStepShown.current === 'rewind') {
       trackInteraction('guide_ignored', 'exit_monitor');
       setGuideStep('done');
     }
   }, [guideStep, entered, outside]);
 
   const handleDesktopGuideAction = useCallback((action, title) => {
-    if (guideStep === 'about_me') {
-      if (action === 'open' && title === 'About Me') {
-        if (guideStepShown.current === 'about_me') trackInteraction('guide_followed', 'about_me');
-        setGuideStep('timeline_2025');
-        return;
-      }
-      if (guideStepShown.current === 'about_me') trackInteraction('guide_ignored', title);
+    if (guideStep !== 'rewind') return;
+    if (action === 'open' && title === 'Rewind') {
+      if (guideStepShown.current === 'rewind') trackInteraction('guide_followed', 'rewind');
       setGuideStep('done');
       return;
     }
-    if (guideStep === 'timeline_2025') {
-      if ((action === 'focus' || action === 'open') && title === 'About Me') return;
-      if (guideStepShown.current === 'timeline_2025') trackInteraction('guide_ignored', title);
-      setGuideStep('done');
-    }
-  }, [guideStep]);
-
-  const handleJourneyGuideEvent = useCallback((kind, value) => {
-    if (guideStep === 'timeline_2025') {
-      if (kind === 'year') {
-        if (guideStepShown.current === 'timeline_2025') trackInteraction('guide_followed', `timeline_${value}`);
-        setGuideStep('done');
-        return;
-      }
-      if (guideStepShown.current === 'timeline_2025') trackInteraction('guide_ignored', `about_${value}`);
-      setGuideStep('done');
-    }
+    if (guideStepShown.current === 'rewind') trackInteraction('guide_ignored', title);
+    setGuideStep('done');
   }, [guideStep]);
 
   const getGuideTarget = useCallback(() => {
@@ -131,13 +105,8 @@ export default function useShadowGuide({
       const sy = Number(desktopRef.current?.dataset.screenY);
       return rect && Number.isFinite(sx) && Number.isFinite(sy) ? { x: rect.left + sx, y: rect.top + sy } : null;
     }
-    if (guideStep === 'about_me') {
-      const el = desktopRef.current?.querySelector('[data-guide-target="about-me"]');
-      const rect = el?.getBoundingClientRect();
-      return rect && rect.width ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, element: el } : null;
-    }
-    if (guideStep === 'timeline_2025') {
-      const el = desktopRef.current?.querySelector('[data-guide-target="timeline-prev"]');
+    if (guideStep === 'rewind') {
+      const el = desktopRef.current?.querySelector('[data-guide-target="rewind"]');
       const rect = el?.getBoundingClientRect();
       return rect && rect.width ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, element: el } : null;
     }
@@ -151,6 +120,5 @@ export default function useShadowGuide({
     getGuideTarget,
     shadowGuideActive,
     handleDesktopGuideAction,
-    handleJourneyGuideEvent,
   };
 }

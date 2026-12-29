@@ -107,7 +107,7 @@ const CONTACT_SHADOW_SPOTS = [
   // Floor props (floor top is y = -4.8)
   { pos: [1.5, -4.795, 3.65], size: [2.55, 2.55], opacity: .42 }, // Chair
   { pos: [6.53, -4.795, .13], size: [1.75, 1.75], opacity: .38 }, // Stool
-  { pos: [-6.65, -4.795, .2], size: [2.25, 2.25], opacity: .38, skip2021: true }, // Plant
+  { pos: [-6.65, -4.795, .2], size: [2.25, 2.25], opacity: .38 }, // Plant
   { pos: [-3.15, -4.795, -.12], size: [2.7, 4.1], opacity: .34 }, // Left desk cabinet
   { pos: [4.35, -4.795, -.05], size: [1.2, 4.0], opacity: .32 }, // Right desk leg
 ];
@@ -120,13 +120,13 @@ const CORNER_AO_STRIPS = [
   { pos: [0, -2.28, -3.09], size: [10.4, 1.1], rot: [0, 0, Math.PI], opacity: .24 },
 ];
 
-function RoomAOOverlays({ roomYear }) {
+function RoomAOOverlays() {
   const contactMap = useMemo(() => getContactShadowTexture(), []);
   const edgeMap = useMemo(() => getEdgeShadowTexture(), []);
   const planeGeometry = useMemo(() => new PlaneGeometry(1, 1), []);
   useEffect(() => () => planeGeometry.dispose(), [planeGeometry]);
   return <group>
-    {CONTACT_SHADOW_SPOTS.filter(s => !(s.skip2021 && roomYear === '2021')).map((spot, idx) => (
+    {CONTACT_SHADOW_SPOTS.map((spot, idx) => (
       <mesh key={`c-${idx}`} geometry={planeGeometry} position={spot.pos} rotation={[-Math.PI / 2, 0, 0]} scale={[spot.size[0], spot.size[1], 1]} raycast={() => null}>
         <meshBasicMaterial map={contactMap} transparent opacity={spot.opacity} depthWrite={false} />
       </mesh>
@@ -296,16 +296,7 @@ function RainWindow({ reduced }) {
   </group>;
 }
 
-function WindowWeather({ year, reduced }) {
-  const day=year==='2021',rain=year==='2025';
-  if(year==='2026')return null;
-  return <group position={[WINDOW_CENTER_X,1.6,-3.36]}>
-    <mesh><planeGeometry args={[3.34,4.34]}/><meshBasicMaterial color={day?'#e5c58f':'#49666b'} transparent opacity={day ? .1 : .24} depthWrite={false}/></mesh>
-    {rain&&<RainWindow reduced={reduced}/>}
-  </group>;
-}
-
-export default function CozyRoom({ roomYear='2026', cityReady=true, keyboardTarget, registerRoomAction, onWindowSelect, onHover, reduced, optimised=false, wearingGlasses, glassesPlacement, glassesLens, onWearGlasses }) {
+export default function CozyRoom({ cityReady=true, keyboardTarget, registerRoomAction, onWindowSelect, onHover, reduced, optimised=false, wearingGlasses, glassesPlacement, glassesLens, onWearGlasses }) {
   const wood = useMemo(() => getWoodTexture(), []);
   const glassTexture = useMemo(() => getWindowGlassTexture(), []);
   const wall = '#63695e';
@@ -341,13 +332,7 @@ export default function CozyRoom({ roomYear='2026', cityReady=true, keyboardTarg
     { position: [WINDOW_CENTER_X + .14, .85, -2.84], size: [.07, .34, .08], color: '#788378' },
   ], []);
   const windowLoading = !cityReady;
-  const windowLabel = windowLoading
-    ? 'Window · loading city…'
-    : roomYear === '2021'
-      ? 'Window · daylight'
-      : roomYear === '2025'
-        ? 'Window · rainy city'
-        : 'Window · city after dark';
+  const windowLabel = windowLoading ? 'Window · loading city…' : 'Window · city after dark';
   return <group>
     {/* Extra room to the left of the window for future props; floor and trim meet the moved corner. */}
     <StaticBlocks blocks={roomBlocks} />
@@ -361,7 +346,6 @@ export default function CozyRoom({ roomYear='2026', cityReady=true, keyboardTarg
       onWindowSelect();
     }}>
     {/* Click the window to explore the city. */}
-    <WindowWeather year={roomYear} reduced={reduced}/>
     <WindowShutter reduced={reduced}/>
     <mesh position={[WINDOW_CENTER_X, 1.6, -3.33]}>
       <planeGeometry args={[3.4, 4.4]} />
@@ -385,8 +369,8 @@ export default function CozyRoom({ roomYear='2026', cityReady=true, keyboardTarg
     <Block position={[-3.15,-3.52,-.12]} size={[1.85,1.8,3.45]} color="#6e5039" map={wood}/>
     <Block position={[-3.15,-2.22,-1.8]} size={[1.85,.8,.1]} color="#6e5039" map={wood}/>
     <GlassesDrawer keyboardFocused={keyboardTarget==='drawer'} registerRoomAction={registerRoomAction} wood={wood} reduced={reduced} onHover={onHover}/>
-    {roomYear==='2026' && <DeskGlasses placement={glassesPlacement} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} onHover={onHover} wearingLens={wearingGlasses?glassesLens:null} onWear={onWearGlasses} optimised={optimised}/>}
+    <DeskGlasses placement={glassesPlacement} keyboardTarget={keyboardTarget} registerRoomAction={registerRoomAction} onHover={onHover} wearingLens={wearingGlasses?glassesLens:null} onWear={onWearGlasses} optimised={optimised}/>
     {[-3.08,-3.89].map(y => <Block key={y} position={[-3.15,y,1.66]} size={[1.9,.73,.12]} color="#ba9168" map={wood} roughness={.65}/>)}
-    {!optimised && <RoomAOOverlays roomYear={roomYear} />}
+    {!optimised && <RoomAOOverlays />}
   </group>;
 }

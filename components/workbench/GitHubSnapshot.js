@@ -1,11 +1,17 @@
-// Presents the GitHub journey detail and curated contribution history inside a desktop window.
-// Timeline copy supplies the profile narrative while the shared contributions list links to saved pull requests.
+// Presents the GitHub detail and curated contribution history inside a desktop window.
 import { contributions } from '../../lib/contributions';
-import { DETAILS } from './journeyTimeline.mjs';
-import styles from '../../styles/AboutJourney.module.css';
+import styles from '../../styles/ProfileSnapshots.module.css';
+
+const GITHUB_DETAIL = {
+  title: 'Building in the open',
+  meta: 'CODE & PROJECTS',
+  paragraphs: ['Explore my repositories and the work behind this portfolio. This object represents the coding chapter; its appearance is not an account creation date.'],
+  href: 'https://github.com/vikramsingh117',
+  link: 'Visit GitHub',
+};
 
 export default function GitHubSnapshot({ onOpenProjector }) {
-  const detail = DETAILS.github;
+  const detail = GITHUB_DETAIL;
   return <section className={`${styles.desktopProfile} ${styles.githubView}`} aria-label="GitHub profile snapshot">
     <header className={styles.closeupBar}>
       <span>GITHUB / BUILDING IN THE OPEN</span>

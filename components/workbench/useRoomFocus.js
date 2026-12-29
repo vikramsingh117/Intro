@@ -1,4 +1,4 @@
-// Centralizes interactive room focus modes (monitor, notebook, window, upliance, photo, workBoard, notes)
+// Centralizes interactive room focus modes (monitor, notebook, window, upliance, photo, workBoard)
 // along with monitor-return history, keyboard focus restoration, and mutual-exclusion transitions.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NOTEBOOK_PAGES } from './notebookPages';
@@ -6,12 +6,10 @@ import { NOTEBOOK_PAGES } from './notebookPages';
 export default function useRoomFocus({
   cityReady,
   aimingPaper,
-  stickyNotes,
   setWearingGlasses,
   setHoverLabel,
   roomActions,
   enterButton,
-  noteEditorRef,
 }) {
   const notebookText = useRef(null);
   const returnFocus = useRef(null);
@@ -24,7 +22,6 @@ export default function useRoomFocus({
 
   const uplianceReturnToMonitor = useRef(false);
   const notebookReturnToMonitor = useRef(false);
-  const notesReturnToMonitor = useRef(false);
   const windowReturnToMonitor = useRef(false);
   const workBoardReturnToMonitor = useRef(false);
   const monitorReturnFocus = useRef(null);
@@ -49,7 +46,7 @@ export default function useRoomFocus({
   const [desktop, setDesktop] = useState(false);
   const [roomResetKey, setRoomResetKey] = useState(0);
 
-  const focused = !!(photo || workBoard || entered || outside || notebook || upliance || stickyNotes.editor || stickyNotes.placing);
+  const focused = !!(photo || workBoard || entered || outside || notebook || upliance);
 
   useEffect(() => { if (uplianceArrived && upliance) uplianceBack.current?.focus(); }, [uplianceArrived, upliance]);
   useEffect(() => { if (photo) photoDismiss.current?.focus(); }, [photo]);
@@ -80,13 +77,6 @@ export default function useRoomFocus({
     if (!notebookLoaded) return;
     try { localStorage.setItem('cozy-notebook', JSON.stringify({ open: notebookOpen, page: notebookPage })); } catch {}
   }, [notebookLoaded, notebookOpen, notebookPage]);
-
-  useEffect(() => {
-    if (!notesReturnToMonitor.current || stickyNotes.editor || stickyNotes.placing) return;
-    notesReturnToMonitor.current = false;
-    setDesktop(false);
-    setEntered(true);
-  }, [stickyNotes.editor, stickyNotes.placing]);
 
   const rememberFocus = useCallback(() => {
     returnFocus.current = document.activeElement;
@@ -120,7 +110,7 @@ export default function useRoomFocus({
     setOutside(true);
   };
   const openPhoto = () => {
-    if (hasExclusiveFocus || stickyNotes.editor || stickyNotes.placing) return;
+    if (hasExclusiveFocus) return;
     rememberFocus();
     setPhoto(true);
   };
@@ -202,16 +192,6 @@ export default function useRoomFocus({
     setNotebook(true);
   };
 
-  const openNotesFromMonitor = (note = null) => {
-    monitorReturnFocus.current = document.activeElement;
-    notesReturnToMonitor.current = true;
-    setDesktop(false);
-    setEntered(false);
-    setHoverLabel('');
-    stickyNotes.edit(note);
-    requestAnimationFrame(() => requestAnimationFrame(() => noteEditorRef.current?.querySelector('textarea')?.focus({ preventScroll: true })));
-  };
-
   const openWindowFromMonitor = () => {
     if (!cityReady) { window.dispatchEvent(new CustomEvent('cursor-loading-pulse')); return; }
     monitorReturnFocus.current = document.activeElement;
@@ -257,7 +237,6 @@ export default function useRoomFocus({
     if (photo) closePhoto();
     else if (workBoard) closeWorkBoard();
     else if (upliance) closeUpliance();
-    else if (stickyNotes.editor || stickyNotes.placing) stickyNotes.cancel();
     else if (notebook) leaveNotebook();
     else if (outside) leaveWindow();
     else if (entered) leave();
@@ -266,7 +245,6 @@ export default function useRoomFocus({
   const clearAllFocus = () => {
     uplianceReturnToMonitor.current = false;
     notebookReturnToMonitor.current = false;
-    notesReturnToMonitor.current = false;
     windowReturnToMonitor.current = false;
     workBoardReturnToMonitor.current = false;
     monitorReturnFocus.current = null;
@@ -280,7 +258,6 @@ export default function useRoomFocus({
     setNotebook(false);
     setUpliance(null);
     setUplianceArrived(false);
-    stickyNotes.cancel(true);
     restoreFocus();
   };
 
@@ -316,7 +293,7 @@ export default function useRoomFocus({
     openNotebook, openMonitor, openWindow, openPhoto, closePhoto,
     openWorkBoard, closeWorkBoard, leaveNotebook, leave, closeUpliance,
     openUplianceFromWorkBoard, openUplianceFromMonitor, openNotebookFromMonitor,
-    openNotesFromMonitor, openWindowFromMonitor, openWorkBoardFromMonitor,
+    openWindowFromMonitor, openWorkBoardFromMonitor,
     selectWorkBoardTile, leaveWindow, zoomOutOfFocus, clearAllFocus, rememberFocus,
   };
 }

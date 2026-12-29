@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 import { isIP } from 'net';
 import { databaseTime, indianTime } from '../../lib/database-time.mjs';
 import { portfolioCollection } from '../../lib/mongodb';
-import { validId } from '../../lib/wall-notes.mjs';
+import { validId } from '../../lib/ids.mjs';
 import { INDIA_REGIONS } from '../../lib/india-regions.mjs';
 import { notifyIndiaVisit } from '../../lib/photo-notifications';
 

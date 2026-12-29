@@ -1,7 +1,7 @@
 // Displays the supplied LeetCode profile snapshot either as a journey close-up or desktop app.
 // Its saved metrics remain explicitly separate from the live-profile link and are not fetched at runtime.
 import { LEETCODE_SNAPSHOT } from '../../lib/leetcodeData.mjs';
-import styles from '../../styles/AboutJourney.module.css';
+import styles from '../../styles/ProfileSnapshots.module.css';
 
 export default function LeetCodeSnapshot({ onBack, backRef, desktop = false }) {
   const {

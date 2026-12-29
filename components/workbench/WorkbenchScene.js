@@ -1,6 +1,6 @@
 // Composes the interactive Three.js room and coordinates its camera, objects, and readiness stages.
 // It connects physical objects with ProductWorkbench state and exposes OrbitControls zoom through roomZoomBridge.
-import { preloadAboutJourney } from './loadAboutJourney';
+import { preloadMonitorApps } from './preloadMonitorApps';
 import { useAfterHoursTransition } from '../AfterHoursTransition';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, events as createPointerEvents, useLoader, useThree } from '@react-three/fiber';
@@ -23,8 +23,6 @@ import AmbientSoundscape from './AmbientSoundscape';
 import { isRoomHover } from './roomHover.mjs';
 import StationaryShadows from './StationaryShadows';
 import InteractiveObject from './InteractiveObject';
-import NoteProjection from './NoteProjection';
-import StickyNotes from './StickyNotes';
 import CozyRoom from './CozyRoom';
 import DeskLamp from './DeskLamp';
 import Radio from './Radio';
@@ -37,13 +35,39 @@ import Upliance from './Upliance';
 import Chair from './Chair';
 import Keyboard from './Keyboard';
 import WorkBuildBoard from './WorkBuildBoard';
-import { DEFAULT_ROOM_YEAR, roomHasObject } from './roomYears.mjs';
-import { ACESFilmicToneMapping } from 'three';
+import { ACESFilmicToneMapping, Object3D } from 'three';
+
+function RoomShaderWarmup({ active, onCompiled }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!active || started.current) return undefined;
+    started.current = true;
+    let cancelled = false;
+    let rafId = 0;
+    const finish = () => {
+      if (cancelled) return;
+      rafId = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        invalidate();
+        onCompiled?.();
+      });
+    };
+    if (typeof gl.compileAsync === 'function') {
+      gl.compileAsync(scene, camera).then(finish, finish);
+    } else {
+      finish();
+    }
+    return () => {
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [active, gl, scene, camera, invalidate, onCompiled]);
+  return null;
+}
 
 const ROOM_ATMOSPHERE={
-  '2021':{background:'#8faea8',sky:'#dce9dc',ground:'#76644e',ambient:.84,directional:1.2,directionalColor:'#fff0cd',windowLight:2.8,windowColor:'#d8eff0',exposure:1},
-  '2025':{background:'#354e54',sky:'#aabfc0',ground:'#4c5048',ambient:.6,directional:.78,directionalColor:'#c5d6d8',windowLight:3.5,windowColor:'#9ec7cf',exposure:.88},
-  '2026':{background:'#091321',sky:'#c8d4d0',ground:'#494237',ambient:.54,directional:.92,directionalColor:'#c7d5df',windowLight:4.2,windowColor:'#8abbd9',exposure:.85},
+  background:'#091321',sky:'#c8d4d0',ground:'#494237',ambient:.54,directional:.92,directionalColor:'#c7d5df',windowLight:4.2,windowColor:'#8abbd9',exposure:.85,
 };
 
 function roomEvents(store) {
@@ -54,13 +78,13 @@ function roomEvents(store) {
   } };
 }
 
-function MonitorBounceLight({ desktop, roomYear, optimised }) {
+function MonitorBounceLight({ desktop, optimised }) {
   const { invalidate } = useThree();
-  useEffect(() => { invalidate(); }, [desktop, roomYear, optimised, invalidate]);
+  useEffect(() => { invalidate(); }, [desktop, optimised, invalidate]);
   return (
     <pointLight
       position={[1.4, -1.05, 1.5]}
-      intensity={optimised ? 1.2 : desktop ? 2.85 : roomYear === '2021' ? .95 : 2.45}
+      intensity={optimised ? 1.2 : desktop ? 2.85 : 2.45}
       distance={12}
       decay={2}
       color="#5e61b0"
@@ -68,7 +92,6 @@ function MonitorBounceLight({ desktop, roomYear, optimised }) {
   );
 }
 export default function MonitorScene({
-  roomYear = DEFAULT_ROOM_YEAR,
   optimised = false,
   onRestartReady,
   onRoomLoadProgress,
@@ -106,7 +129,6 @@ export default function MonitorScene({
   onUplianceSelect,
   propPlacement,
   glassesPlacement,
-  stickyNotePlacement,
   lensSettings,
   entered,
   reduced,
@@ -144,12 +166,9 @@ export default function MonitorScene({
   glassesLens,
   glassesLeaving,
   onWearGlasses,
-  stickyNotes,
-  noteEditorRef,
   roomResetKey,
 }) {
   const { sceneReady } = useAfterHoursTransition();
-  const effectiveYear = tourActive ? '2026' : roomYear;
   const initialRevealTriggered = useRef(false);
   const onInitialCanvasFrame = useCallback(() => {
     if (initialRevealTriggered.current) return;
@@ -167,7 +186,17 @@ export default function MonitorScene({
   const [loadedModels, setLoadedModels] = useState({});
   const [firstFramePainted, setFirstFramePainted] = useState(false);
   const [mountWave, setMountWave] = useState(reduced ? 3 : 0);
+  const [readyStage, setReadyStage] = useState(0);
   const [cityLoadAllowed, setCityLoadAllowed] = useState(false);
+  const ceilingSpotRef = useRef(null);
+  const ceilingFillRef = useRef(null);
+  const uplianceSpillRef = useRef(null);
+  const fireflyLightRef = useRef(null);
+  const ceilingLightTarget = useMemo(() => {
+    const target = new Object3D();
+    target.position.set(6.8, -0.5, -0.45);
+    return target;
+  }, []);
   const handleFirstPaint = useCallback(() => setFirstFramePainted(true), []);
   useEffect(()=>{if(!outside){setOutsideArrived(false);onOutsideArrivedChange?.(false);}},[outside,onOutsideArrivedChange]);
   const markModelLoaded = useCallback(id => {
@@ -176,21 +205,13 @@ export default function MonitorScene({
   const markMonitorReady=useCallback(()=>{setMonitorReady(true);markModelLoaded('monitor');},[markModelLoaded]);
   const markUplianceReady=useCallback(()=>{setUplianceReady(true);markModelLoaded('upliance');},[markModelLoaded]);
   const markOutsideArrived=useCallback(()=>{setOutsideArrived(true);onOutsideArrivedChange?.(true);},[onOutsideArrivedChange]);
-  const currentRoom=effectiveYear==='2026';
-  const graduationRoom=effectiveYear==='2025';
-  const atmosphere=ROOM_ATMOSPHERE[effectiveYear]||ROOM_ATMOSPHERE['2026'];
-  const showObject=useCallback(id=>roomHasObject(effectiveYear,id),[effectiveYear]);
+  const atmosphere=ROOM_ATMOSPHERE;
   const exteriorSettled=outside&&outsideArrived;
 
-  const expectedModels = useMemo(() => {
-    const ids = ['monitor', 'keyboard', 'desk-lamp', 'chair'];
-    if (currentRoom) ids.push('desk-cat', 'paper-pile', 'basketball-hoop', 'stool', 'pascal', 'upliance');
-    if (showObject('photo')) ids.push('photo');
-    if (showObject('radio')) ids.push('radio');
-    if (effectiveYear !== '2021') ids.push('plant');
-    if (showObject('ceiling-light')) ids.push('ceiling-light');
-    return ids;
-  }, [currentRoom, effectiveYear, showObject]);
+  const expectedModels = useMemo(
+    () => ['monitor', 'keyboard', 'desk-lamp', 'chair', 'desk-cat', 'paper-pile', 'basketball-hoop', 'stool', 'pascal', 'upliance', 'photo', 'radio', 'plant', 'ceiling-light'],
+    [],
+  );
 
   const loadedModelCount = useMemo(
     () => expectedModels.filter(id => loadedModels[id]).length,
@@ -221,11 +242,27 @@ export default function MonitorScene({
     return () => window.clearTimeout(timer);
   }, [reduced, firstFramePainted, mountWave, loadedModels, expectedModels]);
 
-  const screensReady = monitorReady && (!currentRoom || uplianceReady) && allModelsReady;
+  const screensReady = monitorReady && uplianceReady && allModelsReady;
   useEffect(() => {
-    if (!screensReady) return undefined;
+    if (!screensReady) {
+      setReadyStage(0);
+      return undefined;
+    }
     onSceneScreensReady?.(true);
-    if (!tourActive) preloadAboutJourney();
+    if (!tourActive) preloadMonitorApps();
+    // Spread Notebook (stage 1) and Fireflies/DustMotes (stage 2) across animation frames
+    // so first entry never executes all heavy mounts in a single blocking commit.
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      setReadyStage(prev => Math.max(prev, 1));
+      raf2 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        setReadyStage(prev => Math.max(prev, 2));
+      });
+    });
     // Yield after room completion and wait for idle before streaming exterior city assets.
     let idleId = 0;
     const timer = window.setTimeout(() => {
@@ -236,14 +273,20 @@ export default function MonitorScene({
       }
     }, 180);
     return () => {
+      cancelled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
       window.clearTimeout(timer);
       if (idleId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
         window.cancelIdleCallback(idleId);
       }
     };
   }, [screensReady, onSceneScreensReady, tourActive]);
+  const markShadersCompiled = useCallback(() => {
+    setReadyStage(prev => Math.max(prev, 3));
+  }, []);
 
-  const roomFocused=!!(photo||workBoard||entered||desktop||outside||notebook||upliance||stickyNotes.editor||stickyNotes.placing);
+  const roomFocused=!!(photo||workBoard||entered||desktop||outside||notebook||upliance);
   useEffect(() => {
     if (cityLoadAllowed) {
       preloadCityBundle();
@@ -266,25 +309,34 @@ export default function MonitorScene({
     <AdaptivePerformanceDpr enabled={optimised}/>
     <DynamicMotionDpr enabled={!optimised && !(wearingGlasses && glassesLens && glassesLens !== 'blur')} optimised={optimised} highDetail={notebook || upliance || workBoard}/>
     <FirstRoomFrame onReady={onInitialCanvasFrame} onFirstPaint={handleFirstPaint}/>
-    {screensReady && (!currentRoom||roomVisualsReady) && notebookImagesReady && <FirstRoomFrame onReady={onRestartReady}/>}
-    {cityLoadAllowed && currentRoom && <PreloadAssets onVisualReady={markRoomVisualsReady} onVisualError={markRoomVisualsFailed} onReady={markRoomAssetsReady} onError={markRoomAssetsReady}/>}
+    {screensReady && roomVisualsReady && notebookImagesReady && <FirstRoomFrame onReady={onRestartReady}/>}
+    {cityLoadAllowed && <PreloadAssets onVisualReady={markRoomVisualsReady} onVisualError={markRoomVisualsFailed} onReady={markRoomAssetsReady} onError={markRoomAssetsReady}/>}
     {!optimised && <StationaryShadows/>}
     <color attach="background" args={[atmosphere.background]} />
     <group onClick={event=>{if(notebook && event.delta<=5){event.stopPropagation();onNotebookExit();}}}>
-    <NightEffects enabled={screensReady} optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />
-    <CityExterior ready={cityLoadAllowed} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year={effectiveYear} outside={exteriorSettled} rain={graduationRoom&&exteriorSettled} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
+    <NightEffects enabled={readyStage >= 3} optimised={optimised} exposure={outside ? citySettings.exposure : atmosphere.exposure} glow={outside ? citySettings.glow : .55} pixelLens={wearingGlasses && glassesLens === 'pixel'} crayonLens={wearingGlasses && glassesLens === 'crayon'} sketchLens={wearingGlasses && glassesLens === 'sketch'} glassesLeaving={glassesLeaving} lensSettings={lensSettings} />
+    <RoomShaderWarmup active={readyStage >= 2} onCompiled={markShadersCompiled} />
+    <CityExterior ready={cityLoadAllowed} onReady={onCityReady} settings={citySettings} bridgeSettings={bridgeSettings} year="2026" outside={exteriorSettled} rain={false} reduced={reduced} optimised={optimised} trainTelemetryRef={trainTelemetryRef}/>
     <AmbientSoundscape ready={cityReady} enabled={!reduced} outside={outside} citySettings={citySettings} trainTelemetryRef={trainTelemetryRef}/>
     <hemisphereLight args={[atmosphere.sky,atmosphere.ground,outside?citySettings.ambient:atmosphere.ambient]} />
     <directionalLight userData={{cacheStationaryShadow:true}} position={[3,5,4]} intensity={atmosphere.directional} color={atmosphere.directionalColor} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-7.6} shadow-camera-right={7.6} shadow-camera-top={7.6} shadow-camera-bottom={-5.2} shadow-bias={-.0004} shadow-normalBias={.03} />
     <pointLight position={[-3.3,2,-2.5]} intensity={atmosphere.windowLight} distance={12} decay={2} color={atmosphere.windowColor} />
-    <MonitorBounceLight desktop={desktop} roomYear={effectiveYear} optimised={optimised} />
+    <MonitorBounceLight desktop={desktop} optimised={optimised} />
+    {/* Hoist wave-3 and post-ready lights synchronously from frame 1 so Three.js light counts never change mid-load. */}
+    <primitive object={ceilingLightTarget} />
+    <spotLight ref={ceilingSpotRef} userData={{cacheStationaryShadow:true}} position={[6.8,7.5,-0.45]} target={ceilingLightTarget} color="#ffd09a" intensity={0} distance={14} decay={2}
+      angle={Math.PI * .42} penumbra={1} castShadow shadow-mapSize={[512,512]}
+      shadow-camera-near={.1} shadow-camera-far={14} shadow-normalBias={.025} shadow-bias={-.0001}/>
+    <pointLight ref={ceilingFillRef} position={[6.8,7.58,-0.45]} color="#ffd09a" intensity={0} distance={5} decay={2}/>
+    <pointLight ref={uplianceSpillRef} position={[upliancePos.x, upliancePos.y + 0.5, upliancePos.z]} color="#397eff" intensity={0} distance={2.5} decay={2}/>
+    {!optimised && <pointLight ref={fireflyLightRef} position={[0, 0, -25]} color="#d9ff72" intensity={0} distance={1.75} decay={2}/>}
     <ModelSlot id="monitor" mounted={true} position={[1.5, -0.05, 0]} size={[4.2, 2.9, 1.4]} reduced={reduced} onReady={markMonitorReady}>
       <InteractiveObject focused={keyboardTarget==='monitor'} label="Monitor · explore my work" onHover={onHover} onFocus={notebook ? onNotebookExit : onEnter}><MonitorProjection basketScore={basketScore} reduced={reduced} onReady={markMonitorReady} onEnter={notebook ? onNotebookExit : onEnter} desktopRef={desktopRef} desktop={desktop} /></InteractiveObject>
     </ModelSlot>
-    <ModelSlot id="radio" active={showObject('radio')} mounted={mountWave >= 2} position={[-3.65, -1.06, 1.05]} rotation={[0, 0.12, 0]} size={[1.3, 0.86, 0.65]} reduced={reduced} onReady={markModelLoaded}>
-      <Radio visible={showObject('radio')} deferAutoplay={tourActive || !screensReady} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/>
+    <ModelSlot id="radio" active={true} mounted={mountWave >= 2} position={[-3.65, -1.06, 1.05]} rotation={[0, 0.12, 0]} size={[1.3, 0.86, 0.65]} reduced={reduced} onReady={markModelLoaded}>
+      <Radio visible={true} deferAutoplay={tourActive || !screensReady} onPlaybackChange={onPlaybackChange} keyboardFocused={keyboardTarget==='radio'} registerRoomAction={registerRoomAction} onHover={onHover} musicVolume={1.7}/>
     </ModelSlot>
-    {showObject('photo') && (mountWave >= 1 ? <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover} onReady={() => markModelLoaded('photo')}/> : <ModelBoundaryBox position={[4.25, -0.92, -0.65]} size={[0.95, 1.1, 0.25]} reduced={reduced}/>)}
+    {mountWave >= 1 ? <PhotoFrame reduced={reduced} focused={photo} keyboardFocused={keyboardTarget==='photo'} onSelect={onPhotoOpen} onHover={onHover} onReady={() => markModelLoaded('photo')}/> : <ModelBoundaryBox position={[4.25, -0.92, -0.65]} size={[0.95, 1.1, 0.25]} reduced={reduced}/>}
     <RoomCameraRig
       paperOrbit={paperOrbit}
       photo={photo}
@@ -305,13 +357,9 @@ export default function MonitorScene({
       onArrive={onArrive}
       roomResetKey={roomResetKey}
       onOutsideArrive={markOutsideArrived}
-      noteMode={stickyNotes.editor ? (stickyNotes.editor.id ? 'read' : 'write') : stickyNotes.placing ? 'wall' : null}
-      noteX={stickyNotes.editor?.x}
-      noteY={stickyNotes.editor?.y}
-      notePlacement={stickyNotePlacement}
-      interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging || stickyNotes.dragging || !!stickyNotes.editor || !!stickyNotes.placing}
+      interactionBlocked={tourActive || aimingPaper || lightDragging || projectorDragging}
     />
-    {mountWave >= 1 && currentRoom && (
+    {mountWave >= 1 && (
       <Suspense fallback={null}>
         <PaperBalls
           reduced={reduced}
@@ -322,35 +370,33 @@ export default function MonitorScene({
           heldPaper={heldPaper}
           controls={paperControls}
           onThrown={onPaperThrown}
-          canThrow={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+          canThrow={!photo && !entered && !outside && !notebook && !upliance}
         />
       </Suspense>
     )}
-    <ModelSlot id="basketball-hoop" active={currentRoom} mounted={mountWave >= 2} position={[-7.85, 2.55, -2.02]} rotation={[0, -92 * Math.PI / 180, 0]} size={[2.25, 1.85, 0.9]} reduced={reduced} onReady={markModelLoaded}>
+    <ModelSlot id="basketball-hoop" active={true} mounted={mountWave >= 2} position={[-7.85, 2.55, -2.02]} rotation={[0, -92 * Math.PI / 180, 0]} size={[2.25, 1.85, 0.9]} reduced={reduced} onReady={markModelLoaded}>
       <BasketballHoop/>
     </ModelSlot>
-    <ModelSlot id="paper-pile" active={showObject('paper-pile')} mounted={mountWave >= 1} position={[-1.15, -1.26, -0.62]} size={[1.4, 0.55, 0.95]} reduced={reduced} onReady={markModelLoaded}>
-      <PaperPile inventory={paperInventory} aiming={aimingPaper} onPickUp={onPickUpPaper} keyboardFocused={keyboardTarget==='paper-pile'} registerRoomAction={registerRoomAction} onHover={onHover} interactive={!aimingPaper&&!photo&&!entered&&!outside&&!notebook&&!upliance&&!stickyNotes.editor&&!stickyNotes.placing}/>
+    <ModelSlot id="paper-pile" active={true} mounted={mountWave >= 1} position={[-1.15, -1.26, -0.62]} size={[1.4, 0.55, 0.95]} reduced={reduced} onReady={markModelLoaded}>
+      <PaperPile inventory={paperInventory} aiming={aimingPaper} onPickUp={onPickUpPaper} keyboardFocused={keyboardTarget==='paper-pile'} registerRoomAction={registerRoomAction} onHover={onHover} interactive={!aimingPaper&&!photo&&!entered&&!outside&&!notebook&&!upliance}/>
     </ModelSlot>
-    {graduationRoom && <StickyNotes api={stickyNotes} onHover={onHover} reduced={reduced} placement={stickyNotePlacement}/>}
-    {graduationRoom && stickyNotes.editor && <NoteProjection editor={stickyNotes.editor} elementRef={noteEditorRef} placement={stickyNotePlacement}/>}
     <ModelSlot id="chair" mounted={true} position={[1.5, -2.7, 3.65]} size={[2.6, 4.2, 2.6]} reduced={reduced} onReady={markModelLoaded}>
       <Chair/>
     </ModelSlot>
-    <ModelSlot id="plant" active={effectiveYear !== '2021'} mounted={mountWave >= 2} position={[-6.65, -2.7, 0.2]} size={[2.4, 4.2, 2.4]} reduced={reduced} onReady={markModelLoaded}>
+    <ModelSlot id="plant" active={true} mounted={mountWave >= 2} position={[-6.65, -2.7, 0.2]} size={[2.4, 4.2, 2.4]} reduced={reduced} onReady={markModelLoaded}>
       <Plant/>
     </ModelSlot>
-    {screensReady && currentRoom && <Fireflies optimised={optimised} paused={roomFocused} reduced={reduced} onLightHit={markFireflyLightHit}/>}
-    {screensReady && currentRoom && <DustMotes visible={effectiveYear!=='2021'} paused={roomFocused} reduced={reduced} optimised={optimised}/>}
-    <ModelSlot id="stool" active={currentRoom} mounted={mountWave >= 3} position={[stoolPos.x, stoolPos.y + 1.5, stoolPos.z]} size={[1.8, 3.0, 1.8]} reduced={reduced} onReady={markModelLoaded}>
+    {readyStage >= 2 && <Fireflies optimised={optimised} paused={roomFocused} reduced={reduced} onLightHit={markFireflyLightHit} strikerLight={fireflyLightRef}/>}
+    {readyStage >= 2 && <DustMotes visible={true} paused={roomFocused} reduced={reduced} optimised={optimised}/>}
+    <ModelSlot id="stool" active={true} mounted={mountWave >= 3} position={[stoolPos.x, stoolPos.y + 1.5, stoolPos.z]} size={[1.8, 3.0, 1.8]} reduced={reduced} onReady={markModelLoaded}>
       <Stool placement={propPlacement?.stool}/>
     </ModelSlot>
-    <ModelSlot id="pascal" active={currentRoom} mounted={mountWave >= 2} position={[pascalPos.x, pascalPos.y + 0.55, pascalPos.z]} rotation={[0, pascalPos.rotation * Math.PI / 180, 0]} size={[1.2, 1.1, 1.2]} reduced={reduced} onReady={markModelLoaded}>
+    <ModelSlot id="pascal" active={true} mounted={mountWave >= 2} position={[pascalPos.x, pascalPos.y + 0.55, pascalPos.z]} rotation={[0, pascalPos.rotation * Math.PI / 180, 0]} size={[1.2, 1.1, 1.2]} reduced={reduced} onReady={markModelLoaded}>
       <Pascal placement={propPlacement?.pascal}/>
     </ModelSlot>
-    {currentRoom && (mountWave >= 1 ? (
+    {mountWave >= 1 ? (
       <DeskCat
-        interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        interactive={!aimingPaper && !photo && !entered && !outside && !notebook && !upliance}
         outside={outside}
         optimised={optimised}
         reduced={reduced}
@@ -364,8 +410,8 @@ export default function MonitorScene({
       />
     ) : (
       <ModelBoundaryBox position={[3.15, -0.96, 1.18]} size={[1.05, 1.05, 0.25]} reduced={reduced} />
-    ))}
-    <ModelSlot id="upliance" active={currentRoom} mounted={mountWave >= 3} position={[upliancePos.x, upliancePos.y + 0.75, upliancePos.z]} size={[1.45, 1.5, 1.45]} reduced={reduced} onReady={markUplianceReady}>
+    )}
+    <ModelSlot id="upliance" active={true} mounted={mountWave >= 3} position={[upliancePos.x, upliancePos.y + 0.75, upliancePos.z]} size={[1.45, 1.5, 1.45]} reduced={reduced} onReady={markUplianceReady}>
       <Upliance
         celebrating={celebrating}
         preloadArtwork={uplianceReady && cityLoadAllowed}
@@ -380,11 +426,12 @@ export default function MonitorScene({
         onSelect={onUplianceSelect}
         placement={propPlacement?.upliance}
         reduced={reduced}
-        interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        interactive={!photo && !entered && !outside && !notebook && !upliance}
         onHover={onHover}
+        spillLight={uplianceSpillRef}
       />
     </ModelSlot>
-    {showObject('ceiling-light') && (mountWave >= 3 ? (
+    {mountWave >= 3 ? (
       <CeilingLight
         optimised={optimised}
         fireflyHit={fireflyLightHit}
@@ -392,17 +439,19 @@ export default function MonitorScene({
         basketScore={basketScore}
         reduced={reduced}
         onDragging={setLightDragging}
-        interactive={!photo && !entered && !outside && !notebook && !upliance && !stickyNotes.editor && !stickyNotes.placing}
+        interactive={!photo && !entered && !outside && !notebook && !upliance}
         keyboardFocused={keyboardTarget === 'ceiling-light'}
         registerRoomAction={registerRoomAction}
         onHover={onHover}
         onReady={() => markModelLoaded('ceiling-light')}
+        spotLightRef={ceilingSpotRef}
+        fillLightRef={ceilingFillRef}
+        lightTarget={ceilingLightTarget}
       />
     ) : (
       <ModelBoundaryBox position={[6.8, 7.6, -0.45]} size={[2.2, 2.0, 2.2]} reduced={reduced} />
-    ))}
+    )}
     <CozyRoom
-      roomYear={effectiveYear}
       cityReady={cityReady}
       outside={outside}
       keyboardTarget={keyboardTarget}
@@ -416,26 +465,23 @@ export default function MonitorScene({
       onWindowSelect={notebook ? onNotebookExit : onWindowSelect}
       onHover={onHover}
     />
-    {showObject('work-board') && (
-      <WorkBuildBoard
-        focused={workBoard}
-        selectedTile={workBoardTile}
-        openDetailTile={workBoardOpenDetail}
-        keyboardFocused={keyboardTarget === 'work-board'}
-        registerRoomAction={registerRoomAction}
-        onSelect={onWorkBoardOpen}
-        onTileSelect={onWorkBoardTileSelect}
-        onOpenUpliance={onOpenUplianceFromWorkBoard}
-        onHover={onHover}
-        onDragging={setProjectorDragging}
-        projectorState={projectorState}
-        onProjectorChange={onProjectorChange}
-      />
-    )}
-    {screensReady && (
+    <WorkBuildBoard
+      focused={workBoard}
+      selectedTile={workBoardTile}
+      openDetailTile={workBoardOpenDetail}
+      keyboardFocused={keyboardTarget === 'work-board'}
+      registerRoomAction={registerRoomAction}
+      onSelect={onWorkBoardOpen}
+      onTileSelect={onWorkBoardTileSelect}
+      onOpenUpliance={onOpenUplianceFromWorkBoard}
+      onHover={onHover}
+      onDragging={setProjectorDragging}
+      projectorState={projectorState}
+      onProjectorChange={onProjectorChange}
+    />
+    {readyStage >= 1 && (
       <InteractiveObject moving focused={keyboardTarget === 'notebook'} label="Notebook · ideas & sketches" onHover={onHover} onFocus={onNotebookOpen}>
         <Notebook
-          roomYear={effectiveYear}
           deferDoodles={tourActive}
           onImagesReady={markNotebookImagesReady}
           onTear={onNotebookTear}

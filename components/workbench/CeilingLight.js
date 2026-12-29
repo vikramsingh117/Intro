@@ -88,7 +88,7 @@ function CeilingFixtureModel({ on, basketScore, fireflyFlicker, reduced, onLight
   return <primitive object={model} />;
 }
 
-export default function CeilingLight({ optimised = false, basketScore, fireflyHit, keyboardFocused, registerRoomAction, onHover, reduced, interactive=true, onDragging, onPowerChange, onReady }) {
+export default function CeilingLight({ optimised = false, basketScore, fireflyHit, keyboardFocused, registerRoomAction, onHover, reduced, interactive=true, onDragging, onPowerChange, onReady, spotLightRef, fillLightRef, lightTarget: hoistedLightTarget }) {
   const [on,setOn]=useState(true);
   useEffect(()=>{onPowerChange?.(on);},[on,onPowerChange]);
   const playSwitch=useSwitchSound();
@@ -108,7 +108,12 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     ceilingLightBridge.api=api;window.addEventListener('blur',end);
     return ()=>{window.removeEventListener('blur',end);end();if(ceilingLightBridge.api===api){ceilingLightBridge.api=null;ceilingLightBridge.x=ceilingLightBridge.y=0;}};
   },[invalidate,onDragging,reduced]);
-  const spot=useRef(null), fill=useRef(null);
+  const localSpot=useRef(null), localFill=useRef(null);
+  const spot=spotLightRef||localSpot;
+  const fill=fillLightRef||localFill;
+  const lightAnchor=useRef(null);
+  const bulbLocalOffset=useRef(new Vector3(0,-3.5,0));
+  const worldLightPos=useMemo(()=>new Vector3(),[]);
   const segment=useMemo(()=>new Object3D(),[]);
   const direction=useMemo(()=>new Vector3(),[]);
   const up=useMemo(()=>new Vector3(0,1,0),[]);
@@ -167,6 +172,13 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
       wire.current.setMatrixAt(i,segment.matrix);
     }
     wire.current.instanceMatrix.needsUpdate=true;
+    if(spotLightRef && lightAnchor.current){
+      lightAnchor.current.updateWorldMatrix(true,false);
+      worldLightPos.copy(bulbLocalOffset.current).applyMatrix4(lightAnchor.current.matrixWorld);
+      if(spot.current)spot.current.position.copy(worldLightPos);
+      if(fill.current)fill.current.position.set(worldLightPos.x,worldLightPos.y+.08,worldLightPos.z);
+      lightTarget.position.set(worldLightPos.x,worldLightPos.y-8,worldLightPos.z);
+    }
     const rotating=Math.abs(fixture.current.rotation.x)+Math.abs(fixture.current.rotation.z)>.0001;
     if(!state.asleep||gesture.current||rotating)invalidate();
     else wireSettled.current=true;
@@ -192,17 +204,40 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     if(drag.destination.length()>ROPE_LENGTH)drag.destination.setLength(ROPE_LENGTH);
     rope.current.asleep=false;rope.current.quiet=0;invalidate();
   };
-  const lightTarget=useMemo(()=>{
+  const localLightTarget=useMemo(()=>{
     const target=new Object3D();
     target.position.set(0,-11.5,0);
     return target;
   },[]);
+  const lightTarget=hoistedLightTarget||localLightTarget;
   const syncLightPosition=useCallback(lightPosition=>{
-    if(spot.current)spot.current.position.copy(lightPosition);
-    if(fill.current)fill.current.position.set(lightPosition.x,lightPosition.y+.08,lightPosition.z);
-    lightTarget.position.set(lightPosition.x,lightPosition.y-8,lightPosition.z);
+    bulbLocalOffset.current.copy(lightPosition);
+    if(spotLightRef && lightAnchor.current){
+      lightAnchor.current.updateWorldMatrix(true,false);
+      worldLightPos.copy(lightPosition).applyMatrix4(lightAnchor.current.matrixWorld);
+      if(spot.current)spot.current.position.copy(worldLightPos);
+      if(fill.current)fill.current.position.set(worldLightPos.x,worldLightPos.y+.08,worldLightPos.z);
+      lightTarget.position.set(worldLightPos.x,worldLightPos.y-8,worldLightPos.z);
+    }else{
+      if(spot.current)spot.current.position.copy(lightPosition);
+      if(fill.current)fill.current.position.set(lightPosition.x,lightPosition.y+.08,lightPosition.z);
+      lightTarget.position.set(lightPosition.x,lightPosition.y-8,lightPosition.z);
+    }
     invalidate();
-  },[lightTarget,invalidate]);
+  },[spotLightRef,spot,fill,lightTarget,worldLightPos,invalidate]);
+  useEffect(()=>{
+    const spotNode=spot.current,fillNode=fill.current;
+    if(spotLightRef)syncLightPosition(bulbLocalOffset.current);
+    if(spotNode)spotNode.intensity=on?53:0;
+    if(fillNode)fillNode.intensity=on?3.25:0;
+    invalidate();
+    return ()=>{
+      if(spotLightRef){
+        if(spotNode)spotNode.intensity=0;
+        if(fillNode)fillNode.intensity=0;
+      }
+    };
+  },[spotLightRef,spot,fill,on,syncLightPosition,invalidate]);
   useBasketPulse(basketScore, reduced, gain => {
     const intensity = gain === null ? (on ? 1 : 0) : gain;
     if (spot.current) spot.current.intensity = 53 * intensity;
@@ -238,7 +273,7 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
     <instancedMesh ref={wire} args={[null,null,32]} frustumCulled={false} raycast={()=>null}>
       <cylinderGeometry args={[.025,.025,1,8]}/><meshStandardMaterial color="#34332e" roughness={.8}/>
     </instancedMesh>
-    <group ref={fixture} position={[0,-ROPE_LENGTH,0]}><group position={[0,NECK_OFFSET,0]}>
+    <group ref={fixture} position={[0,-ROPE_LENGTH,0]}><group ref={lightAnchor} position={[0,NECK_OFFSET,0]}>
     <InteractiveObject moving focused={keyboardFocused} label="Ceiling light · drag to swing, click to toggle" onHover={onHover}>
       <group onPointerDown={startDrag} onPointerMove={moveDrag}
         onPointerUp={event=>{if(gesture.current?.id===event.pointerId){event.stopPropagation();release();}}}
@@ -247,11 +282,13 @@ export default function CeilingLight({ optimised = false, basketScore, fireflyHi
         <Suspense fallback={<ModelBoundaryBox position={[0, .4, 0]} size={[2.2, 2.0, 2.2]} reduced={reduced} />}><CeilingFixtureModel on={on} basketScore={basketScore} fireflyFlicker={fireflyFlicker} reduced={reduced} onLightReady={syncLightPosition}/><ModelLoadSignal id="ceiling-light" onReady={onReady} /></Suspense>
       </group>
     </InteractiveObject>
-    <primitive object={lightTarget}/>
-    <spotLight userData={{cacheStationaryShadow:true}} ref={spot} position={[0,-3.5,0]} target={lightTarget} color="#ffd09a" intensity={on?53:0} distance={14} decay={2}
-      angle={Math.PI* .42} penumbra={1} castShadow shadow-mapSize={[512,512]}
-      shadow-camera-near={.1} shadow-camera-far={14} shadow-normalBias={.025} shadow-bias={-.0001}/>
-    <pointLight ref={fill} position={[0,-3.42,0]} color="#ffd09a" intensity={on?3.25:0} distance={5} decay={2}/>
+    {!spotLightRef && <>
+      <primitive object={lightTarget}/>
+      <spotLight userData={{cacheStationaryShadow:true}} ref={localSpot} position={[0,-3.5,0]} target={lightTarget} color="#ffd09a" intensity={on?53:0} distance={14} decay={2}
+        angle={Math.PI* .42} penumbra={1} castShadow shadow-mapSize={[512,512]}
+        shadow-camera-near={.1} shadow-camera-far={14} shadow-normalBias={.025} shadow-bias={-.0001}/>
+      <pointLight ref={localFill} position={[0,-3.42,0]} color="#ffd09a" intensity={on?3.25:0} distance={5} decay={2}/>
+    </>}
     </group></group>
   </group>;
 }

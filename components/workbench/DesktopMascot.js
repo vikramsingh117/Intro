@@ -10,11 +10,10 @@ import GitHubMascotSprite from './GitHubMascotSprite';
 
 const HINTS = [
   { id:'radio', text:'Press the radio to toggle music.' },
-  { id:'timeline', text:'Open About Me and use the timeline to explore each year.' },
+  { id:'Rewind', text:'Open Rewind to visit the 2021, 2025, and 2026 portfolios.' },
   { id:'optimise', text:'Toggle Optimise for a lighter scene.' },
   { id:'Terminal', text:'Type help in Terminal to find more commands.' },
   { id:'work-board', text:'Click the wall projector to explore work and projects.' },
-  { id:'notes', text:'Switch to 2025 to leave a sticky note on the wall.' },
   { id:'window', text:'Open the window to visit the city.' },
   { id:'upliance', text:'Explore more projects on the Upliance screen.' },
   { id:'ceiling-light', text:'Lift the hanging light, then let it drop.' },

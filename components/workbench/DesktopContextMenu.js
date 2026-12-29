@@ -42,7 +42,7 @@ export default function DesktopContextMenu({ point, width, iconsVisible, onClose
     <button role="menuitem" disabled={!hasWindows} onClick={()=>action(onShowDesktop)}><span>▱</span>Show desktop</button>
     {more && <>
       <div role="separator"/>
-      <button role="menuitem" onClick={()=>action(()=>onOpen('About Me'))}><span>◉</span>My Journey</button>
+      <button role="menuitem" onClick={()=>action(()=>onOpen('Rewind'))}><span>↺</span>Rewind</button>
       <button role="menuitem" onClick={()=>action(()=>onOpen('Behind the Scenes'))}><span>◈</span>BTS · Build Log</button>
       <button role="menuitem" onClick={()=>action(()=>onOpen('Credits'))}><span>ⓘ</span>Asset credits</button>
     </>}

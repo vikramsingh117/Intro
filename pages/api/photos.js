@@ -5,7 +5,7 @@ import { Binary } from 'mongodb';
 import { databaseTime } from '../../lib/database-time.mjs';
 import { notifyPhotoUpload } from '../../lib/photo-notifications';
 import { portfolioCollection } from '../../lib/mongodb';
-import { validId } from '../../lib/wall-notes.mjs';
+import { validId } from '../../lib/ids.mjs';
 
 export const config={api:{bodyParser:{sizeLimit:'1mb'}}};
 const writes=new Map();

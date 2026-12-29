@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from '../../styles/Workbench.module.css';
 import { collectSystemInformation } from '../../lib/system-info';
-import { roomYearFor } from './roomYears.mjs';
 import { trackInteraction } from '../../lib/visitor-analytics';
 
 export default function TaskManager({ windows, activeTitle, onFocus, onClose, room = {} }) {
@@ -13,39 +12,34 @@ export default function TaskManager({ windows, activeTitle, onFocus, onClose, ro
   const [copyState,setCopyState]=useState('');
   const systemRef=useRef(null);
   const sampling=useRef(false);
-  const chapter=roomYearFor(room.roomYear);
-  const hasObject=id=>chapter.objects.includes(id);
   const roomGroups=[
     {title:'Environment',icon:'⌂',items:[
-      {name:'Physical room',state:`${chapter.year} · ${chapter.label}`,detail:'Timeline-controlled chapter',tone:'info'},
+      {name:'Physical room',state:'2026 · Current room',detail:'Interactive 3D workspace',tone:'info'},
       {name:'Render profile',state:room.optimised?'Optimised':'Full quality',detail:room.optimised?'Adaptive resolution and lighter effects':'Shadows, post-processing and full lens effects',tone:room.optimised?'warn':'on'},
       {name:'Monitor',state:'Active',detail:'Projected HTML desktop',tone:'on'},
-      {name:'Window & city',state:room.cityReady?'Loaded':'Loading',detail:chapter.year==='2021'?'Daylight city':chapter.year==='2025'?'Rainy city':'Night city',tone:room.cityReady?'on':'loading'},
-      {name:'Shared wall',state:room.notesReady?`${room.noteCount||0} notes`:'Connecting',detail:'MongoDB-backed sticky notes',tone:room.notesReady?'on':'loading',enabled:chapter.props.includes('sticky-notes')},
+      {name:'Window & city',state:room.cityReady?'Loaded':'Loading',detail:'Night city',tone:room.cityReady?'on':'loading'},
     ]},
     {title:'Live controls',icon:'◉',items:[
-      {name:'Desk lamp',state:room.lampOn?'On':'Off',detail:'Room lighting',tone:room.lampOn?'on':'off',enabled:hasObject('desk-lamp')},
-      {name:'Ceiling light',state:room.ceilingOn?'On':'Off',detail:'Pullable hanging fixture',tone:room.ceilingOn?'on':'off',enabled:hasObject('ceiling-light')},
-      {name:'Radio',state:room.radioPlaying?'Playing':'Stopped',detail:'Physical and timeline controls stay synchronized',tone:room.radioPlaying?'on':'off',enabled:hasObject('radio')},
-      {name:'WORK / BUILD',state:room.projectorPowered?'Powered':'Standby',detail:'Interactive projection board',tone:room.projectorPowered?'on':'off',enabled:hasObject('work-board')},
+      {name:'Desk lamp',state:room.lampOn?'On':'Off',detail:'Room lighting',tone:room.lampOn?'on':'off'},
+      {name:'Ceiling light',state:room.ceilingOn?'On':'Off',detail:'Pullable hanging fixture',tone:room.ceilingOn?'on':'off'},
+      {name:'Radio',state:room.radioPlaying?'Playing':'Stopped',detail:'Ambient room music',tone:room.radioPlaying?'on':'off'},
+      {name:'WORK / BUILD',state:room.projectorPowered?'Powered':'Standby',detail:'Interactive projection board',tone:room.projectorPowered?'on':'off'},
     ]},
     {title:'Interactive objects',icon:'◇',items:[
-      {name:'Notebook',state:room.notebookOpen?`Open · spread ${(room.notebookPage||0)+1}`:'Closed',detail:'Page turning, tearing and saved position',tone:room.notebookOpen?'on':'off',enabled:hasObject('notebook')},
-      {name:'Glasses',state:room.wearingGlasses?`Wearing ${room.glassesLens||'lens'}`:'On desk',detail:'Blur, pixel, crayon and sketch lenses',tone:room.wearingGlasses?'on':'off',enabled:hasObject('glasses-blur')},
-      {name:'Upliance',state:'Ready',detail:'Lid, light guides and work display',tone:'on',enabled:hasObject('upliance')},
-      {name:'Photo frame',state:'Ready',detail:'Shared visitor gallery',tone:'on',enabled:hasObject('photo')},
-      {name:'Paper balls',state:`${room.paperCount||0} available`,detail:`Basket score ${room.basketScore||0}`,tone:(room.paperCount||0)>0?'on':'off',enabled:hasObject('paper-pile')},
-      {name:'Top drawer',state:'Ready',detail:'Click to open or close',tone:'info',enabled:hasObject('drawer')},
+      {name:'Notebook',state:room.notebookOpen?`Open · spread ${(room.notebookPage||0)+1}`:'Closed',detail:'Page turning, tearing and saved position',tone:room.notebookOpen?'on':'off'},
+      {name:'Glasses',state:room.wearingGlasses?`Wearing ${room.glassesLens||'lens'}`:'On desk',detail:'Blur, pixel, crayon and sketch lenses',tone:room.wearingGlasses?'on':'off'},
+      {name:'Upliance',state:'Ready',detail:'Lid, light guides and work display',tone:'on'},
+      {name:'Photo frame',state:'Ready',detail:'Shared visitor gallery',tone:'on'},
+      {name:'Paper balls',state:`${room.paperCount||0} available`,detail:`Basket score ${room.basketScore||0}`,tone:(room.paperCount||0)>0?'on':'off'},
+      {name:'Top drawer',state:'Ready',detail:'Click to open or close',tone:'info'},
     ]},
     {title:'Scene fixtures',icon:'▦',items:[
       {name:'Desk & room shell',state:'Mounted',detail:'Walls, ceiling, floor and drawers',tone:'info'},
       {name:'Keyboard & chair',state:'Mounted',detail:'Persistent furniture',tone:'info'},
-      {name:'Plant',state:'Mounted',detail:'Floor decoration',tone:'info',enabled:chapter.props.includes('plant')||chapter.year==='2026'},
-      {name:'Stool & Pascal',state:'Mounted',detail:'Current-room decoration',tone:'info',enabled:chapter.year==='2026'},
-      {name:'Aircraft',state:'Ready',detail:'Window flyby',tone:'info',enabled:chapter.year==='2026'},
+      {name:'Plant',state:'Mounted',detail:'Floor decoration',tone:'info'},
+      {name:'Stool & Pascal',state:'Mounted',detail:'Room decoration',tone:'info'},
     ]},
   ];
-  roomGroups.forEach(group=>{group.items=group.items.filter(item=>item.enabled!==false);});
   const roomItems=roomGroups.flatMap(group=>group.items);
   const refresh=useCallback(async()=>{
     if(sampling.current)return;
@@ -80,11 +74,10 @@ export default function TaskManager({ windows, activeTitle, onFocus, onClose, ro
       <div className={styles.taskActions}><button onClick={()=>onFocus(app.title)} disabled={app.title===activeTitle}>Switch to</button><button onClick={()=>onClose(app.title)}>End task</button></div>
     </li>)}</ul></>}
     {tab==='room'&&<div className={styles.roomStatus}>
-      <header><div><span>● LIVE SCENE</span><h2>{chapter.year} {chapter.label}</h2><p>Current 3D room state, interactive systems, and mounted scene fixtures.</p></div><strong>{roomItems.length}<small>components</small></strong></header>
+      <header><div><span>● LIVE SCENE</span><h2>2026 Current room</h2><p>Current 3D room state, interactive systems, and mounted scene fixtures.</p></div><strong>{roomItems.length}<small>components</small></strong></header>
       <div className={styles.roomSummary}>
-        <article><small>Room chapter</small><strong>{chapter.year}</strong><span>{chapter.label}</span></article>
+        <article><small>Room</small><strong>2026</strong><span>Current room</span></article>
         <article><small>Quality</small><strong>{room.optimised?'Optimised':'Full'}</strong><span>{room.optimised?'Adaptive profile':'Complete effects'}</span></article>
-        <article><small>Shared notes</small><strong>{room.notesReady?room.noteCount||0:'…'}</strong><span>{room.notesReady?'Connected':'Connecting'}</span></article>
         <article><small>Basket score</small><strong>{room.basketScore||0}</strong><span>{room.paperCount||0} paper balls ready</span></article>
       </div>
       <div className={styles.roomGroups}>{roomGroups.map(group=><section key={group.title}>

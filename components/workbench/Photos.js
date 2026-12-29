@@ -1,6 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import noteDate from './noteDate';
+const noteDate = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+};
 import styles from '../../styles/Photos.module.css';
 
 const FILTER='saturate(.65) contrast(1.12) brightness(.96)';

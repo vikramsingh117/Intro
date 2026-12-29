@@ -7,7 +7,6 @@ import { PHOTO_TARGET } from './PhotoFrame';
 import { NOTEBOOK_TARGET } from './Notebook';
 import { WORK_BOARD_TARGET } from './WorkBuildBoard';
 import { monitorFocusDistance } from './MonitorProjection';
-import { NOTE_EDITOR_Z, NOTE_WALL_Z, noteBoundsForWidth, notePlacementRect } from './notePlacement.mjs';
 import {
   distanceForZoomProgress,
   roomZoomBridge,
@@ -34,8 +33,7 @@ export default function RoomCameraRig({
   paperOrbit, photo, workBoard, projectorState, pauseCamera, tourCameraRef,
   tourActive = false, tourPaused = false, upliance, onUplianceArrive, entered,
   outside, onOutsideArrive, windowZoomControls, notebook, citySettings,
-  reduced, onArrive, interactionBlocked, noteMode, noteX, noteY, notePlacement,
-  roomResetKey,
+  reduced, onArrive, interactionBlocked, roomResetKey,
 }) {
   const { camera, gl, scene, size, invalidate } = useThree();
   const { width: viewWidth, height: viewHeight } = size;
@@ -270,7 +268,7 @@ export default function RoomCameraRig({
     };
   }, [camera, gl, scene, invalidate, paperOrbit, roomHome]);
 
-  const focused = !!(photo || workBoard || entered || outside || notebook || upliance || noteMode);
+  const focused = !!(photo || workBoard || entered || outside || notebook || upliance);
   useEffect(() => {
     if (focused) {
       zoomAimStart.current = null;
@@ -288,7 +286,7 @@ export default function RoomCameraRig({
       orbit.current.enabled = !tourActive && !interactionBlocked && !photo && !workBoard && !entered && !outside && !notebook && !upliance && !!transition.current?.done;
       emitZoom.current();
     }
-  }, [tourActive, focused, interactionBlocked, entered, outside, notebook, upliance, photo, workBoard, noteMode, gl]);
+  }, [tourActive, focused, interactionBlocked, entered, outside, notebook, upliance, photo, workBoard, gl]);
 
   useEffect(() => {
     if (!tourCameraRef) return;
@@ -511,12 +509,6 @@ export default function RoomCameraRig({
     const distance = monitorFocusDistance({ width: viewWidth, height: viewHeight });
     const notebookDistance = Math.max(.82, 1.15 / (viewWidth / viewHeight)) / Math.tan(21 * Math.PI / 180) * 1.2;
     const notebookCamera = new Vector3(...NOTEBOOK_TARGET).add(new Vector3(0, .96, .28).multiplyScalar(notebookDistance));
-    const noteDistance = Math.max(.36, .36 / (viewWidth / viewHeight)) / Math.tan(21 * Math.PI / 180) * 1.25;
-    const noteArea = notePlacementRect(noteBoundsForWidth(viewWidth));
-    const noteTarget = noteMode === 'wall' ? new Vector3(noteArea.x, noteArea.y, NOTE_WALL_Z) : noteMode === 'read' ? new Vector3(noteX, noteY, NOTE_EDITOR_Z) : new Vector3(notePlacement.x, notePlacement.y + .053, notePlacement.z);
-    const noteCamera = noteMode === 'wall'
-      ? noteTarget.clone().add(new Vector3(0, 0, Math.max(2.5, (noteArea.width / 2 + .415) / (viewWidth / viewHeight)) / Math.tan(21 * Math.PI / 180)))
-      : noteTarget.clone().add(noteMode === 'read' ? new Vector3(0, 0, noteDistance) : new Vector3(0, .995, .1).multiplyScalar(noteDistance));
     const applianceTarget = upliance ? new Vector3(...upliance.target) : null;
     const applianceDistance = upliance ? Math.max(upliance.height / 2, upliance.width / 2 / (viewWidth / viewHeight)) / Math.tan(21 * Math.PI / 180) * 1.35 : 0;
     const applianceCamera = upliance ? applianceTarget.clone().add(new Vector3(...upliance.normal).multiplyScalar(applianceDistance)) : null;
@@ -544,14 +536,14 @@ export default function RoomCameraRig({
       fovFrom: camera.fov,
       fovTo: outside ? windowZoomFov(fov, WINDOW_DEFAULT_ZOOM) : 42,
       lookFrom: lookTarget.current.clone(),
-      lookTo: photo ? photoTarget : workBoard ? workBoardLookTarget : upliance ? applianceTarget : noteMode ? noteTarget : notebook ? new Vector3(...NOTEBOOK_TARGET) : outside ? new Vector3(targetX, targetY, targetZ) : (entered ? new Vector3(1.5, .2128, -.51) : new Vector3(...ROOM_TARGET)),
-      to: photo ? photoCamera : workBoard ? workBoardCamera : upliance ? applianceCamera : noteMode ? noteCamera : notebook ? notebookCamera : outside ? new Vector3(cameraX, cameraY, cameraZ) : entered ? new Vector3(1.5, .2128 + .139173 * distance, -.51 + .990268 * distance) : ((resetRoom || returningToRoom) ? roomHome.clone() : roomPosition.current?.clone() || roomHome.clone()),
+      lookTo: photo ? photoTarget : workBoard ? workBoardLookTarget : upliance ? applianceTarget : notebook ? new Vector3(...NOTEBOOK_TARGET) : outside ? new Vector3(targetX, targetY, targetZ) : (entered ? new Vector3(1.5, .2128, -.51) : new Vector3(...ROOM_TARGET)),
+      to: photo ? photoCamera : workBoard ? workBoardCamera : upliance ? applianceCamera : notebook ? notebookCamera : outside ? new Vector3(cameraX, cameraY, cameraZ) : entered ? new Vector3(1.5, .2128 + .139173 * distance, -.51 + .990268 * distance) : ((resetRoom || returningToRoom) ? roomHome.clone() : roomPosition.current?.clone() || roomHome.clone()),
       duration: entrance ? 2.4 : tourActiveRef.current ? 2.1 : 1.45,
-      elapsed: entrance && !reduced ? -.35 : noteMode === 'wall' && !reduced ? -.65 : 0,
+      elapsed: entrance && !reduced ? -.35 : 0,
       done: false,
     };
     invalidate();
-  }, [focused, photo, workBoard, projectorState, upliance, noteMode, noteX, noteY, notePlacement, entered, outside, notebook, cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov, reduced, camera, viewWidth, viewHeight, roomHome, roomResetKey, invalidate]);
+  }, [focused, photo, workBoard, projectorState, upliance, entered, outside, notebook, cameraX, cameraY, cameraZ, targetX, targetY, targetZ, fov, reduced, camera, viewWidth, viewHeight, roomHome, roomResetKey, invalidate]);
 
   useFrame((state, dt) => {
     const returning = zoomReturn.current;
@@ -663,7 +655,7 @@ export default function RoomCameraRig({
         windowLook.current.targetYaw = 0; windowLook.current.targetPitch = 0;
         outsideCallback.current?.();
       }
-      if (!photo && !workBoard && !entered && !outside && !notebook && !upliance && !noteMode && orbit.current) {
+      if (!photo && !workBoard && !entered && !outside && !notebook && !upliance && orbit.current) {
         orbit.current.target.copy(lookTarget.current);
         orbit.current.enabled = !tourActive && !interactionBlocked;
         orbit.current.update();

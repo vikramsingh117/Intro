@@ -111,9 +111,20 @@ function FireflySwarm({ optimised, paused, reduced, onLightHit, strikerLight }) 
   </>;
 }
 
-export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit }) {
-  const strikerLight = useRef(null);
+export default function Fireflies({ optimised = false, paused = false, reduced = false, onLightHit, strikerLight: hoistedStrikerLight }) {
+  const localStrikerLight = useRef(null);
+  const strikerLight = hoistedStrikerLight || localStrikerLight;
   const { invalidate } = useThree();
+  useEffect(() => {
+    const light = strikerLight.current;
+    if (light) {
+      light.intensity = !optimised && !reduced ? 2.4 : 0;
+      invalidate();
+    }
+    return () => {
+      if (light) light.intensity = 0;
+    };
+  }, [strikerLight, optimised, reduced, invalidate]);
   useEffect(() => {
     if (paused || reduced || optimised) return undefined;
     const id = window.setInterval(() => {
@@ -122,7 +133,7 @@ export default function Fireflies({ optimised = false, paused = false, reduced =
     return () => window.clearInterval(id);
   }, [invalidate, optimised, paused, reduced]);
   return <group name="Firefly swarm">
-    {!optimised && <pointLight ref={strikerLight} color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
+    {!hoistedStrikerLight && !optimised && <pointLight ref={localStrikerLight} color="#d9ff72" intensity={2.4} distance={1.75} decay={2}/>}
     <Suspense fallback={null}>
       <FireflySwarm optimised={optimised} paused={paused} reduced={reduced} onLightHit={onLightHit} strikerLight={strikerLight}/>
     </Suspense>
