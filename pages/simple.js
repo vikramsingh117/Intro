@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import AboutChat from "../components/AboutChat";
 import AssistantJourney from "../components/AssistantJourney";
 import Contributions from "../components/Contributions";
+import GadgetbridgePreview from "../components/GadgetbridgePreview";
 import ProjectDetails from "../components/ProjectDetails";
 import styles from "../styles/Home.module.css";
 
@@ -147,8 +148,95 @@ export default function SimplePortfolio() {
         <section id="work" className={styles.work} data-reveal>
           <div className={styles.sectionHead}><div><p className={styles.kicker}>02 / SELECTED WORK</p><h2>Selected <em>projects.</em></h2></div></div>
           <div className={styles.projects}>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>01 / OFFLINE ANDROID APP</span><span>REVERSE ENG.</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <g className={styles.svgDonutGroup}>
+                    <circle cx="48" cy="38" r="20" stroke="#d8ddd0" strokeWidth="9"/>
+                    <circle cx="48" cy="38" r="20" stroke="#2f7d57" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
+                    <circle cx="48" cy="38" r="20" stroke="#c98a1c" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
+                    <circle cx="48" cy="38" r="20" stroke="#c54322" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+                  </g>
+                  <text x="48" y="41" textAnchor="middle" fill="#243c32" fontSize="9" fontFamily="monospace">₹</text>
+                  <text x="86" y="24" fill="#243c32" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
+                  <rect className={styles.svgVaultBar} x="86" y="31" width="112" height="6" rx="2" fill="#2f7d57" fillOpacity=".45"/>
+                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar2}`} x="86" y="42" width="92" height="6" rx="2" fill="#c98a1c" fillOpacity=".45"/>
+                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar3}`} x="86" y="53" width="74" height="6" rx="2" fill="#c54322" fillOpacity=".45"/>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · SMALI · ANDROID · APKTOOL · SQLITE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer">MoneyManager ↗</a></h3><p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS parsing.</p><div className={styles.cardDetails}><ProjectDetails>Built by compiling custom Java via javac → D8 → baksmali into Smali and patching the Axio/Walnut APK with Apktool. Includes side-by-side package install, SQLite-backed month-grouped search, and zero cloud telemetry.</ProjectDetails></div><a href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+            </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>02 / AN EVOLVING EXPERIMENT</span><span>2022 — NOW</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <rect x="14" y="56" width="58" height="3" rx="1.5" fill="#c2c9ba"/>
+                  <rect x="46" y="34" width="22" height="17" rx="2.5" fill="#fbfaf5" stroke="#8f9d90"/>
+                  <rect x="49" y="37" width="16" height="11" rx="1.2" fill="#dcece3"/>
+                  <rect x="52" y="40" width="8" height="2" rx="1" fill="#2f7d57"/>
+                  <rect x="52" y="43.5" width="5" height="2" rx="1" fill="#c98a1c"/>
+                  <rect x="55" y="51" width="4" height="5" rx="1" fill="#8f9d90"/>
+                  <g className={styles.svgCatGroup}>
+                    <path className={styles.svgCatTail} d="M22 50 C14 50 13 41 18 38" stroke="#243c32" strokeWidth="2.2" strokeLinecap="round"/>
+                    <path d="M21 55 V35 L23 26 L28 31 H32 L37 26 L39 35 V55 Z" fill="#fbfaf5" stroke="#243c32" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <g className={styles.svgCatBlink}>
+                      <circle cx="26.5" cy="37" r="1.4" fill="#c54322"/>
+                      <circle cx="33.5" cy="37" r="1.4" fill="#c54322"/>
+                    </g>
+                  </g>
+                  <circle className={styles.svgCatFloat} cx="41" cy="20" r="1.6" fill="#2f7d57"/>
+                  <text className={styles.svgCatFloat2} x="19" y="23" fill="#c98a1c" fontSize="6.5" fontFamily="monospace">z</text>
+                  <text x="84" y="35" fill="#243c32" fontSize="15" fontWeight="600" fontFamily="sans-serif">vikram.dev</text>
+                  <circle className={styles.svgLedPulse} cx="88" cy="48.5" r="2.2" fill="#2f7d57"/>
+                  <text x="95" y="51" fill="#5c6d63" fontSize="7.5" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>NEXT.JS · REDIS · DOCKER · JWT</p><h3>Personal portfolio</h3><p>A serverless application maintained since 2022, with CDN caching, authentication, and a résumé-grounded AI assistant.</p><a href="#ask" className={styles.projectLink}>Try the portfolio assistant <span>↗</span></a></div>
+            </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>03 / AI TV REMOTE</span><span>NODE.JS · CDP</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <svg viewBox="0 0 220 76" fill="none">
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <rect x="14" y="8" width="44" height="60" rx="6" fill="#fbfaf5" stroke="#c2c9ba"/>
+                  <circle className={styles.svgLedPulse} cx="22" cy="15" r="2.2" fill="#2f7d57"/>
+                  <rect x="27" y="13.5" width="22" height="3" rx="1.5" fill="#5c6d63"/>
+                  <rect x="19" y="20" width="34" height="7" rx="2.5" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <circle cx="44" cy="23.5" r="1.8" fill="#c98a1c"/>
+                  <rect x="48" y="21.5" width="3.5" height="4" rx="1.5" fill="#2f7d57"/>
+                  <rect x="19" y="30" width="15" height="7" rx="2" fill="#c54322" fillOpacity=".75"/>
+                  <rect x="38" y="30" width="15" height="7" rx="2" fill="#7a63ad" fillOpacity=".75"/>
+                  <rect x="19" y="40" width="15" height="7" rx="2" fill="#2f7d57" fillOpacity=".75"/>
+                  <rect x="38" y="40" width="15" height="7" rx="2" fill="#c98a1c" fillOpacity=".75"/>
+                  <rect x="19" y="50" width="34" height="13" rx="3" fill="#e9eadf" stroke="#cfd5c7"/>
+                  <circle cx="36" cy="56.5" r="2" fill="#8f9d90"/>
+                  <line className={styles.svgSignalLine} x1="62" y1="38" x2="88" y2="38" stroke="#2f7d57" strokeWidth="1.2" strokeDasharray="3 2"/>
+                  <text x="75" y="31" textAnchor="middle" fill="#5c6d63" fontSize="6" fontFamily="monospace">T1·T2·T3</text>
+                  <rect x="92" y="10" width="114" height="52" rx="5" fill="#fbfaf5" stroke="#c2c9ba"/>
+                  <rect x="97" y="15" width="104" height="36" rx="3" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <rect x="102" y="19" width="24" height="7" rx="2" fill="#dcece3"/>
+                  <text x="114" y="24.5" textAnchor="middle" fill="#2f7d57" fontSize="5.5" fontFamily="monospace">HDMI</text>
+                  <polygon className={styles.svgPlayGlyph} points="145,27 145,39 156,33" fill="#c54322"/>
+                  <rect x="102" y="44" width="94" height="3" rx="1.5" fill="#d8ddd0"/>
+                  <rect className={styles.svgScrubFill} x="102" y="44" width="58" height="3" rx="1.5" fill="#2f7d57"/>
+                  <circle className={styles.svgScrubKnob} cx="160" cy="45.5" r="2.5" fill="#c54322"/>
+                  <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#c2c9ba"/>
+                </svg>
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>NODE.JS · GEMINI API · CHROME CDP · PLAYWRIGHT · MCP</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer">TV Remote ↗</a></h3><p>Turns your phone into an AI-powered TV remote, touchpad/gyro air mouse, and media controller for a Windows laptop over HDMI.</p><div className={styles.cardDetails}><ProjectDetails>Runs against normal Google Chrome over CDP (--remote-debugging-port=9222) with a persistent profile so logins, extensions, and DRM work normally. Features a 3-tier execution pipeline (URL/OS, zero-screenshot DOM, and Playwright fallback), Gemini voice/text commands with multi-model fallback, Tailscale HTTPS for live mic and gyro, and a stdio MCP server.</ProjectDetails></div><a href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+            </article>
+            <article className={styles.portfolioProject}>
+              <div className={styles.projectLabel}><span>04 / SMARTWATCH FORK</span><span>BLE · ANDROID</span></div>
+              <div className={styles.extensionArt} aria-hidden="true">
+                <GadgetbridgePreview theme="light" />
+              </div>
+              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · KOTLIN · BLE · NRF CONNECT · ADB · GRADLE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/Gadgetbridge" target="_blank" rel="noreferrer">Gadgetbridge (Watch Fork) ↗</a></h3><p>Patched fork of Gadgetbridge 2026.12.0 adding BLE integration and docs for three Indian-brand smartwatches: boAt Wave Call 2, Fire-Boltt 063, and Smartwatch SK.</p><div className={styles.cardDetails}><ProjectDetails>Reverse-engineered GATT services and verified hex commands using nRF Connect and adb on Android, built with portable Temurin JDK 21, Android SDK 37.2, and Gradle 9.9.3. Added fallback UART UUIDs (6e40… → 6677fff0) and enabled display, notifications, and calls for boAt Wave Call 2 (WAVECALL2_D87A), and documented MoYoung/BSW037 integration for Fire-Boltt 063 and Smartwatch SK (live steps verified).</ProjectDetails></div><a href="https://github.com/vikramsingh117/Gadgetbridge" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+            </article>
             <article className={styles.searchProject}>
-              <div className={styles.projectLabel}><span>01 / DISCOVERY ENGINE</span><span>2025</span></div>
+              <div className={styles.projectLabel}><span>05 / DISCOVERY ENGINE</span><span>2025</span></div>
               <div className={styles.searchArt} aria-label="Illustration of the crawler and search index">
                 <div className={styles.searchBox}><span>⌕</span> Search the index<i>↵</i></div>
                 <div className={styles.indexRows}><span>01</span><div/><b>CRAWL</b><span>02</span><div/><b>PARSE</b><span>03</span><div/><b>INDEX</b></div>
@@ -156,130 +244,42 @@ export default function SimplePortfolio() {
               <div className={styles.projectCopy}><p className={styles.tags}>GO · MONGODB ATLAS · GOQUERY</p><h3><a className={styles.cardLink} href="https://go-web-crawler.onrender.com/" target="_blank" rel="noreferrer" aria-label="Go web crawler & search index (opens in a new tab)">Go web crawler & search index ↗</a></h3><p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored for inspection.</p><div className={styles.cardDetails}><ProjectDetails>Built with Go and net/http, GoQuery for HTML parsing, and MongoDB Atlas. Handles Gzip, Brotli, and Deflate responses, with a responsive HTML/CSS interface and environment-based database configuration. April–June 2025.</ProjectDetails></div></div>
             </article>
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>02 / AN EVOLVING EXPERIMENT</span><span>2022 — NOW</span></div>
+              <div className={styles.projectLabel}><span>06 / CHROME EXTENSION</span><span>WEB STORE</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
-                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <rect x="14" y="56" width="58" height="3" rx="1.5" fill="#31444e"/>
-                  <rect x="46" y="34" width="22" height="17" rx="2.5" fill="#10181c" stroke="#31444e"/>
-                  <rect x="49" y="37" width="16" height="11" rx="1.2" fill="#23483b"/>
-                  <rect x="52" y="40" width="8" height="2" rx="1" fill="#91ddbd"/>
-                  <rect x="52" y="43.5" width="5" height="2" rx="1" fill="#eac595"/>
-                  <rect x="55" y="51" width="4" height="5" rx="1" fill="#31444e"/>
-                  <g className={styles.svgCatGroup}>
-                    <path className={styles.svgCatTail} d="M23 50 C14 50 13 40 18 37" stroke="#eac595" strokeWidth="3" strokeLinecap="round"/>
-                    <rect x="21" y="40" width="18" height="16" rx="6" fill="#eac595"/>
-                    <polygon points="22,34 25,24 31,32" fill="#eac595"/>
-                    <polygon points="38,34 35,24 29,32" fill="#eac595"/>
-                    <polygon points="24,32 25.5,27 28.5,31" fill="#dd775b"/>
-                    <polygon points="36,32 34.5,27 31.5,31" fill="#dd775b"/>
-                    <rect x="21" y="30" width="18" height="14" rx="5" fill="#eac595"/>
-                    <g className={styles.svgCatBlink}>
-                      <circle cx="26.5" cy="36.5" r="1.5" fill="#10181c"/>
-                      <circle cx="33.5" cy="36.5" r="1.5" fill="#10181c"/>
-                    </g>
-                    <circle cx="30" cy="39.2" r="1" fill="#dd775b"/>
-                    <rect x="24" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
-                    <rect x="32" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
-                  </g>
-                  <circle className={styles.svgCatFloat} cx="41" cy="20" r="1.6" fill="#91ddbd"/>
-                  <text className={styles.svgCatFloat2} x="19" y="23" fill="#eac595" fontSize="6.5" fontFamily="monospace">z</text>
-                  <text x="84" y="35" fill="#f1eee5" fontSize="15" fontWeight="600" fontFamily="sans-serif">vikram.dev</text>
-                  <circle className={styles.svgLedPulse} cx="88" cy="48.5" r="2.2" fill="#3aab7c"/>
-                  <text x="95" y="51" fill="#8faeac" fontSize="7.5" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
-                </svg>
-              </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>NEXT.JS · REDIS · DOCKER · JWT</p><h3>Personal portfolio</h3><p>A serverless application maintained since 2022, with CDN caching, authentication, and a résumé-grounded AI assistant.</p><a href="#ask" className={styles.projectLink}>Try the portfolio assistant <span>↗</span></a></div>
-            </article>
-            <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>03 / OFFLINE ANDROID APP</span><span>REVERSE ENG.</span></div>
-              <div className={styles.extensionArt} aria-hidden="true">
-                <svg viewBox="0 0 220 76" fill="none">
-                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <g className={styles.svgDonutGroup}>
-                    <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
-                    <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
-                    <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
-                    <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
-                  </g>
-                  <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
-                  <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
-                  <rect className={styles.svgVaultBar} x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
-                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar2}`} x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
-                  <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar3}`} x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
-                </svg>
-              </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · SMALI · ANDROID · APKTOOL · SQLITE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer">MoneyManager ↗</a></h3><p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS parsing.</p><div className={styles.cardDetails}><ProjectDetails>Built by compiling custom Java via javac → D8 → baksmali into Smali and patching the Axio/Walnut APK with Apktool. Includes side-by-side package install, SQLite-backed month-grouped search, and zero cloud telemetry.</ProjectDetails></div><a href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
-            </article>
-            <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>04 / AI TV REMOTE</span><span>NODE.JS · CDP</span></div>
-              <div className={styles.extensionArt} aria-hidden="true">
-                <svg viewBox="0 0 220 76" fill="none">
-                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <rect x="14" y="8" width="44" height="60" rx="6" fill="#10181c" stroke="#31444e"/>
-                  <circle className={styles.svgLedPulse} cx="22" cy="15" r="2.2" fill="#3aab7c"/>
-                  <rect x="27" y="13.5" width="22" height="3" rx="1.5" fill="#cde5dc"/>
-                  <rect x="19" y="20" width="34" height="7" rx="2.5" fill="#1b262c" stroke="#2c3a42"/>
-                  <circle cx="44" cy="23.5" r="1.8" fill="#eac595"/>
-                  <rect x="48" y="21.5" width="3.5" height="4" rx="1.5" fill="#3aab7c"/>
-                  <rect x="19" y="30" width="15" height="7" rx="2" fill="#dd775b" fillOpacity=".75"/>
-                  <rect x="38" y="30" width="15" height="7" rx="2" fill="#8b6fc9" fillOpacity=".75"/>
-                  <rect x="19" y="40" width="15" height="7" rx="2" fill="#3aab7c" fillOpacity=".75"/>
-                  <rect x="38" y="40" width="15" height="7" rx="2" fill="#eac595" fillOpacity=".75"/>
-                  <rect x="19" y="50" width="34" height="13" rx="3" fill="#161f24" stroke="#2c3a42"/>
-                  <circle cx="36" cy="56.5" r="2" fill="#465863"/>
-                  <line className={styles.svgSignalLine} x1="62" y1="38" x2="88" y2="38" stroke="#3aab7c" strokeWidth="1.2" strokeDasharray="3 2"/>
-                  <text x="75" y="31" textAnchor="middle" fill="#8faeac" fontSize="6" fontFamily="monospace">T1·T2·T3</text>
-                  <rect x="92" y="10" width="114" height="52" rx="5" fill="#10181c" stroke="#31444e"/>
-                  <rect x="97" y="15" width="104" height="36" rx="3" fill="#161f24" stroke="#24333b"/>
-                  <rect x="102" y="19" width="24" height="7" rx="2" fill="#23483b"/>
-                  <text x="114" y="24.5" textAnchor="middle" fill="#3aab7c" fontSize="5.5" fontFamily="monospace">HDMI</text>
-                  <polygon className={styles.svgPlayGlyph} points="145,27 145,39 156,33" fill="#eac595"/>
-                  <rect x="102" y="44" width="94" height="3" rx="1.5" fill="#2c3a42"/>
-                  <rect className={styles.svgScrubFill} x="102" y="44" width="58" height="3" rx="1.5" fill="#3aab7c"/>
-                  <circle className={styles.svgScrubKnob} cx="160" cy="45.5" r="2.5" fill="#eac595"/>
-                  <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#31444e"/>
-                </svg>
-              </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>NODE.JS · GEMINI API · CHROME CDP · PLAYWRIGHT · MCP</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer">TV Remote ↗</a></h3><p>Turns your phone into an AI-powered TV remote, touchpad/gyro air mouse, and media controller for a Windows laptop over HDMI.</p><div className={styles.cardDetails}><ProjectDetails>Runs against normal Google Chrome over CDP (--remote-debugging-port=9222) with a persistent profile so logins, extensions, and DRM work normally. Features a 3-tier execution pipeline (URL/OS, zero-screenshot DOM, and Playwright fallback), Gemini voice/text commands with multi-model fallback, Tailscale HTTPS for live mic and gyro, and a stdio MCP server.</ProjectDetails></div><a href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
-            </article>
-            <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>05 / CHROME EXTENSION</span><span>WEB STORE</span></div>
-              <div className={styles.extensionArt} aria-hidden="true">
-                <svg viewBox="0 0 220 76" fill="none">
-                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <circle className={styles.svgDot} cx="20" cy="22" r="5" fill="#3aab7c"/>
-                  <rect x="34" y="18" width="112" height="8" rx="3" fill="#465863"/>
-                  <rect x="164" y="17" width="38" height="10" rx="5" fill="#23483b"/>
-                  <circle className={`${styles.svgDot} ${styles.svgDot2}`} cx="20" cy="40" r="5" fill="#d9a441"/>
-                  <rect x="34" y="36" width="132" height="8" rx="3" fill="#465863"/>
-                  <rect x="164" y="35" width="38" height="10" rx="5" fill="#4a3a1e"/>
-                  <circle className={`${styles.svgDot} ${styles.svgDot3}`} cx="20" cy="58" r="5" fill="#dd775b"/>
-                  <rect x="34" y="54" width="96" height="8" rx="3" fill="#465863"/>
-                  <rect x="164" y="53" width="38" height="10" rx="5" fill="#4d2922"/>
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <circle className={styles.svgDot} cx="20" cy="22" r="5" fill="#2f7d57"/>
+                  <rect x="34" y="18" width="112" height="8" rx="3" fill="#aeb8a8"/>
+                  <rect x="164" y="17" width="38" height="10" rx="5" fill="#dcece3"/>
+                  <circle className={`${styles.svgDot} ${styles.svgDot2}`} cx="20" cy="40" r="5" fill="#c98a1c"/>
+                  <rect x="34" y="36" width="132" height="8" rx="3" fill="#aeb8a8"/>
+                  <rect x="164" y="35" width="38" height="10" rx="5" fill="#f6ebd1"/>
+                  <circle className={`${styles.svgDot} ${styles.svgDot3}`} cx="20" cy="58" r="5" fill="#c54322"/>
+                  <rect x="34" y="54" width="96" height="8" rx="3" fill="#aeb8a8"/>
+                  <rect x="164" y="53" width="38" height="10" rx="5" fill="#f6dfd6"/>
                 </svg>
               </div>
               <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · CSS</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer">LeetCode Classic Dot ↗</a></h3><p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/leetcode-ui" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
             </article>
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>05 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.projectLabel}><span>06 / CHROME EXTENSION</span><span>WEB STORE</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
-                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-                  <rect x="12" y="10" width="76" height="16" rx="4" fill="#263b35" stroke="#5b887a"/>
-                  <rect x="22" y="16" width="42" height="4" rx="2" fill="#cde5dc"/>
-                  <circle className={styles.svgTabDot} cx="76" cy="18" r="3" fill="#eac595"/>
-                  <rect className={styles.svgTabIdle} x="94" y="10" width="60" height="16" rx="4" fill="#1d282e"/>
-                  <rect x="104" y="16" width="38" height="4" rx="2" fill="#50626c"/>
-                  <rect x="12" y="34" width="196" height="30" rx="5" fill="#1b262c" stroke="#31444e"/>
-                  <circle className={styles.svgRemindRipple} cx="28" cy="49" r="6" stroke="#eac595" strokeOpacity=".55" strokeWidth="1"/>
-                  <circle className={styles.svgRemindRing} cx="28" cy="49" r="6" fill="#eac595" fillOpacity=".2" stroke="#eac595"/>
-                  <line className={styles.svgRemindHand} x1="28" y1="49" x2="28" y2="45" stroke="#eac595" strokeWidth="1.2" strokeLinecap="round"/>
-                  <line x1="28" y1="49" x2="31" y2="49" stroke="#eac595" strokeWidth="1.1" strokeLinecap="round"/>
-                  <rect x="42" y="44" width="84" height="5" rx="2" fill="#d9e5e1"/>
-                  <rect x="42" y="52" width="52" height="4" rx="2" fill="#70878f"/>
-                  <rect className={styles.svgRemindPill} x="156" y="42" width="42" height="14" rx="4" fill="#3aab7c" fillOpacity=".22" stroke="#3aab7c"/>
-                  <rect className={styles.svgRemindBar} x="163" y="47.5" width="28" height="3" rx="1.5" fill="#91ddbd" fillOpacity=".8"/>
+                  <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
+                  <rect x="12" y="10" width="76" height="16" rx="4" fill="#dcece3" stroke="#8ab59f"/>
+                  <rect x="22" y="16" width="42" height="4" rx="2" fill="#243c32" fillOpacity=".7"/>
+                  <circle className={styles.svgTabDot} cx="76" cy="18" r="3" fill="#c54322"/>
+                  <rect className={styles.svgTabIdle} x="94" y="10" width="60" height="16" rx="4" fill="#fbfaf5" stroke="#cfd5c7"/>
+                  <rect x="104" y="16" width="38" height="4" rx="2" fill="#aeb8a8"/>
+                  <rect x="12" y="34" width="196" height="30" rx="5" fill="#fbfaf5" stroke="#c2c9ba"/>
+                  <circle className={styles.svgRemindRipple} cx="28" cy="49" r="6" stroke="#c98a1c" strokeOpacity=".55" strokeWidth="1"/>
+                  <circle className={styles.svgRemindRing} cx="28" cy="49" r="6" fill="#f6ebd1" stroke="#c98a1c"/>
+                  <line className={styles.svgRemindHand} x1="28" y1="49" x2="28" y2="45" stroke="#c98a1c" strokeWidth="1.2" strokeLinecap="round"/>
+                  <line x1="28" y1="49" x2="31" y2="49" stroke="#c98a1c" strokeWidth="1.1" strokeLinecap="round"/>
+                  <rect x="42" y="44" width="84" height="5" rx="2" fill="#243c32" fillOpacity=".75"/>
+                  <rect x="42" y="52" width="52" height="4" rx="2" fill="#8f9d90"/>
+                  <rect className={styles.svgRemindPill} x="156" y="42" width="42" height="14" rx="4" fill="#2f7d57" fillOpacity=".18" stroke="#2f7d57"/>
+                  <rect className={styles.svgRemindBar} x="163" y="47.5" width="28" height="3" rx="1.5" fill="#2f7d57" fillOpacity=".75"/>
                 </svg>
               </div>
               <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · JAVASCRIPT</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer">Tab Reminder ↗</a></h3><p>Lightweight Chrome extension for scheduling quick reminders right from your active browser tabs.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/extension" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>

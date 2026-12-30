@@ -2,6 +2,7 @@
 // Shared callbacks let those app views open physical room objects while profile and contribution links stay external.
 import dynamic from 'next/dynamic';
 import BehindTheScenes from './BehindTheScenes';
+import GadgetbridgePreview from '../GadgetbridgePreview';
 import { contributions } from '../../lib/contributions';
 import { trackInteraction } from '../../lib/visitor-analytics';
 import styles from '../../styles/Workbench.module.css';
@@ -59,28 +60,25 @@ function Projects() {
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
             <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-            <rect x="14" y="10" width="192" height="16" rx="4" fill="#10181c" stroke="#31444e"/>
-            <circle cx="24" cy="18" r="3.5" stroke="#eac595" strokeWidth="1.2"/>
-            <line x1="26.5" y1="20.5" x2="29" y2="23" stroke="#eac595" strokeWidth="1.2"/>
-            <rect x="34" y="16" width="84" height="4" rx="2" fill="#cde5dc"/>
-            <text x="194" y="21" fill="#eac595" fontSize="9" fontFamily="monospace">↵</text>
-            <text x="16" y="39" fill="#8faeac" fontSize="7" fontFamily="monospace">01</text>
-            <rect className={styles.svgScanBar} x="34" y="34" width="120" height="5" rx="2" fill="#3aab7c" fillOpacity=".45"/>
-            <text x="164" y="39" fill="#cde5dc" fontSize="7" fontFamily="monospace">CRAWL</text>
-            <text x="16" y="52" fill="#8faeac" fontSize="7" fontFamily="monospace">02</text>
-            <rect className={`${styles.svgScanBar} ${styles.svgDelay1}`} x="34" y="47" width="98" height="5" rx="2" fill="#d9a441" fillOpacity=".45"/>
-            <text x="164" y="52" fill="#cde5dc" fontSize="7" fontFamily="monospace">PARSE</text>
-            <text x="16" y="65" fill="#8faeac" fontSize="7" fontFamily="monospace">03</text>
-            <rect className={`${styles.svgScanBar} ${styles.svgDelay2}`} x="34" y="60" width="110" height="5" rx="2" fill="#eac595" fillOpacity=".45"/>
-            <text x="164" y="65" fill="#cde5dc" fontSize="7" fontFamily="monospace">INDEX</text>
+            <g className={styles.svgDonutGroup}>
+              <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
+              <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
+              <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
+              <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
+            </g>
+            <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
+            <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
+            <rect className={styles.svgVaultBar} x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+            <rect className={`${styles.svgVaultBar} ${styles.svgDelay1}`} x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
+            <rect className={`${styles.svgVaultBar} ${styles.svgDelay2}`} x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
           </svg>
         </div>
-        <small>01 / DISCOVERY ENGINE · APR — JUN 2025</small>
-        <strong>Go Web Crawler &amp; Search Index</strong>
-        <p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored in MongoDB Atlas.</p>
-        <p className={styles.appStack}>Go · GoQuery · MongoDB Atlas · HTML / CSS</p>
+        <small>01 / OFFLINE ANDROID APP · REVERSE ENG.</small>
+        <strong>MoneyManager</strong>
+        <p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS scan.</p>
+        <p className={styles.appStack}>Java · Smali · Android · Apktool · SQLite</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
+          <ExternalLink href="https://github.com/vikramsingh117/MoneyManager">View on GitHub</ExternalLink>
         </div>
       </div>
       <div className={styles.extensionCard} data-tour-card="true">
@@ -94,20 +92,12 @@ function Projects() {
             <rect x="52" y="43.5" width="5" height="2" rx="1" fill="#eac595"/>
             <rect x="55" y="51" width="4" height="5" rx="1" fill="#31444e"/>
             <g className={styles.svgCatGroup}>
-              <path className={styles.svgCatTail} d="M23 50 C14 50 13 40 18 37" stroke="#eac595" strokeWidth="3" strokeLinecap="round"/>
-              <rect x="21" y="40" width="18" height="16" rx="6" fill="#eac595"/>
-              <polygon points="22,34 25,24 31,32" fill="#eac595"/>
-              <polygon points="38,34 35,24 29,32" fill="#eac595"/>
-              <polygon points="24,32 25.5,27 28.5,31" fill="#dd775b"/>
-              <polygon points="36,32 34.5,27 31.5,31" fill="#dd775b"/>
-              <rect x="21" y="30" width="18" height="14" rx="5" fill="#eac595"/>
+              <path className={styles.svgCatTail} d="M22 50 C14 50 13 41 18 38" stroke="#8faeac" strokeWidth="2.2" strokeLinecap="round"/>
+              <path d="M21 55 V35 L23 26 L28 31 H32 L37 26 L39 35 V55 Z" fill="#10181c" stroke="#8faeac" strokeWidth="1.2" strokeLinejoin="round"/>
               <g className={styles.svgCatBlink}>
-                <circle cx="26.5" cy="36.5" r="1.5" fill="#10181c"/>
-                <circle cx="33.5" cy="36.5" r="1.5" fill="#10181c"/>
+                <circle cx="26.5" cy="37" r="1.4" fill="#eac595"/>
+                <circle cx="33.5" cy="37" r="1.4" fill="#eac595"/>
               </g>
-              <circle cx="30" cy="39.2" r="1" fill="#dd775b"/>
-              <rect x="24" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
-              <rect x="32" y="52" width="4" height="4" rx="1.5" fill="#d9b27e"/>
             </g>
             <circle className={styles.svgCatFloat} cx="41" cy="20" r="1.6" fill="#91ddbd"/>
             <text className={styles.svgCatFloat2} x="19" y="23" fill="#eac595" fontSize="6.5" fontFamily="monospace">z</text>
@@ -122,31 +112,6 @@ function Projects() {
         <p className={styles.appStack}>Next.js · React · Three.js · Redis · Docker · JWT</p>
         <div className={styles.extensionLinks}>
           <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
-        </div>
-      </div>
-      <div className={styles.extensionCard} data-tour-card="true">
-        <div className={styles.extensionPreview} aria-hidden="true">
-          <svg viewBox="0 0 220 76" fill="none">
-            <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
-            <g className={styles.svgDonutGroup}>
-              <circle cx="48" cy="38" r="20" stroke="#2c3a42" strokeWidth="9"/>
-              <circle cx="48" cy="38" r="20" stroke="#3aab7c" strokeWidth="9" strokeDasharray="52 74" strokeDashoffset="0"/>
-              <circle cx="48" cy="38" r="20" stroke="#eac595" strokeWidth="9" strokeDasharray="36 90" strokeDashoffset="-52"/>
-              <circle cx="48" cy="38" r="20" stroke="#dd775b" strokeWidth="9" strokeDasharray="24 102" strokeDashoffset="-88"/>
-            </g>
-            <text x="48" y="41" textAnchor="middle" fill="#f1eee5" fontSize="9" fontFamily="monospace">₹</text>
-            <text x="86" y="24" fill="#cde5dc" fontSize="8" fontFamily="monospace">OFFLINE VAULT</text>
-            <rect className={styles.svgVaultBar} x="86" y="31" width="112" height="6" rx="2" fill="#3aab7c" fillOpacity=".45"/>
-            <rect className={`${styles.svgVaultBar} ${styles.svgDelay1}`} x="86" y="42" width="92" height="6" rx="2" fill="#eac595" fillOpacity=".45"/>
-            <rect className={`${styles.svgVaultBar} ${styles.svgDelay2}`} x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
-          </svg>
-        </div>
-        <small>03 / OFFLINE ANDROID APP · REVERSE ENG.</small>
-        <strong>MoneyManager</strong>
-        <p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS scan.</p>
-        <p className={styles.appStack}>Java · Smali · Android · Apktool · SQLite</p>
-        <div className={styles.extensionLinks}>
-          <ExternalLink href="https://github.com/vikramsingh117/MoneyManager">View on GitHub</ExternalLink>
         </div>
       </div>
       <div className={styles.extensionCard} data-tour-card="true">
@@ -178,12 +143,52 @@ function Projects() {
             <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#31444e"/>
           </svg>
         </div>
-        <small>04 / AI TV REMOTE · NODE.JS + CDP</small>
+        <small>03 / AI TV REMOTE · NODE.JS + CDP</small>
         <strong>TV Remote</strong>
         <p>Turns your phone into an AI-powered TV remote, touchpad/gyro air mouse, and media controller for a Windows laptop over HDMI using normal Chrome CDP and a 3-tier Gemini/Playwright pipeline.</p>
         <p className={styles.appStack}>Node.js · Gemini API · Chrome CDP · Playwright · MCP</p>
         <div className={styles.extensionLinks}>
           <ExternalLink href="https://github.com/vikramsingh117/tv-remote">View on GitHub</ExternalLink>
+        </div>
+      </div>
+      <div className={styles.extensionCard}>
+        <div className={styles.extensionPreview} aria-hidden="true">
+          <GadgetbridgePreview />
+        </div>
+        <small>04 / SMARTWATCH FORK · BLE + ANDROID</small>
+        <strong>Gadgetbridge (Watch Fork)</strong>
+        <p>Patched fork of Gadgetbridge 2026.12.0 adding BLE integration for three Indian-brand smartwatches — boAt Wave Call 2, Fire-Boltt 063, and Smartwatch SK — reverse-engineered with nRF Connect, adb, JDK 21, and Gradle.</p>
+        <p className={styles.appStack}>Java · Kotlin · BLE · nRF Connect · adb · Gradle</p>
+        <div className={styles.extensionLinks}>
+          <ExternalLink href="https://github.com/vikramsingh117/Gadgetbridge">View on GitHub</ExternalLink>
+        </div>
+      </div>
+      <div className={styles.extensionCard} data-tour-card="true">
+        <div className={styles.extensionPreview} aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="2" y="2" width="216" height="72" rx="6" fill="#161f24" stroke="#2c3a42"/>
+            <rect x="14" y="10" width="192" height="16" rx="4" fill="#10181c" stroke="#31444e"/>
+            <circle cx="24" cy="18" r="3.5" stroke="#eac595" strokeWidth="1.2"/>
+            <line x1="26.5" y1="20.5" x2="29" y2="23" stroke="#eac595" strokeWidth="1.2"/>
+            <rect x="34" y="16" width="84" height="4" rx="2" fill="#cde5dc"/>
+            <text x="194" y="21" fill="#eac595" fontSize="9" fontFamily="monospace">↵</text>
+            <text x="16" y="39" fill="#8faeac" fontSize="7" fontFamily="monospace">01</text>
+            <rect className={styles.svgScanBar} x="34" y="34" width="120" height="5" rx="2" fill="#3aab7c" fillOpacity=".45"/>
+            <text x="164" y="39" fill="#cde5dc" fontSize="7" fontFamily="monospace">CRAWL</text>
+            <text x="16" y="52" fill="#8faeac" fontSize="7" fontFamily="monospace">02</text>
+            <rect className={`${styles.svgScanBar} ${styles.svgDelay1}`} x="34" y="47" width="98" height="5" rx="2" fill="#d9a441" fillOpacity=".45"/>
+            <text x="164" y="52" fill="#cde5dc" fontSize="7" fontFamily="monospace">PARSE</text>
+            <text x="16" y="65" fill="#8faeac" fontSize="7" fontFamily="monospace">03</text>
+            <rect className={`${styles.svgScanBar} ${styles.svgDelay2}`} x="34" y="60" width="110" height="5" rx="2" fill="#eac595" fillOpacity=".45"/>
+            <text x="164" y="65" fill="#cde5dc" fontSize="7" fontFamily="monospace">INDEX</text>
+          </svg>
+        </div>
+        <small>05 / DISCOVERY ENGINE · APR — JUN 2025</small>
+        <strong>Go Web Crawler &amp; Search Index</strong>
+        <p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored in MongoDB Atlas.</p>
+        <p className={styles.appStack}>Go · GoQuery · MongoDB Atlas · HTML / CSS</p>
+        <div className={styles.extensionLinks}>
+          <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
         </div>
       </div>
     </div>

@@ -35,7 +35,9 @@
 .projectLink:hover span, .footerTitle:hover span { transform: translate(3px,-3px); }
 .largeAsterisk { transition: transform .7s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .largeAsterisk, .portfolioProject:focus-within .largeAsterisk { transform: rotate(90deg); }
-.indexRows div { transform-origin: left; }
+.indexRows div { transform-origin: left; animation: projBarBreath 5.2s ease-in-out infinite; }
+.indexRows div:nth-of-type(2) { animation-delay: .6s; }
+.indexRows div:nth-of-type(3) { animation-delay: 1.2s; }
 .searchProject:hover .indexRows div, .searchProject:focus-within .indexRows div { animation: indexScan .8s ease both; }
 .searchProject:hover .indexRows div:nth-of-type(2) { animation-delay: .1s; }
 .searchProject:hover .indexRows div:nth-of-type(3) { animation-delay: .2s; }
@@ -44,50 +46,51 @@
 .extensionArt { padding: 20px 24px 0; display: flex; align-items: center; justify-content: center; }
 .extensionArt svg { display: block; width: 100%; height: auto; border-radius: 6px; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .extensionArt svg, .portfolioProject:focus-within .extensionArt svg { transform: translateY(-2px); }
-.svgDonutGroup { transform-box: fill-box; transform-origin: center; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
-.portfolioProject:hover .svgDonutGroup, .portfolioProject:focus-within .svgDonutGroup { transform: rotate(28deg); }
-.svgVaultBar { transform-box: fill-box; transform-origin: left center; }
+.svgDonutGroup { transform-box: fill-box; transform-origin: center; animation: projDonutDrift 28s linear infinite; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+.portfolioProject:hover .svgDonutGroup, .portfolioProject:focus-within .svgDonutGroup { animation-duration: 5s; }
+.svgVaultBar { transform-box: fill-box; transform-origin: left center; animation: projBarBreath 5.2s ease-in-out infinite; }
 .portfolioProject:hover .svgVaultBar, .portfolioProject:focus-within .svgVaultBar { animation: projBarPulse .75s cubic-bezier(.2,.7,.2,1) both; }
-.svgVaultBar2 { animation-delay: .08s !important; }
-.svgVaultBar3 { animation-delay: .16s !important; }
-.svgSignalLine { animation: projDashFlow 1.8s linear infinite; }
-.svgLedPulse { transform-box: fill-box; transform-origin: center; animation: projSoftPulse 2.4s ease-in-out infinite; }
+.svgVaultBar2 { animation-delay: .55s; }
+.svgVaultBar3 { animation-delay: 1.1s; }
+.svgSignalLine { animation: projDashFlow 3.4s linear infinite; }
+.svgLedPulse { transform-box: fill-box; transform-origin: center; animation: projSoftPulse 4.2s ease-in-out infinite; }
 .svgPlayGlyph { transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .svgPlayGlyph, .portfolioProject:focus-within .svgPlayGlyph { transform: scale(1.18); }
 .svgScrubFill { transform-box: fill-box; transform-origin: left center; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .svgScrubFill, .portfolioProject:focus-within .svgScrubFill { transform: scaleX(1.24); }
 .svgScrubKnob { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .svgScrubKnob, .portfolioProject:focus-within .svgScrubKnob { transform: translateX(14px); }
-.svgDot { transform-box: fill-box; transform-origin: center; }
+.svgDot { transform-box: fill-box; transform-origin: center; animation: projSoftPulse 4.4s ease-in-out infinite; }
 .portfolioProject:hover .svgDot, .portfolioProject:focus-within .svgDot { animation: projDotPop .55s cubic-bezier(.2,.7,.2,1) both; }
-.svgDot2 { animation-delay: .09s !important; }
-.svgDot3 { animation-delay: .18s !important; }
-.svgRemindRing { transform-box: fill-box; transform-origin: center; animation: projRingGlow 2.8s ease-in-out infinite; }
-.svgRemindRipple { transform-box: fill-box; transform-origin: center; animation: projRingRipple 2.4s ease-out infinite; }
-.svgRemindHand { transform-box: fill-box; transform-origin: bottom center; animation: projClockSpin 4.5s linear infinite; }
+.svgDot2 { animation-delay: .6s; }
+.svgDot3 { animation-delay: 1.2s; }
+.svgRemindRing { transform-box: fill-box; transform-origin: center; animation: projRingGlow 4.6s ease-in-out infinite; }
+.svgRemindRipple { transform-box: fill-box; transform-origin: center; animation: projRingRipple 4.4s ease-out infinite; }
+.svgRemindHand { transform-box: fill-box; transform-origin: bottom center; animation: projClockSpin 9s linear infinite; }
 .svgRemindPill { transform-box: fill-box; transform-origin: center; transition: transform .3s ease, fill-opacity .3s ease; }
 .portfolioProject:hover .svgRemindPill, .portfolioProject:focus-within .svgRemindPill { fill-opacity: .42; transform: scale(1.06); }
-.svgRemindBar { transform-box: fill-box; transform-origin: left center; animation: projBarBreath 2.6s ease-in-out infinite; }
+.svgRemindBar { transform-box: fill-box; transform-origin: left center; animation: projBarBreath 4.8s ease-in-out infinite; }
 .svgTabIdle { transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .35s ease; }
 .portfolioProject:hover .svgTabIdle, .portfolioProject:focus-within .svgTabIdle { transform: translateX(3px); opacity: .75; }
-.svgTabDot { transform-box: fill-box; transform-origin: center; animation: projSoftPulse 2.6s ease-in-out infinite; }
+.svgTabDot { transform-box: fill-box; transform-origin: center; animation: projSoftPulse 4.4s ease-in-out infinite; }
 .svgCatGroup { transform-box: fill-box; transform-origin: center bottom; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .portfolioProject:hover .svgCatGroup, .portfolioProject:focus-within .svgCatGroup { transform: translateY(-2.5px); }
-.svgCatTail { transform-box: fill-box; transform-origin: right bottom; animation: projTailSway 3.2s ease-in-out infinite; }
-.svgCatBlink { transform-box: fill-box; transform-origin: center; animation: projCatBlink 4.8s ease-in-out infinite; }
-.svgCatFloat { animation: projFloatUp 3.2s ease-in-out infinite; }
-.svgCatFloat2 { animation: projFloatUp 3.8s ease-in-out .9s infinite; }
+.svgCatTail { transform-box: fill-box; transform-origin: right bottom; animation: projTailSway 4.8s ease-in-out infinite; }
+.svgCatBlink { transform-box: fill-box; transform-origin: center; animation: projCatBlink 6s ease-in-out infinite; }
+.svgCatFloat { animation: projFloatUp 4.8s ease-in-out infinite; }
+.svgCatFloat2 { animation: projFloatUp 5.4s ease-in-out 1.4s infinite; }
 .extensionLinksRow { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes indexScan { from { transform: scaleX(.15); background: #c54322; } to { transform: scaleX(1); background: #b8c4b1; } }
 @keyframes projDashFlow { from { stroke-dashoffset: 10; } to { stroke-dashoffset: 0; } }
-@keyframes projSoftPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.86); } }
+@keyframes projSoftPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .72; transform: scale(.94); } }
 @keyframes projBarPulse { 0% { transform: scaleX(.55); opacity: .7; } 100% { transform: scaleX(1); opacity: 1; } }
-@keyframes projBarBreath { 0%, 100% { transform: scaleX(1); opacity: .85; } 50% { transform: scaleX(.65); opacity: .55; } }
+@keyframes projBarBreath { 0%, 100% { transform: scaleX(1); opacity: .94; } 50% { transform: scaleX(.9); opacity: .78; } }
 @keyframes projDotPop { 0% { transform: scale(1); } 45% { transform: scale(1.38); } 100% { transform: scale(1); } }
-@keyframes projRingGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .65; transform: scale(1.16); } }
-@keyframes projRingRipple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes projRingGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .82; transform: scale(1.07); } }
+@keyframes projRingRipple { 0% { transform: scale(1); opacity: .45; } 100% { transform: scale(1.7); opacity: 0; } }
 @keyframes projClockSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes projDonutDrift { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes projTailSway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
 @keyframes projCatBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
 @keyframes projFloatUp { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(-4px); opacity: 1; } }
@@ -102,6 +105,7 @@
   .portfolioProject:hover .svgCatGroup, .portfolioProject:focus-within .svgCatGroup,
   .portfolioProject:hover .svgRemindPill, .portfolioProject:focus-within .svgRemindPill,
   .portfolioProject:hover .svgTabIdle, .portfolioProject:focus-within .svgTabIdle { transform: none; }
+  .indexRows div, .svgDonutGroup, .svgVaultBar, .svgDot,
   .svgSignalLine, .svgLedPulse, .svgRemindRing, .svgRemindRipple, .svgRemindHand, .svgRemindBar, .svgTabDot,
   .svgCatTail, .svgCatBlink, .svgCatFloat, .svgCatFloat2,
   .portfolioProject:hover .svgVaultBar, .portfolioProject:focus-within .svgVaultBar,

@@ -51,6 +51,7 @@ const ROOM_OBJECTS = [
   {id:'glasses-crayon',label:'Pastel glasses · wear crayon lens'},
   {id:'glasses-sketch',label:'Monochrome glasses · wear sketch lens'},
 ];
+const MIN_ROOM_LOAD_MS = 8000;
 const GLASSES_NUMBERS={blur:1,pixel:2,crayon:3,sketch:4};
 export default function ProductWorkbench() {
   const [projectorState,setProjectorState]=useState({powered:true,pull:{x:0,y:0}});
@@ -69,6 +70,25 @@ export default function ProductWorkbench() {
   const [outsideArrived,setOutsideArrived] = useState(false);
   const [screensReady,setScreensReady] = useState(false);
   const [roomLoadProgress,setRoomLoadProgress] = useState({ loaded: 0, total: 14, ready: false });
+  const [loadElapsedMs,setLoadElapsedMs] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    const tick = () => {
+      const elapsed = performance.now() - start;
+      if (elapsed >= MIN_ROOM_LOAD_MS) {
+        setLoadElapsedMs(MIN_ROOM_LOAD_MS);
+        return false;
+      }
+      setLoadElapsedMs(elapsed);
+      return true;
+    };
+    const interval = window.setInterval(() => {
+      if (!tick()) window.clearInterval(interval);
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, []);
+  const roomMinLoadDone = loadElapsedMs >= MIN_ROOM_LOAD_MS;
+  const roomVisibleReady = roomLoadProgress.ready && roomMinLoadDone;
   const [catState,setCatState] = useState('sleeping');
   const [isMobile,setIsMobile] = useState(false);
   const mobileNoticeShown = useRef(false);
@@ -524,39 +544,42 @@ export default function ProductWorkbench() {
     if(event.key==='Escape'&&keyboardObject>=0){event.preventDefault();setKeyboardObject(-1);setHoverLabel('');}
   };
   useFocusHistory(focused, clearAllFocus);
-  const loadRatio = roomLoadProgress.ready ? 1 : Math.max(0, Math.min(1, roomLoadProgress.loaded / Math.max(1, roomLoadProgress.total)));
+  const modelLoadRatio = roomLoadProgress.ready ? 1 : Math.max(0, Math.min(1, roomLoadProgress.loaded / Math.max(1, roomLoadProgress.total)));
+  const timeLoadRatio = Math.max(0, Math.min(1, loadElapsedMs / MIN_ROOM_LOAD_MS));
+  const loadRatio = roomVisibleReady ? 1 : Math.min(modelLoadRatio, timeLoadRatio);
   const loadPercent = Math.round(loadRatio * 100);
-  const loadBlurPx = roomLoadProgress.ready ? 0 : Number((Math.pow(1 - loadRatio, 0.85) * 18).toFixed(2));
+  const loadBlurPx = roomVisibleReady ? 0 : Number((Math.pow(1 - loadRatio, 0.85) * 18).toFixed(2));
+  const displayLoaded = roomVisibleReady ? Math.max(1, roomLoadProgress.total) : Math.min(roomLoadProgress.loaded, Math.max(0, Math.floor(loadRatio * Math.max(1, roomLoadProgress.total))));
   return <div ref={workbenchRef} className={styles.workbench} onKeyDown={handleWorkbenchKeyDown}>
-    {roomLoadProgress.ready&&!tourActive&&!aimingPaper&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={!isMobile&&optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
+    {roomVisibleReady&&!tourActive&&!aimingPaper&&<button id="optimise-button" type="button" data-analytics="semantic" data-recommended={!isMobile&&optimiseRecommendPhase==='visible'?'true':undefined} className={styles.optimiseButton} aria-pressed={optimised} aria-describedby="optimise-details" disabled={sceneRestarting} onClick={toggleOptimisation}>
       {sceneRestarting ? optimiseTarget.current ? 'Optimising…' : 'Restoring…' : optimised ? 'Optimised' : 'Optimise'}
       <span id="optimise-details" className={styles.optimiseDetails}>{optimised
         ? 'Restore full visuals: shadows, bloom and post-processing, WebGL antialiasing, scene lights, background motion, high-resolution close-ups, and pixel, crayon, and sketch lens effects.'
         : 'Use lighter rendering: remove shadows, bloom and post-processing, WebGL antialiasing, extra city and firefly lights, background motion, and non-blur lens effects; adapt resolution when needed.'}</span>
     </button>}
-    {roomLoadProgress.ready&&optimiseRecommendPhase!=='idle'&&!aimingPaper&&<div className={styles.optimiseNotice} data-leaving={optimiseRecommendPhase==='leaving'?'true':undefined} role="status" aria-live="polite">{isMobile?'It is recommended to use a desktop for the best experience.':'Recommended: use Optimised view for your machine.'}</div>}
+    {roomVisibleReady&&optimiseRecommendPhase!=='idle'&&!aimingPaper&&<div className={styles.optimiseNotice} data-leaving={optimiseRecommendPhase==='leaving'?'true':undefined} role="status" aria-live="polite">{isMobile?'It is recommended to use a desktop for the best experience.':'Recommended: use Optimised view for your machine.'}</div>}
     {sceneRestarting&&<div className={styles.optimiseFade} data-phase={sceneRestartPhase} role="status" aria-live="polite">
       <strong>{optimiseTarget.current?'Building the lighter scene…':'Restoring the original scene…'}</strong>
       <span>{optimiseTarget.current
         ? 'Removing shadows, post-processing, WebGL antialiasing, extra lights, background motion, and non-blur lens effects. Preparing adaptive resolution.'
         : 'Adding back shadows, post-processing, WebGL antialiasing, scene lights, background motion, high-resolution close-ups, and non-blur lens effects.'}</span>
     </div>}
-    {!tourActive&&roomLoadProgress.ready&&<output id="fps-meter" className={styles.fpsMeter} aria-label="Frame rate measuring">FPS —</output>}
-    {!roomLoadProgress.ready && (
+    {!tourActive&&roomVisibleReady&&<output id="fps-meter" className={styles.fpsMeter} aria-label="Frame rate measuring">FPS —</output>}
+    {!roomVisibleReady && (
       <div
         className={styles.roomLoadHud}
         role="progressbar"
         aria-label="Loading 3D scene models"
         aria-valuemin={0}
         aria-valuemax={Math.max(1, roomLoadProgress.total)}
-        aria-valuenow={roomLoadProgress.loaded}
+        aria-valuenow={displayLoaded}
       >
         <div className={styles.roomLoadHeader} aria-hidden="true">
           <span className={styles.roomLoadTitle}>
             {roomLoadProgress.loaded === 0 ? 'Preparing room' : 'Placing objects'}
           </span>
           <span className={styles.roomLoadCount}>
-            {roomLoadProgress.loaded}/{Math.max(1, roomLoadProgress.total)}
+            {displayLoaded}/{Math.max(1, roomLoadProgress.total)}
           </span>
         </div>
         <div className={styles.roomLoadTrack} aria-hidden="true">
@@ -567,7 +590,7 @@ export default function ProductWorkbench() {
     )}
     <div style={{display:'contents'}} inert={tourActive || aimingPaper ? '' : undefined} aria-hidden={aimingPaper && !tourActive ? true : undefined}>
     <div className={`${styles.scene}${sceneCovered?` ${styles.sceneRestarting}`:''}`} onPointerMoveCapture={releaseKeyboardSelection} onPointerDownCapture={releaseKeyboardSelection} style={{pointerEvents:tourActive || photo || entered || upliance ? 'none' : undefined, filter: loadBlurPx > 0 ? `blur(${loadBlurPx}px)` : undefined}} aria-hidden={desktop} ref={enterButton} role="group" aria-label="Interactive room. Use arrow keys to select objects, Enter to activate, and Escape to return." tabIndex={tourActive || photo || workBoard || desktop || outside || notebook || !!upliance ? -1 : 0}>
-      <div hidden={!roomLoadProgress.ready || photo || workBoard || desktop || outside || notebook || !!upliance} className={styles.sceneLabel}>VIKRAM’S WORKSPACE</div>
+      <div hidden={!roomVisibleReady || photo || workBoard || desktop || outside || notebook || !!upliance} className={styles.sceneLabel}>VIKRAM’S WORKSPACE</div>
       <Boundary onEnter={() => { preloadMonitorApps(); setEntered(true); setDesktop(true); }}>
         <Scene
           key={sceneRestartKey}
@@ -654,7 +677,7 @@ export default function ProductWorkbench() {
           onArrive={() => setDesktop(true)}
         />
       </Boundary>
-      {!tourActive && roomLoadProgress.ready && <div hidden={photo || workBoard || desktop || notebook || !!upliance} className={styles.enterRow}><RoomHoverLabel store={hoverStore} outside={outside} cityReady={cityReady} entered={entered}/></div>}
+      {!tourActive && roomVisibleReady && <div hidden={photo || workBoard || desktop || notebook || !!upliance} className={styles.enterRow}><RoomHoverLabel store={hoverStore} outside={outside} cityReady={cityReady} entered={entered}/></div>}
     </div>
     {upliance && <div ref={uplianceBack} tabIndex={-1} className={styles.uplianceControls} onClick={event=>{if(event.target===event.currentTarget)closeUpliance();}} style={{opacity:uplianceArrived?1:0}} inert={uplianceArrived?undefined:''} aria-hidden={!uplianceArrived} aria-label="Upliance work. Click either side of the screen or use arrow keys to change pages. Click outside or press Escape to return to the desk." onKeyDown={event=>{
       if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();setUpliancePage(value=>Math.max(0,Math.min(UPLIANCE_WORK.length-1,value+(event.key==='ArrowRight'?1:-1))));}
@@ -683,7 +706,7 @@ export default function ProductWorkbench() {
         <p>{notebookPages[notebookPage].caption}</p>
       </article>
     </>}
-    {roomLoadProgress.ready && !focused && !tourActive && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
+    {roomVisibleReady && !focused && !tourActive && <Link href="/"><a className={styles.homeLink} aria-label="Back to home">← Home</a></Link>}
     {!tourActive&&scrollHintActive&&<div ref={scrollHintRef} className={styles.scrollIndicator} data-ready={scrollHintPositioned&&mouseIdle&&(!outside||windowZoomHintVisible)?'true':'false'} data-leaving={!showZoomOutHint&&scrollHintPhase==='leaving'?'true':undefined} aria-hidden="true">
       <svg width="14" height="20" viewBox="0 0 16 22" fill="none">
         <rect x="1.25" y="1.25" width="13.5" height="19.5" rx="6.75" stroke="#c5b38a" strokeWidth="1.4"/>
@@ -697,8 +720,8 @@ export default function ProductWorkbench() {
     {/* Non-blur lens passes run in WebGL, so they use the static monitor surface instead of unfiltered projected HTML. */}
     {desktop && !tourActive && <button type="button" tabIndex={-1} className={styles.monitorDismiss} onClick={leave} aria-label="Click outside the monitor to return to the desk"/>}
     <section ref={desktopRef} className={`${styles.desktop} ${styles.monitorDesktop}`}
-      style={{pointerEvents:!tourActive && desktop ? 'auto' : 'none', opacity:!roomLoadProgress.ready || photo || outside || notebook || upliance || (wearingGlasses && glassesLens !== 'blur') ? 0 : 1, filter: loadBlurPx > 0 ? `blur(${loadBlurPx}px)` : undefined}}
-      inert={desktop && !tourActive ? undefined : ''} aria-hidden={!roomLoadProgress.ready || !desktop} aria-label="Vikram’s monitor desktop">
+      style={{pointerEvents:!tourActive && desktop ? 'auto' : 'none', opacity:!roomVisibleReady || photo || outside || notebook || upliance || (wearingGlasses && glassesLens !== 'blur') ? 0 : 1, filter: loadBlurPx > 0 ? `blur(${loadBlurPx}px)` : undefined}}
+      inert={desktop && !tourActive ? undefined : ''} aria-hidden={!roomVisibleReady || !desktop} aria-label="Vikram’s monitor desktop">
       <DesktopWorkspace
         tourActive={tourActive}
         celebrating={celebrating}
@@ -720,7 +743,7 @@ export default function ProductWorkbench() {
         desktopRef={desktopRef}
         tourControlRef={desktopTourRef}
         interactive={desktop}
-        visible={roomLoadProgress.ready && !photo && !outside && !notebook && !upliance}
+        visible={roomVisibleReady && !photo && !outside && !notebook && !upliance}
         reduced={reduced}
         exitRef={exitButton}
         onLeave={leave}
@@ -741,7 +764,7 @@ export default function ProductWorkbench() {
       desktopTourRef={desktopTourRef}
       desktopRef={desktopRef}
       roomState={{
-        screensReady,
+        screensReady: screensReady && roomVisibleReady,
         cityReady,
         outside,
         outsideArrived,
