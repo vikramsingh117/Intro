@@ -108,8 +108,8 @@ function Projects() {
         </div>
         <small>02 / AN EVOLVING EXPERIMENT · 2022 — NOW</small>
         <strong>Personal portfolio</strong>
-        <p>Serverless portfolio with CDN caching, a résumé-grounded AI assistant, interactive monitor, notebook, and simulated terminal.</p>
-        <p className={styles.appStack}>Next.js · React · Three.js · Redis · Docker · JWT</p>
+        <p>Interactive 3D serverless portfolio engineered over 4+ years — demand-rendered Three.js room with cached shadows &amp; adaptive DPR, Meshopt-compressed CAD models (240 MB → 616 KB) &amp; procedural city traffic, and a streaming Gemini AI assistant with live token/latency telemetry and résumé-mode fallback.</p>
+        <p className={styles.appStack}>Next.js · Three.js · R3F · Meshopt · Gemini SSE</p>
         <div className={styles.extensionLinks}>
           <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
         </div>
