@@ -17,7 +17,7 @@ export const WORK_BOARD_TILES = [
     [7,6,2,2,'#242923'],[5,8,2,5,'#242923'],[6,13,2,3,'#242923'],[8,15,3,2,'#242923'],
     [10,10,12,3,'#a8aaad'],[11,9,10,1,'#c4c5c7'],
   ]},
-  { id:'upliance', title:'UPLIANCE', detail:'AI PRODUCT ENG', summary:'UPLIANCE.AI  /  JAN 2026 – PRESENT', color:'#a6b494', ink:'#213127', worldOffset:[-1.246,-.464], icon:[
+  { id:'upliance', title:'UPLIANCE', detail:'AI PRODUCT ENG', summary:'UPLIANCE.AI  /  JAN – DEC 2026', color:'#a6b494', ink:'#213127', worldOffset:[-1.246,-.464], icon:[
     [4,1,8,2],[3,3,10,2],[3,5,6,6],[9,5,4,6,'#172e32'],[4,11,8,3],[2,14,12,1],
   ]},
   { id:'office', title:'OFFICE SOLUTIONS', detail:'BACKEND TRAINEE', summary:'POWER BI BENCHMARKING  /  SPRING BOOT', color:'#bb957d', ink:'#30251f', worldOffset:[1.138,-.464], icon:[

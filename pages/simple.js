@@ -12,7 +12,7 @@ import ProjectDetails from "../components/ProjectDetails";
 import styles from "../styles/Home.module.css";
 
 const roles = [
-  { company: "Upliance.ai", role: "AI Product Engineer", date: "JAN 2026 — PRESENT", current: true,
+  { company: "Upliance.ai", role: "AI Product Engineer", date: "JAN — DEC 2026",
     summary: "Connected cooking experiences & AI operations",
     description: "Connected cooking experiences across the upliance touchscreen, upliance mobile app, and internal tool orchestrator. I helped shape product behavior and implemented features in an existing production ecosystem.",
     sections: [
@@ -117,7 +117,7 @@ export default function SimplePortfolio() {
           <div className={styles.heroText}>
             <p className={styles.kicker}><span className={styles.dot} /> AI PRODUCT ENGINEER · MUMBAI, INDIA</p>
             <h1>Vikram Singh.<br/><em>AI product engineer.</em></h1>
-            <p className={styles.intro}>I work where product decisions and engineering meet: shaping AI experiences, then owning the interfaces, integrations, and systems that make them reliable. Currently at upliance.</p>
+            <p className={styles.intro}>I work where product decisions and engineering meet: shaping AI experiences, then owning the interfaces, integrations, and systems that make them reliable. Most recently at upliance.</p>
             <p className={styles.openSource}>Merged contributions to <a href="https://github.com/kestra-io/kestra/pull/13219" target="_blank" rel="noreferrer">Kestra ↗</a> and <a href="https://github.com/MCPJam/inspector/pull/737" target="_blank" rel="noreferrer">MCPJam Inspector ↗</a>. Open PR for the <a href="https://github.com/anthropics/claude-agent-sdk-python/pull/259" target="_blank" rel="noreferrer">Claude Agent SDK ↗</a>.</p>
             <div className={styles.heroActions}><a className={styles.primaryLink} href="#ask">Ask my assistant <span>↗</span></a><a className={styles.textLink} href="#work">Explore my work ↓</a><a className={styles.textLink} href="https://github.com/vikramsingh117" target="_blank" rel="noreferrer">GitHub ↗</a></div>
           </div>

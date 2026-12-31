@@ -23,7 +23,7 @@ function Work({ onOpenUpliance }) {
     <h2>From product decisions to working software.</h2>
     <p>I work across the experience people see and the systems that make it reliable.</p>
     <article>
-      <small>JAN 2026 — PRESENT · AI PRODUCT ENGINEER</small>
+      <small>JAN — DEC 2026 · AI PRODUCT ENGINEER</small>
       <h3>Upliance.ai</h3>
       <p>Connected cooking experiences across the upliance touchscreen, upliance mobile app, and internal tool orchestrator. I helped shape product behavior and implemented features in an existing production ecosystem.</p>
       <h4>upliance app · upliance touchscreen</h4>

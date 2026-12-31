@@ -59,7 +59,7 @@ function createBoardTexture(selected,detailTile,githubDays,selectedGithubDay,git
   }else if(detailTile==='upliance'){
     const upliance=WORK_BOARD_TILES[2];drawWorkBoardIcon(context,upliance,48,30,72);
     context.fillStyle='#d8c58e';context.font='bold 38px monospace';context.fillText('UPLIANCE.AI',144,68);
-    context.fillStyle='#819687';context.font='16px monospace';context.fillText('AI PRODUCT ENGINEER  ·  JAN 2026 – PRESENT',146,96);
+    context.fillStyle='#819687';context.font='16px monospace';context.fillText('AI PRODUCT ENGINEER  ·  JAN – DEC 2026',146,96);
     const cards=[
       ['TOUCHSCREEN','ADK CHATBOT + DIET PRUNING','CATEGORIES & SCROLL RESTORE'],
       ['MOBILE APP','DEVICE-AWARE DISCOVERY','AI RECIPE CHAT + SSE STREAM'],
