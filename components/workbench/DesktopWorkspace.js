@@ -9,7 +9,7 @@ import PortfolioApps, { PROFILE_LINKS } from './PortfolioApps';
 import DesktopWindow from './DesktopWindow';
 import DesktopMascot from './DesktopMascot';
 import MonitorCat from './MonitorCat';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/DesktopWorkspace.module.css';
 
 const Terminal = dynamic(() => import('./Terminal'), { ssr: false });
 const TaskManager = dynamic(() => import('./TaskManager'), { ssr: false });

@@ -1,0 +1,405 @@
+/* Styles for DesktopMascot.js (split from styles/Workbench.module.css). */
+
+.mascotLayer {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:40
+}
+
+.mascotActor {
+  position:absolute;
+  right:24px;
+  bottom:52px;
+  width:107px;
+  height:86px;
+  user-select:none
+}
+
+.mascotWalkLane {
+  position:absolute;
+  inset:0
+}
+
+.mascotWalkLane[data-walking=true][data-hint=false]:has(.mascotButton:hover),.mascotWalkLane[data-walking=true][data-hint=false]:focus-within,.mascotWalkLane[data-walking=true][data-hint=false]:has(.mascotButton:hover) *,.mascotWalkLane[data-walking=true][data-hint=false]:focus-within * {
+  animation-play-state:paused!important
+}
+
+.mascotActor[data-pose=walk] .mascotBody {
+  animation:mascotWalkBob .6s steps(1,end) infinite
+}
+
+.mascotActor[data-pose=walk] .mascotWalkFootFront {
+  animation:mascotWalkStep .6s steps(1,end) infinite
+}
+
+.mascotActor[data-pose=walk] .mascotWalkFootBack {
+  animation:mascotWalkStep .6s steps(1,end) -.3s infinite
+}
+
+.mascotActor[data-pose=walk] .mascotLeftArm {
+  animation:mascotWalkArm .6s steps(1,end) infinite
+}
+
+.mascotActor[data-pose=walk] .mascotRightArm {
+  animation:mascotWalkArm .6s steps(1,end) -.3s infinite
+}
+
+.mascotActor[data-pose=walk] .mascotEyes {
+  animation:none;
+  transform:translateX(var(--walk-look,-3px))
+}
+
+.mascotButton {
+  display:block;
+  width:100%;
+  height:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation
+}
+
+.mascotButton:disabled {
+  cursor:default;
+  pointer-events:none
+}
+
+.mascotButton:focus-visible {
+  outline:2px solid #eac595;
+  outline-offset:5px;
+  border-radius:4px
+}
+
+.mascotButton svg {
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible
+}
+
+.mascotActor[data-pose=wave] {
+  animation:mascotJump 7s steps(1,end) infinite
+}
+
+.mascotActor[data-pose=wave] .mascotRightArm {
+  animation:mascotWave 4.8s ease-in-out infinite
+}
+
+.mascotActor[data-pose=wave] .mascotBody {
+  animation:mascotGreet 4.8s steps(1,end) infinite
+}
+
+.mascotActor[data-pose=sleep] .mascotBody,.mascotActor[data-pose=sleep] .mascotEyes {
+  animation:none
+}
+
+.mascotActor[data-pose=sleep] .mascotAwakeSprite {
+  opacity:0
+}
+
+.mascotActor[data-pose=sleep] .mascotSleepSprite {
+  opacity:1
+}
+
+.mascotActor[data-tucking=true] {
+  transform-origin:bottom right;
+  animation:mascotTuck .64s steps(5,end) both
+}
+
+.mascotActor[data-tucking=true] .mascotAwakeSprite {
+  animation:mascotTuckAwake .64s steps(1,end) both
+}
+
+.mascotActor[data-tucking=true] .mascotCrouchSprite {
+  animation:mascotTuckCrouch .64s steps(1,end) both
+}
+
+.mascotActor[data-tucking=true] .mascotSleepSprite {
+  animation:mascotTuckAsleep .64s steps(1,end) both
+}
+
+.mascotActor[data-waking=true] {
+  transform-origin:bottom right;
+  animation:mascotWake .64s steps(5,end) both
+}
+
+.mascotActor[data-waking=true] .mascotAwakeSprite {
+  animation:mascotWakeAwake .64s steps(1,end) both
+}
+
+.mascotActor[data-waking=true] .mascotCrouchSprite {
+  animation:mascotWakeCrouch .64s steps(1,end) both
+}
+
+.mascotActor[data-waking=true] .mascotSleepSprite {
+  animation:mascotWakeAsleep .64s steps(1,end) both
+}
+
+.mascotActor[data-waking=true] .mascotSleepZs {
+  visibility:hidden
+}
+
+.mascotActor[data-pose=hint] .mascotBody {
+  animation:none;
+  transform:translateY(-2px)
+}
+
+.mascotActor[data-pose=hint] .mascotRightArm {
+  transform:rotate(-55deg)
+}
+
+.mascotLayer[data-compact=true] .mascotActor {
+  right:14px;
+  bottom:2px;
+  width:60px;
+  height:48px
+}
+
+.mascotHint {
+  position:absolute;
+  right:24px;
+  bottom:155px;
+  width:400px;
+  max-width:calc(100% - 48px);
+  color:#DD775B;
+  pointer-events:none;
+  font:400 16px/1.9 MascotPixel,monospace;
+  font-synthesis:none;
+  text-shadow:2px 2px 0 #101b26;
+  overflow-wrap:break-word
+}
+
+.mascotLayer[data-compact=true] .mascotHint {
+  bottom:70px
+}
+
+.mascotHint p {
+  margin:0
+}
+
+.mascotSpeech {
+  position:relative
+}
+
+.mascotSpeechSpace {
+  visibility:hidden
+}
+
+.mascotSpeechReveal {
+  position:absolute;
+  inset:0
+}
+
+.mascotLayer[data-paused=true] * {
+  animation-play-state:paused!important
+}
+
+@media(max-width:760px) {
+.mascotLayer {
+    --mascot-width:max(92px,var(--mobile-touch,56px));
+    --mascot-height:calc(var(--mascot-width) * .804)
+  }
+.mascotActor {
+    right:14px;
+    bottom:68px;
+    width:var(--mascot-width);
+    height:var(--mascot-height)
+  }
+.mascotLayer[data-compact=true] .mascotActor {
+    width:var(--mobile-touch,56px);
+    height:calc(var(--mobile-touch,56px) * .804);
+    bottom:8px;
+    right:8px
+  }
+.mascotHint {
+    left:12px;
+    right:12px;
+    width:auto;
+    max-width:none;
+    bottom:calc(82px + var(--mascot-height));
+    height:auto;
+    max-height:calc(var(--mascot-height) * 1.35);
+    overflow:hidden;
+    font-size:calc(var(--mobile-font,18px) * .72);
+    line-height:1.55
+  }
+/* Keep mobile dialogue floating directly over the desktop, without a box or shadow. */ .mascotHint {
+    background:transparent;
+    box-shadow:none;
+    border-radius:0
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+.mascotLayer * {
+    animation:none!important
+  }
+}
+
+@keyframes mascotGreet {
+  0%,8%,48%,100% {
+    transform:none
+  }
+  18%,38% {
+    transform:translateY(-2px)
+  }
+}
+
+@keyframes mascotJump {
+  0%,65%,77%,100% {
+    transform:translateY(0)
+  }
+  66% {
+    transform:translateY(-12px)
+  }
+  67% {
+    transform:translateY(-26px)
+  }
+  68% {
+    transform:translateY(-36px)
+  }
+  69%,71% {
+    transform:translateY(-42px)
+  }
+  72% {
+    transform:translateY(-36px)
+  }
+  73% {
+    transform:translateY(-26px)
+  }
+  74% {
+    transform:translateY(-12px)
+  }
+  75% {
+    transform:translateY(-4px)
+  }
+}
+
+@keyframes mascotTuck {
+  from {
+    transform:translate(var(--tuck-x,-10px),var(--tuck-y,-50px)) scale(var(--sleep-scale,1.78))
+  }
+  to {
+    transform:none
+  }
+}
+
+@keyframes mascotTuckAsleep {
+  0% {
+    opacity:0
+  }
+  65%,100% {
+    opacity:1
+  }
+}
+
+@keyframes mascotTuckAwake {
+  0% {
+    opacity:1
+  }
+  25%,100% {
+    opacity:0
+  }
+}
+
+@keyframes mascotTuckCrouch {
+  0% {
+    opacity:0
+  }
+  25% {
+    opacity:1
+  }
+  65%,100% {
+    opacity:0
+  }
+}
+
+@keyframes mascotWake {
+  from {
+    transform:translate(var(--wake-x,10px),var(--wake-y,50px)) scale(var(--wake-scale,.56))
+  }
+  to {
+    transform:none
+  }
+}
+
+@keyframes mascotWakeAsleep {
+  0% {
+    opacity:1
+  }
+  25%,100% {
+    opacity:0
+  }
+}
+
+@keyframes mascotWakeAwake {
+  0% {
+    opacity:0
+  }
+  65%,100% {
+    opacity:1
+  }
+}
+
+@keyframes mascotWakeCrouch {
+  0% {
+    opacity:0
+  }
+  25% {
+    opacity:1
+  }
+  65%,100% {
+    opacity:0
+  }
+}
+
+@keyframes mascotWalkArm {
+  0%,50%,100% {
+    transform:translateY(0)
+  }
+  25% {
+    transform:translateY(-3px)
+  }
+  75% {
+    transform:translateY(2px)
+  }
+}
+
+@keyframes mascotWalkBob {
+  0%,50%,100% {
+    transform:translateY(0)
+  }
+  25%,75% {
+    transform:translateY(-3px)
+  }
+}
+
+@keyframes mascotWalkStep {
+  0%,100% {
+    transform:translate(0,0)
+  }
+  25% {
+    transform:translate(-3px,-5px)
+  }
+  50% {
+    transform:translate(2px,0)
+  }
+  75% {
+    transform:translate(1px,0)
+  }
+}
+
+@keyframes mascotWave {
+  0%,8%,48%,100% {
+    transform:rotate(0)
+  }
+  14%,28%,42% {
+    transform:translateY(-12px) rotate(-115deg)
+  }
+  21%,35% {
+    transform:translateY(-12px) rotate(-65deg)
+  }
+}

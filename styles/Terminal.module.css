@@ -1,0 +1,64 @@
+/* Styles for Terminal.js (split from styles/Workbench.module.css). */
+
+.terminalPrompt input:focus-visible{
+  outline:2px solid #eac595;
+  outline-offset:-3px
+}
+
+.terminalWelcome {
+  margin:0
+}
+
+.terminalPrompt {
+  display:flex;
+  gap:10px;
+  align-items:baseline;
+  flex-wrap:wrap;
+  color:#d3bb8a
+}
+
+.terminalPrompt input {
+  min-width:100px;
+  flex:1;
+  border:0;
+  background:transparent;
+  color:#d7e5d7;
+  font:inherit;
+  caret-color:#eac595;
+  padding:2px 4px
+}
+
+.terminalPrompt input:focus {
+  outline-offset:2px
+}
+
+.terminalSession {
+  min-height:100%;
+  overflow-wrap:anywhere
+}
+
+.terminalEntry {
+  margin:0 0 14px
+}
+
+.terminalCommand {
+  white-space:pre-wrap;
+  color:#d7e5d7
+}
+
+.terminalCommand>span {
+  color:#d3bb8a
+}
+
+.terminalEntry pre {
+  font:inherit;
+  line-height:1.6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  margin:4px 0 0;
+  color:#c2d2d0
+}
+
+.terminalPrompt input {
+  width:240px
+}

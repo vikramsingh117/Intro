@@ -1,0 +1,329 @@
+/* Styles for GlassesOverlay.js (split from styles/Workbench.module.css). */
+
+.glassesOverlay {
+  position:absolute;
+  inset:0;
+  z-index:30;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden
+}
+
+.glassesFullEffect {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  animation:lensesFocus .75s ease both
+}
+
+.glassesOverlay[data-lens=blur] .glassesFullEffect {
+  background:#c5d8d108;
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px)
+}
+
+.glassesOverlay[data-leaving=true] .glassesFullEffect {
+  animation:lensesUnfocus .5s ease both
+}
+
+.glassesFrames {
+  display:flex;
+  align-items:center;
+  width:min(94%,1200px);
+  pointer-events:none;
+  transform-origin:50% 50%;
+  animation:glassesOn .75s cubic-bezier(.22,1,.36,1) forwards
+}
+
+.glassesLens {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  width:47%;
+  aspect-ratio:1.2;
+  border:6px solid #aa8b58cc;
+  border-radius:50%;
+  background:transparent;
+  box-shadow:0 8px 20px #0005,inset 0 0 20px #ffffff1a;
+  pointer-events:none
+}
+
+.glassesLens::before,.glassesLens::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none
+}
+
+.glassesLens::before {
+  z-index:0
+}
+
+.glassesLens::after {
+  z-index:1;
+  box-shadow:inset 0 0 20px #ffffff18
+}
+
+.glassesBridge {
+  width:6%;
+  height:22px;
+  border-top:6px solid #aa8b58cc;
+  border-radius:50%;
+  flex-shrink:0
+}
+
+.glassesOverlay[data-lens=blur] .glassesLens {
+  aspect-ratio:1;
+  border-width:5px;
+  border-color:#9c7b48
+}
+
+.glassesOverlay[data-lens=blur] .glassesBridge {
+  border-color:#9c7b48;
+  border-top-width:5px
+}
+
+.glassesOverlay[data-lens=pixel] .glassesLens {
+  border:0;
+  border-radius:0;
+  clip-path:polygon(8% 0,92% 0,92% 4%,96% 4%,96% 8%,100% 8%,100% 92%,96% 92%,96% 96%,92% 96%,92% 100%,8% 100%,8% 96%,4% 96%,4% 92%,0 92%,0 8%,4% 8%,4% 4%,8% 4%);
+  box-shadow:7px 7px 0 #172d2a99,inset 0 0 0 10px #314b47,inset 0 0 0 13px #6c918888
+}
+
+.glassesOverlay[data-lens=pixel] .glassesBridge {
+  height:18px;
+  border-top-width:10px;
+  border-color:#314b47;
+  border-radius:0
+}
+
+.glassesOverlay[data-lens=crayon] .glassesLens {
+  border-width:9px;
+  box-shadow:0 0 0 3px #b7a0d577,0 8px 20px #0004,inset 0 0 18px #fff4
+}
+
+.glassesOverlay[data-lens=crayon] .glassesLens::before {
+  inset:3px;
+  border:3px dashed currentColor;
+  border-radius:50%;
+  opacity:.72
+}
+
+.glassesOverlay[data-lens=crayon] .glassesLens:first-child {
+  color:#ffd1c7;
+  border-color:#ef9b9a
+}
+
+.glassesOverlay[data-lens=crayon] .glassesLens:last-child {
+  color:#c7eee5;
+  border-color:#8ec9c1
+}
+
+.glassesOverlay[data-lens=crayon] .glassesBridge {
+  border-color:#eccb78;
+  border-top-width:9px;
+  box-shadow:0 -3px 0 #f4dca1
+}
+
+.glassesOverlay[data-lens=sketch] .glassesLens {
+  border-width:7px;
+  border-radius:28%;
+  box-shadow:5px 6px 0 #262a2955,inset 0 0 14px #fff5
+}
+
+.glassesOverlay[data-lens=sketch] .glassesLens:first-child {
+  border-color:#eeeeea
+}
+
+.glassesOverlay[data-lens=sketch] .glassesLens:last-child {
+  border-color:#777d7b
+}
+
+.glassesOverlay[data-lens=sketch] .glassesBridge {
+  border-color:#aeb2af;
+  border-top-width:7px
+}
+
+.glassesOverlay[data-leaving=true] .glassesFrames {
+  animation:glassesOff .5s cubic-bezier(.55,0,.8,.4) forwards
+}
+
+.glassesControls {
+  position:absolute;
+  z-index:2;
+  right:max(16px,env(safe-area-inset-right));
+  bottom:max(16px,env(safe-area-inset-bottom));
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px;
+  background:#172824e8;
+  border:1px solid #b6aa8a66;
+  border-radius:10px;
+  box-shadow:0 8px 25px #0005;
+  pointer-events:auto
+}
+
+.lensStatus {
+  padding:0 7px;
+  color:#c9d8cf;
+  font:11px monospace;
+  white-space:nowrap
+}
+
+.glassesControls button {
+  min-height:44px;
+  padding:10px 14px;
+  border:1px solid #b6aa8a66;
+  border-radius:7px;
+  background:#263b35;
+  color:#eee4cf;
+  font:12px monospace;
+  cursor:pointer
+}
+
+.glassesControls button:hover {
+  background:#345047
+}
+
+.glassesControls button:focus-visible {
+  outline:2px solid #eac595;
+  outline-offset:2px
+}
+
+@media(max-width:760px) {
+.glassesFrames {
+    width:98%
+  }
+.glassesLens {
+    border-width:4px;
+    aspect-ratio:.85
+  }
+.glassesOverlay[data-lens=pixel] .glassesLens {
+    box-shadow:4px 4px 0 #172d2a99,inset 0 0 0 6px #314b47,inset 0 0 0 8px #6c918888
+  }
+.glassesOverlay[data-lens=pixel] .glassesBridge {
+    border-top-width:6px
+  }
+.glassesOverlay[data-lens=crayon] .glassesLens {
+    border-width:6px
+  }
+.glassesOverlay[data-lens=crayon] .glassesBridge {
+    border-top-width:6px
+  }
+.glassesOverlay[data-lens=sketch] .glassesLens {
+    border-width:5px
+  }
+.glassesOverlay[data-lens=sketch] .glassesBridge {
+    border-top-width:5px
+  }
+.glassesControls {
+    right:50%;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    transform:translateX(50%);
+    width:max-content;
+    max-width:calc(100% - 24px)
+  }
+.lensStatus {
+    display:none
+  }
+.glassesControls button {
+    padding:9px 11px;
+    font-size:11px
+  }
+}
+
+.glassesOverlay[data-leaving=true] .glassesControls {
+  visibility:hidden
+}
+
+.glassesOverlay[data-reduced=true] .glassesFullEffect {
+  animation:none
+}
+
+.glassesOverlay[data-reduced=true] .glassesFrames {
+  display:none
+}
+
+@media(prefers-reduced-motion:reduce) {
+.glassesFullEffect {
+    animation:none!important
+  }
+.glassesFrames {
+    display:none!important
+  }
+}
+
+/* Lenses affect vision only; room and monitor gestures pass through. */ .glassesOverlay {
+  pointer-events:none
+}
+
+.glassesModeNotice {
+  position:absolute;
+  z-index:2;
+  left:50%;
+  top:max(18px,env(safe-area-inset-top));
+  max-width:min(560px,calc(100% - 32px));
+  margin:0;
+  padding:9px 12px;
+  border:1px solid #d8bd7a66;
+  border-radius:7px;
+  background:#172824e8;
+  color:#f0dbad;
+  text-align:center;
+  font:11px/1.5 monospace;
+  transform:translateX(-50%);
+  pointer-events:none
+}
+
+@keyframes glassesOff {
+  0% {
+    transform:translateY(0) scale(3.4) rotate(0deg);
+    opacity:0
+  }
+  40% {
+    transform:translateY(0) scale(1.05) rotate(0deg);
+    opacity:1
+  }
+  100% {
+    transform:translateY(60vh) scale(.45) rotate(8deg);
+    opacity:0
+  }
+}
+
+@keyframes glassesOn {
+  0% {
+    transform:translateY(55vh) scale(.45) rotate(-8deg);
+    opacity:0
+  }
+  25% {
+    opacity:1
+  }
+  55% {
+    transform:translateY(0) scale(1.05) rotate(0deg);
+    opacity:1
+  }
+  100% {
+    transform:translateY(0) scale(3.4) rotate(0deg);
+    opacity:0
+  }
+}
+
+@keyframes lensesFocus {
+  from {
+    opacity:.25
+  }
+  to {
+    opacity:1
+  }
+}
+
+@keyframes lensesUnfocus {
+  from {
+    opacity:1
+  }
+  to {
+    opacity:0
+  }
+}

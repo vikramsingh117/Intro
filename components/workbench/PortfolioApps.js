@@ -4,8 +4,10 @@ import dynamic from 'next/dynamic';
 import BehindTheScenes from './BehindTheScenes';
 import GadgetbridgePreview from '../GadgetbridgePreview';
 import { contributions } from '../../lib/contributions';
+import { browserExtensions, formatTags, getProject } from '../../lib/projects';
 import { trackInteraction } from '../../lib/visitor-analytics';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/PortfolioApps.module.css';
+import baseStyles from '../../styles/Workbench.module.css';
 
 const Rewind = dynamic(() => import('./Rewind'), { ssr: false, loading: () => <p role="status">Opening Rewind…</p> });
 
@@ -15,11 +17,11 @@ export const PROFILE_LINKS = [
   {title:'LeetCode',icon:'</>',href:'https://leetcode.com/u/vikramandanshu/'},
 ];
 function ExternalLink({href,children}) {
-  return <a href={href} target="_blank" rel="noopener noreferrer">{children} ↗<span className={styles.screenReaderOnly}> (opens in a new tab)</span></a>;
+  return <a href={href} target="_blank" rel="noopener noreferrer">{children} ↗<span className={baseStyles.screenReaderOnly}> (opens in a new tab)</span></a>;
 }
 function Work({ onOpenUpliance }) {
   return <div className={styles.portfolioApp}>
-    <p className={styles.eyebrow}>EXPERIENCE / PRODUCT & ENGINEERING</p>
+    <p className={baseStyles.eyebrow}>EXPERIENCE / PRODUCT & ENGINEERING</p>
     <h2>From product decisions to working software.</h2>
     <p>I work across the experience people see and the systems that make it reliable.</p>
     <article>
@@ -54,8 +56,9 @@ function Work({ onOpenUpliance }) {
 }
 function Projects() {
   return <div className={styles.portfolioApp}>
-    <p className={styles.eyebrow}>PERSONAL PROJECTS / OPEN SOURCE</p><h2>Things I’ve built and contributed to.</h2>
+    <p className={baseStyles.eyebrow}>PERSONAL PROJECTS / OPEN SOURCE</p><h2>Things I’ve built and contributed to.</h2>
     <div className={styles.extensionGrid}>
+      {(() => { const item = getProject('money-manager'); return (
       <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
@@ -73,14 +76,16 @@ function Projects() {
             <rect className={`${styles.svgVaultBar} ${styles.svgDelay2}`} x="86" y="53" width="74" height="6" rx="2" fill="#dd775b" fillOpacity=".45"/>
           </svg>
         </div>
-        <small>01 / OFFLINE ANDROID APP · REVERSE ENG.</small>
-        <strong>MoneyManager</strong>
-        <p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS scan.</p>
-        <p className={styles.appStack}>Java · Smali · Android · Apktool · SQLite</p>
+        <small>{item.monitorLabel}</small>
+        <strong>{item.title}</strong>
+        <p>{item.monitorSummary}</p>
+        <p className={styles.appStack}>{formatTags(item.tags)}</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://github.com/vikramsingh117/MoneyManager">View on GitHub</ExternalLink>
+          <ExternalLink href={item.url}>{item.monitorLinkLabel}</ExternalLink>
         </div>
       </div>
+      ); })()}
+      {(() => { const item = getProject('portfolio'); return (
       <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
@@ -106,14 +111,16 @@ function Projects() {
             <text x="95" y="51" fill="#8faeac" fontSize="7.5" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
           </svg>
         </div>
-        <small>02 / AN EVOLVING EXPERIMENT · 2022 — NOW</small>
-        <strong>Personal portfolio</strong>
-        <p>Interactive 3D serverless portfolio engineered over 4+ years — demand-rendered Three.js room with cached shadows &amp; adaptive DPR, Meshopt-compressed CAD models (240 MB → 616 KB) &amp; procedural city traffic, and a streaming Gemini AI assistant with live token/latency telemetry and résumé-mode fallback.</p>
-        <p className={styles.appStack}>Next.js · Three.js · R3F · Meshopt · Gemini SSE</p>
+        <small>{item.monitorLabel}</small>
+        <strong>{item.title}</strong>
+        <p>{item.monitorSummary}</p>
+        <p className={styles.appStack}>{formatTags(item.tags)}</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://github.com/vikramsingh117/Intro">View portfolio source</ExternalLink>
+          <ExternalLink href={item.url}>{item.monitorLinkLabel}</ExternalLink>
         </div>
       </div>
+      ); })()}
+      {(() => { const item = getProject('tv-remote'); return (
       <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
@@ -143,26 +150,30 @@ function Projects() {
             <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#31444e"/>
           </svg>
         </div>
-        <small>03 / AI TV REMOTE · NODE.JS + CDP</small>
-        <strong>TV Remote</strong>
-        <p>Turns your phone into an AI-powered TV remote, touchpad/gyro air mouse, and media controller for a Windows laptop over HDMI using normal Chrome CDP and a 3-tier Gemini/Playwright pipeline.</p>
-        <p className={styles.appStack}>Node.js · Gemini API · Chrome CDP · Playwright · MCP</p>
+        <small>{item.monitorLabel}</small>
+        <strong>{item.title}</strong>
+        <p>{item.monitorSummary}</p>
+        <p className={styles.appStack}>{formatTags(item.tags)}</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://github.com/vikramsingh117/tv-remote">View on GitHub</ExternalLink>
+          <ExternalLink href={item.url}>{item.monitorLinkLabel}</ExternalLink>
         </div>
       </div>
+      ); })()}
+      {(() => { const item = getProject('gadgetbridge'); return (
       <div className={styles.extensionCard}>
         <div className={styles.extensionPreview} aria-hidden="true">
           <GadgetbridgePreview />
         </div>
-        <small>04 / SMARTWATCH FORK · BLE + ANDROID</small>
-        <strong>Gadgetbridge (Watch Fork)</strong>
-        <p>Patched fork of Gadgetbridge 2026.12.0 adding BLE integration for three Indian-brand smartwatches — boAt Wave Call 2, Fire-Boltt 063, and Smartwatch SK — reverse-engineered with nRF Connect, adb, JDK 21, and Gradle.</p>
-        <p className={styles.appStack}>Java · Kotlin · BLE · nRF Connect · adb · Gradle</p>
+        <small>{item.monitorLabel}</small>
+        <strong>{item.title}</strong>
+        <p>{item.monitorSummary}</p>
+        <p className={styles.appStack}>{formatTags(item.tags)}</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://github.com/vikramsingh117/Gadgetbridge">View on GitHub</ExternalLink>
+          <ExternalLink href={item.url}>{item.monitorLinkLabel}</ExternalLink>
         </div>
       </div>
+      ); })()}
+      {(() => { const item = getProject('go-web-crawler'); return (
       <div className={styles.extensionCard} data-tour-card="true">
         <div className={styles.extensionPreview} aria-hidden="true">
           <svg viewBox="0 0 220 76" fill="none">
@@ -183,18 +194,20 @@ function Projects() {
             <text x="164" y="65" fill="#cde5dc" fontSize="7" fontFamily="monospace">INDEX</text>
           </svg>
         </div>
-        <small>05 / DISCOVERY ENGINE · APR — JUN 2025</small>
-        <strong>Go Web Crawler &amp; Search Index</strong>
-        <p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored in MongoDB Atlas.</p>
-        <p className={styles.appStack}>Go · GoQuery · MongoDB Atlas · HTML / CSS</p>
+        <small>{item.monitorLabel}</small>
+        <strong>{item.monitorTitle}</strong>
+        <p>{item.monitorSummary}</p>
+        <p className={styles.appStack}>{formatTags(item.monitorTags)}</p>
         <div className={styles.extensionLinks}>
-          <ExternalLink href="https://go-web-crawler.onrender.com/">Open the crawler</ExternalLink>
+          <ExternalLink href={item.url}>{item.monitorLinkLabel}</ExternalLink>
         </div>
       </div>
+      ); })()}
     </div>
     <article><small>CHROME WEB STORE</small><h3>Browser extensions</h3>
       <p>Published Chrome extensions built for developer focus and everyday tab workflows.</p>
       <div className={styles.extensionGrid}>
+        {(() => { const item = browserExtensions[0]; return (
         <div className={styles.extensionCard} data-tour-card="true">
           <div className={styles.extensionPreview} aria-hidden="true">
             <svg viewBox="0 0 220 76" fill="none">
@@ -210,13 +223,15 @@ function Projects() {
               <rect x="164" y="53" width="38" height="10" rx="5" fill="#4d2922"/>
             </svg>
           </div>
-          <strong>LeetCode Classic Dot</strong>
-          <p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p>
+          <strong>{item.title}</strong>
+          <p>{item.summary}</p>
           <div className={styles.extensionLinks}>
-            <ExternalLink href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb">Chrome Web Store</ExternalLink>
-            <ExternalLink href="https://github.com/vikramsingh117/leetcode-ui">GitHub</ExternalLink>
+            <ExternalLink href={item.storeUrl}>Chrome Web Store</ExternalLink>
+            <ExternalLink href={item.repoUrl}>GitHub</ExternalLink>
           </div>
         </div>
+        ); })()}
+        {(() => { const item = browserExtensions[1]; return (
         <div className={styles.extensionCard} data-tour-card="true">
           <div className={styles.extensionPreview} aria-hidden="true">
             <svg viewBox="0 0 220 76" fill="none">
@@ -237,13 +252,14 @@ function Projects() {
               <rect className={styles.svgRemindBar} x="163" y="47.5" width="28" height="3" rx="1.5" fill="#91ddbd" fillOpacity=".8"/>
             </svg>
           </div>
-          <strong>Tab Reminder</strong>
-          <p>Lightweight Chrome extension for scheduling quick reminders right from your active browser tabs.</p>
+          <strong>{item.title}</strong>
+          <p>{item.summary}</p>
           <div className={styles.extensionLinks}>
-            <ExternalLink href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic">Chrome Web Store</ExternalLink>
-            <ExternalLink href="https://github.com/vikramsingh117/extension">GitHub</ExternalLink>
+            <ExternalLink href={item.storeUrl}>Chrome Web Store</ExternalLink>
+            <ExternalLink href={item.repoUrl}>GitHub</ExternalLink>
           </div>
         </div>
+        ); })()}
       </div>
       <p className={styles.appStack}>Chrome Extensions · JavaScript · CSS</p>
     </article>

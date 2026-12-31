@@ -1,0 +1,112 @@
+/* Styles for CityControls.js (split from styles/Workbench.module.css). */
+
+.cityControls {
+  position:absolute;
+  z-index:7;
+  right:18px;
+  top:78px;
+  width:245px;
+  max-height:calc(100% - 140px);
+  overflow:auto;
+  padding:14px;
+  background:#13212bea;
+  border:1px solid #a7b6c455;
+  border-radius:10px;
+  color:#e2e8df;
+  font:12px/1.5 sans-serif
+}
+
+.cityControls summary {
+  cursor:pointer;
+  font-weight:600
+}
+
+.cityControls>details {
+  margin-top:12px;
+  border-top:1px solid #ffffff20;
+  padding-top:10px
+}
+
+.cityControls label {
+  display:block;
+  margin-top:10px
+}
+
+.cityControls label span {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px
+}
+
+.cityControls output {
+  font:11px monospace;
+  color:#dbbb89
+}
+
+.cityControls input[type="range"] {
+  width:100%;
+  accent-color:#dbbb89
+}
+
+.cityControls input[type="color"] {
+  flex-shrink:0;
+  width:44px;
+  height:22px;
+  padding:0;
+  border:1px solid #8d9b9655;
+  border-radius:4px;
+  background:transparent;
+  cursor:pointer
+}
+
+.cityControls button {
+  margin:12px 5px 0 0;
+  background:#344940;
+  border:1px solid #c2d2b344;
+  border-radius:5px;
+  color:#f0e8d9;
+  padding:8px;
+  cursor:pointer
+}
+
+.cityLightTabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-top:8px
+}
+
+.cityLightTabs button {
+  margin:0;
+  padding:4px 8px;
+  font:11px monospace
+}
+
+.cityLightTabs button[aria-pressed="true"] {
+  border-color:#dbbb89;
+  background:#4b6458;
+  color:#fff2d6
+}
+
+.cityControls textarea {
+  box-sizing:border-box;
+  width:100%;
+  height:160px;
+  background:#0c171e;
+  color:#e2e8df;
+  border:1px solid #8d9b9655;
+  border-radius:4px;
+  padding:8px
+}
+
+.cityControls p:empty {
+  display:none
+}
+
+@media(max-width:600px) {
+.cityControls {
+    width:205px;
+    right:10px
+  }
+}

@@ -2,7 +2,7 @@
 // It subscribes to camera state through roomZoomBridge, then sends drag, wheel, and keyboard changes back to WorkbenchScene.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatZoomMultiplier, roomZoomBridge, ZOOM_TICK_COUNT, zoomTickForProgress } from './cameraZoom.mjs';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/DesktopZoomControl.module.css';
 
 const INITIAL_ZOOM = { progress: .5, multiplier: 1, enabled: false };
 

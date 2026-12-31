@@ -2,7 +2,7 @@
 // Settings can be reset or copied as JSON without persisting temporary editor values into the production room.
 import { useState } from 'react';
 import { DEFAULT_CITY_SETTINGS, DEFAULT_STREETLIGHT, DEFAULT_TRACK } from './citySettings';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/CityControls.module.css';
 
 const groups = [
   ['Base clouds', [['fogHeight','Height above base',-2,10,.1],['fogThickness','Thickness',1,12,.1],['fogSpread','Spread',30,160,1],['fogDensity','Density',0,2,.05]]],

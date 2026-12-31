@@ -2,7 +2,7 @@
 // Command history remains session-only; AdminView uses separate server APIs and never exposes submitted credentials.
 import { useEffect, useRef, useState } from 'react';
 import { completeInput, createTerminalState, HOME, runCommand } from './terminalEngine.mjs';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/Terminal.module.css';
 import AdminView from './AdminView';
 import { getSessionActivity, trackInteraction } from '../../lib/visitor-analytics';
 

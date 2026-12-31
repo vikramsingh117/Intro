@@ -1,115 +1,76 @@
 # AGENTS.md
 
-Guide for AI coding agents working on Vikram Singh's portfolio (`vikramsingh117/Intro`).
+Fast, token-efficient guide for AI coding agents working on Vikram Singh's portfolio (`vikramsingh117/Intro`).
 
-## Project Overview
+## Stack & Quick Orientation
 
-Next.js **12.1.5** (Pages Router), **React 18**, **Three.js 0.170** / **React Three Fiber 8**, **CSS Modules**, **Node.js 22**. No TypeScript.
+Next.js **12.1.5** (Pages Router), **React 18**, **Three.js 0.170** / **React Three Fiber 8**, **CSS Modules**, **Node.js 22**. Plain JavaScript (no TypeScript).
 
-Two main portfolio experiences plus inspection labs:
+### Token-Efficiency Rule (Read Only What Matters)
+- **Project copy / tags / links**: edit **`lib/projects.js`** ONLY — `pages/simple.js`, `components/workbench/PortfolioApps.js`, and `lib/profile.js` all import from it.
+- **Styling**: edit the **per-app CSS Module** under `styles/` (e.g. `TaskManager.module.css`, `PortfolioApps.module.css`, `DesktopWorkspace.module.css`), NOT all of `Workbench.module.css` (which now holds only shared room/window base styles).
+- **Skip unless specifically asked**: `docs/PORTFOLIO_TECHNICAL_OVERVIEW.md` (large reference), `scripts/benchmark-compare.mjs` (1,445 lines), `THEME_TODO.md`, `PERFORMANCE_FINDINGS.md`, `BENCHMARK_COMPARISON.md` (archived).
+- **Do NOT grep `public/` or `node_modules/`** when searching app logic.
 
-- **`/`** (`pages/index.js`): Experience chooser (Simple vs After Hours) + centered Guided Tour launcher (desktop and mobile). Triggers Simple-first background preloading via `components/AfterHoursPreload.js`.
-- **`/simple`** (`pages/simple.js`): Editorial, zero-WebGL résumé, experience tabs, projects, contributions, and streamed AI assistant.
-- **`/after-hours`** (`pages/after-hours.js`): Fullscreen 3D interactive room with a CSS `matrix3d`-projected HTML desktop on the monitor (including the minimal **Rewind** switcher for the 2021, 2025, and 2026 `/simple` webpages), exterior city/bridge/trains, pixel cat (`DeskCat` → `MonitorCat`), physics props, and guided tour. *(The legacy `/workbench` route, My Journey pixel room, timeline sync, 2021/2025 notebooks, and wall notes were removed.)*
-  - `/after-hours?tour=1` — auto-launches the guided tour (`?tourDebug=1` opens its debug drawer).
-- **`/city`** (`pages/city.js`): Standalone exterior city lighting/skyline studio (`CityStudio.js`).
-- **`/cars`** (`pages/cars.js`): Standalone procedural 3D bridge vehicle inspector (`bridgeVehicles.js`).
-- **`/cat`** (`pages/cat.js`): Pixel cat sprite motion preview (`23` motions from `22` folders in `public/images/cat/`).
-- **`/privacy`** (`pages/privacy.js`): Visitor analytics, chat logging, and notification disclosure.
+## Routes
+
+- **`/`** (`pages/index.js`): Experience chooser (Simple vs After Hours) + centered Guided Tour launcher; starts Simple-first preloading (`components/AfterHoursPreload.js`).
+- **`/simple`** (`pages/simple.js`): Zero-WebGL editorial résumé, experience tabs, projects (from `lib/projects.js`), contributions, and streamed AI assistant.
+- **`/after-hours`** (`pages/after-hours.js`): Fullscreen 3D interactive room with CSS `matrix3d`-projected HTML desktop (including **Rewind** switcher for 2021/2025/2026 `/simple` pages), exterior city/bridge/trains, pixel cat (`DeskCat` → `MonitorCat`), physics props, and guided tour (`?tour=1`, `?tourDebug=1`).
+- **`/city`**, **`/cars`**, **`/cat`**: Standalone studio/inspector routes for city lighting, procedural bridge vehicles, and 23 pixel cat motions.
+- **`/privacy`**: Visitor analytics, chat logging, and notification disclosure.
 
 ### API Routes (`pages/api/`)
+- `/api/about`: GET metadata/read-only `masterPrompt`; POST SSE Gemini streaming assistant with résumé fallback.
+- `/api/photos`: Retained gallery & JPEG/thumbnail endpoint (MongoDB `photos`; desktop shortcut and `Photos.js` UI were removed).
+- `/api/github-activity`: Live GitHub contribution heatmap for `WorkBuildBoard`.
+- `/api/visit`: Production-only (`VERCEL_ENV === 'production'`) batched visitor analytics & India ntfy alerts.
+- `/api/admin/session` & `/api/admin/data`: Terminal `sudo <password>` scrypt auth (15-min HMAC `HttpOnly` cookie) + allowlisted read-only MongoDB browser.
 
-| Route | Purpose |
+## Task → Exact File Index
+
+| Task | Files to Open |
 | --- | --- |
-| `/api/about` | GET non-secret runtime metadata & read-only `masterPrompt`; POST SSE Gemini streaming assistant with résumé fallback |
-| `/api/photos` | Shared photo gallery & JPEG/thumbnail delivery (MongoDB `photos`, browser ownership token). Endpoint remains active even though the desktop shortcut was removed |
-| `/api/github-activity` | Live GitHub contribution heatmap data for the `WorkBuildBoard` projector |
-| `/api/visit` | Production-only (`VERCEL_ENV === 'production'`) batched visitor analytics & India ntfy alerts |
-| `/api/admin/session` | Terminal `sudo <password>` scrypt login → 15-min HMAC-signed `HttpOnly` cookie |
-| `/api/admin/data` | Read-only allowlisted MongoDB browser for the terminal admin console |
-
-## Commands
-
-Requires **Node.js 22** (matching `package.json`, `Dockerfile`, and `vercel.json`).
-
-```sh
-npm ci                 # Install dependencies
-npm run dev            # Dev server on http://localhost:3000
-npm run lint           # ESLint (next/core-web-vitals)
-npm test               # Node built-in test runner: node --test tests/*.test.mjs (17 suites / 58 tests)
-npm run build          # Production build (stop `npm run dev` first — both share `.next`)
-npm start              # Serve production build
-git diff --check       # Whitespace/conflict marker check before handoff
-```
-
-Current known lint warnings (intentional/pre-existing — do not blindly "fix" without checking):
-- `pages/cat.js`: `@next/next/no-img-element`
-- `components/workbench/Radio.js`: `react-hooks/exhaustive-deps` (player lifetime is intentionally mount-scoped)
-
-Asset optimization scripts (not runtime dependencies; require external tooling such as `sharp` or `@gltf-transform/*`):
-- `scripts/optimize-city.cjs`
-- `scripts/optimize-room.cjs [asset ...]`
-- `scripts/optimize-upliance.mjs INPUT.obj TOOL_DIRECTORY`
-- `scripts/benchmark-compare.mjs` + `scripts/benchmark-hud.js` (Playwright/Chromium WebGL benchmark harness)
-
-## Repository Map
-
-```text
-pages/                    Next.js Pages Router views and API endpoints
-components/               Shared UI (AboutChat, AfterHoursPreload, GuidedTourContext, ThemeCursor, VisitorAnalytics)
-components/workbench/     After Hours 3D scene, projected desktop apps, pure `.mjs` simulation/math modules, hooks
-  *.mjs                   Pure logic modules (no React/DOM/WebGL where possible) — directly unit-testable via `npm test`
-lib/                      Server & shared domain data (profile, assistant-context, mongodb, admin-auth, visitor-analytics, mascot art/states)
-styles/                   CSS Modules and canonical tokens (`styles/globals.css`)
-public/models/            3D GLTF/GLB assets and licenses (see `public/models/README.md`)
-public/images/            2D artwork, textures, pixel cat sprite sheets/frames
-public/audio/             Radio loop, ambient city/metro/dog audio
-public/videos/            Side-by-side benchmark video shown in BTS → Build Log
-scripts/                  Asset optimizers and Playwright benchmark scripts
-tests/                    17 pure-Node test suites (`*.test.mjs`)
-docs/                     Deep technical architecture reference (`PORTFOLIO_TECHNICAL_OVERVIEW.md`)
-```
-
-### Where to Make Common Changes
-
-| Task | Files |
-| --- | --- |
+| Project titles, tags, descriptions, links | `lib/projects.js` |
+| Open-source PRs | `lib/contributions.js` |
+| Work experience / résumé dates | `pages/simple.js`, `components/workbench/PortfolioApps.js`, `components/workbench/WorkBuildBoard.js`, `components/workbench/workBoardTiles.mjs`, `lib/profile.js` |
+| Assistant prompt, fallback, or architecture context | `lib/assistant-context.js`, `lib/profile.js`, `pages/api/about.js`, `components/AboutChat.js` |
 | Homepage chooser / Guided Tour button | `pages/index.js`, `styles/ThemeChooser.module.css` |
-| Simple portfolio content | `pages/simple.js`, `styles/Home.module.css`, `lib/profile.js` |
-| Assistant prompt, fallback, or architecture knowledge | `lib/assistant-context.js`, `lib/profile.js`, `pages/api/about.js`, `components/AboutChat.js` |
-| Preloading & progressive room loading | `components/AfterHoursPreload.js`, `components/workbench/PreloadAssets.js`, `components/workbench/ModelLoadingBoundary.js`, `components/workbench/WorkbenchScene.js`, `components/workbench/preloadMonitorApps.js` |
-| 3D room state, focus transitions, overlays | `components/workbench/ProductWorkbench.js`, `components/workbench/useRoomFocus.js`, `components/workbench/RoomCameraRig.js` |
-| 3D prop coordinates | `components/workbench/propPlacement.js` |
-| Projected monitor desktop, Rewind & apps | `components/workbench/DesktopWorkspace.js`, `components/workbench/DesktopWindow.js`, `components/workbench/PortfolioApps.js`, `components/workbench/Rewind.js`, `components/workbench/BehindTheScenes.js` |
+| Projected desktop layout / apps | `components/workbench/DesktopWorkspace.js`, `components/workbench/DesktopWindow.js`, `components/workbench/PortfolioApps.js`, `components/workbench/Rewind.js`, `components/workbench/BehindTheScenes.js` |
+| After Hours per-app styles | `styles/TaskManager.module.css`, `styles/PortfolioApps.module.css`, `styles/DesktopWorkspace.module.css`, `styles/DesktopMascot.module.css`, `styles/GlassesOverlay.module.css`, `styles/CityControls.module.css`, `styles/MusicMascot.module.css`, `styles/DesktopContextMenu.module.css`, `styles/DesktopZoomControl.module.css`, `styles/Terminal.module.css`, `styles/Workbench.module.css` (shared base/room) |
+| 3D room, focus transitions, overlays | `components/workbench/ProductWorkbench.js`, `components/workbench/useRoomFocus.js`, `components/workbench/RoomCameraRig.js`, `components/workbench/propPlacement.js` |
+| Preloading & progressive loading | `components/AfterHoursPreload.js`, `components/workbench/PreloadAssets.js`, `components/workbench/ModelLoadingBoundary.js`, `components/workbench/WorkbenchScene.js`, `components/workbench/preloadMonitorApps.js` |
 | Postprocessing, DPR, Optimise profile | `components/workbench/NightEffects.js`, `components/workbench/PerformanceDpr.js`, `components/workbench/lensSettings.js` |
 | Exterior city, trains, bridge, shutter sideloading | `components/workbench/CityExterior.js`, `components/workbench/CityTrain.js`, `components/workbench/DistantBridge.js`, `components/workbench/bridgeVehicles.js`, `components/workbench/cityLoader.js`, `components/workbench/cityLoadProgress.mjs`, `components/workbench/WindowShutter.js`, `components/workbench/citySettings.js` |
 | Desk & monitor pixel cat | `components/workbench/DeskCat.js`, `components/workbench/deskCatStates.mjs`, `components/workbench/MonitorCat.js` |
-| Guided tour steps & overlay | `components/GuidedTourContext.js`, `components/workbench/tourSteps.js`, `components/workbench/tourEngine.mjs`, `components/workbench/GuidedTourOverlay.js` |
-| Terminal & admin browser | `components/workbench/Terminal.js`, `components/workbench/terminalEngine.mjs`, `components/workbench/AdminView.js`, `components/workbench/AdminVisitors.js`, `lib/admin-auth.js`, `pages/api/admin/*` |
+| Guided tour | `components/GuidedTourContext.js`, `components/workbench/tourSteps.js`, `components/workbench/tourEngine.mjs`, `components/workbench/GuidedTourOverlay.js` |
+| Terminal & admin console | `components/workbench/Terminal.js`, `components/workbench/terminalEngine.mjs`, `components/workbench/AdminView.js`, `components/workbench/AdminVisitors.js`, `lib/admin-auth.js`, `pages/api/admin/*` |
 | Analytics & notifications | `components/VisitorAnalytics.js`, `lib/visitor-analytics.js`, `pages/api/visit.js`, `lib/photo-notifications.js` |
-| Design tokens & global styling | `styles/globals.css`, `STYLE_GUIDE.md` |
 
-## Key Invariants & Gotchas
+## Commands
 
-1. **Demand rendering & frame loops**: `<Canvas>` runs `frameloop="demand"`. Call `invalidate()` when visual state changes. Keep per-frame updates (camera, physics, sprites, `matrix3d` projection) in refs and `useFrame` — never call React `setState` every frame. Clamp physics deltas (`Math.min(delta, 0.05)`) and pause loops when hidden, reduced-motion, or `optimised`.
-2. **Shared GLTF loader cache keys**: Room components and `PreloadAssets.js` must both use `RoomGLTFLoader` (`components/workbench/gltfLoader.js`, configured with `MeshoptDecoder`) so R3F `useLoader` cache keys match. Exterior city/train assets use `CityGLTFLoader` (`components/workbench/cityLoader.js`) so blob URL rewriting works during shutter sideloading.
-3. **Avoid shader recompile storms & first-render freezes**: Keep ALL room lights (`CeilingLight` spot/fill, `Upliance` spill, `Fireflies` `strikerLight` when `!optimised`, `DeskLamp`, `MonitorBounceLight`, and `CityExterior` pools) hoisted and pooled synchronously at the top level of `WorkbenchScene.js` outside `<Suspense>` and `mountWave`/`readyStage` checks so light counts stay constant from frame 1. `Notebook` paints spread canvases lazily on demand (with `1×1` placeholders for unseen pages), and post-ready mounts (`Notebook` → `Fireflies`/`DustMotes` + `gl.compileAsync` → `NightEffects`) stagger across animation frames via `readyStage`. Do not add `transmission > 0` materials (double-renders the opaque scene) or omnidirectional shadow-casting `pointLight`s. In production, `gl.debug.checkShaderErrors` is disabled.
-4. **Stationary shadow caching**: `StationaryShadows` (`shadowCache.mjs`, frame priority `0.5`) caches static light shadow maps (`light.shadow.autoUpdate = false`). Moving/temporary meshes like held paper balls, turning notebook leaves, and fireflies disable shadows rather than forcing global refreshes.
-5. **DPR caps**: Full-quality room rests at DPR `1`; `notebook`, `upliance`, and `workBoard` close-ups and `/city` cap at `Math.min(1.5, devicePixelRatio)`. `DynamicMotionDpr` steps down to `0.75` during camera motion if active FPS isn't consistently above `25`.
-6. **Manifest-driven constants**: Keep approved visual/layout values in source manifests (`propPlacement.js`, `lensSettings.js`, `citySettings.js`). Do not leave temporary tuning sliders or browser overrides in production code.
-7. **LF line endings & glTF byte manifest**: `.gitattributes` pins text and `*.gltf` files to LF. `KNOWN_CITY_ASSET_BYTES` in `components/workbench/cityLoadProgress.mjs` is checked against exact disk byte sizes by `tests/city-shutter.test.mjs`. If you regenerate `public/models/city/optimized.*` or `public/models/train/optimized.*`, update `KNOWN_CITY_ASSET_BYTES` to match.
-8. **Environment variables**: See `.env.example`. All env vars are server-only — **never** use `NEXT_PUBLIC_` or commit secrets. Restart the server after changing `.env.local`.
-9. **Keep `lib/assistant-context.js` honest**: When changing architecture, routes, models, or features, update `lib/assistant-context.js` so the live AI assistant describes the actual codebase accurately.
-10. **Analytics semantics**: Add `data-analytics="semantic"` to controls that log explicit `trackInteraction()` events so global click listeners don't emit duplicate generic rows. Never record `sudo` credentials or photo bytes.
-11. **Retired/unused modules left for reference**: `components/workbench/subwayLighting.js`, `components/workbench/FlyingPlane.js`, and `components/workbench/Photos.js` are currently unimported by the live room/desktop UI (though `/api/photos` remains active). Do not assume they are mounted.
-12. **Model licenses**: `public/models/pascal` and `public/models/train` are **CC BY-NC 4.0** (non-commercial). Preserve all `license.txt` files and update `public/models/README.md` and `components/workbench/AssetCredits.js` if assets change.
-13. **Note on testing & verification**: The owner historically prefers minimal/focused automated tests and handles visual/browser review personally. Run `npm run lint`, `npm test` (existing 17 pure-Node suites), and `git diff --check` before handoff. For 3D/visual changes, state clearly if browser verification was not performed.
+```sh
+npm ci                 # Install dependencies (Node 22)
+npm run dev            # Dev server on http://localhost:3000
+npm run lint           # ESLint (next/core-web-vitals)
+npm test               # Node built-in test runner: node --test tests/*.test.mjs (17 suites)
+npm run build          # Production build (stop dev server first — shared .next)
+git diff --check       # Whitespace/conflict check before commit
+```
 
-## Documentation Map
+Known intentional lint warnings: `pages/cat.js` (`@next/next/no-img-element`) and `components/workbench/Radio.js` (`react-hooks/exhaustive-deps`).
 
-- **`README.md`** — Project overview, routes, features, env vars, asset optimization summary.
-- **`docs/PORTFOLIO_TECHNICAL_OVERVIEW.md`** — Detailed technical architecture reference (21 sections, diagrams, benchmarks).
-- **`STYLE_GUIDE.md`** — Visual design direction, palette tokens, typography, Simple vs After Hours conventions.
-- **`public/models/README.md`** — 3D model sources, licenses, and optimization details.
-- **`COZY_WORKSPACE_TODO.md`** — Feature checklist and remaining optional ideas.
-- **Historical archives (do not treat as current roadmap/specs)**: `THEME_TODO.md` (old Simple/Glossy plan), `PERFORMANCE_FINDINGS.md`, `BENCHMARK_COMPARISON.md` (Dec 2026 perf pass reports).
+## Critical Invariants (Don't Break These)
+
+1. **Demand rendering**: `<Canvas>` uses `frameloop="demand"`. Call `invalidate()` on visual changes; keep per-frame updates in refs/`useFrame`, never React `setState`. Clamp deltas (`Math.min(delta, 0.05)`).
+2. **JSX quotes**: `next build` fails on `react/no-unescaped-entities` — never put raw `"` or `'` inside JSX text.
+3. **Shared GLTF loaders**: Room assets use `RoomGLTFLoader` (`gltfLoader.js`); exterior city/train assets use `CityGLTFLoader` (`cityLoader.js`). Keep loader cache keys consistent.
+4. **Avoid shader recompiles**: Keep all room lights hoisted at the top level of `WorkbenchScene.js` outside `<Suspense>` and `mountWave`/`readyStage`. Do not add `transmission > 0` materials or shadow-casting omnidirectional `pointLight`s.
+5. **Stationary shadow cache**: `StationaryShadows` (`shadowCache.mjs`) disables `light.shadow.autoUpdate`. Moving/temporary meshes should not force global shadow refreshes.
+6. **DPR caps**: Room rests at DPR `1`; `notebook`, `upliance`, `workBoard` close-ups and `/city` cap at `Math.min(1.5, devicePixelRatio)`. `DynamicMotionDpr` steps down to `0.75` during motion if FPS isn't consistently above `25`.
+7. **glTF byte manifest & LF**: `.gitattributes` pins text and `*.gltf` to LF. If regenerating `public/models/city/optimized.*` or `public/models/train/optimized.*`, update `KNOWN_CITY_ASSET_BYTES` in `components/workbench/cityLoadProgress.mjs` (verified by `tests/city-shutter.test.mjs`).
+8. **Server-only secrets**: Never use `NEXT_PUBLIC_` or commit secrets. See `.env.example`.
+9. **Analytics semantics**: Add `data-analytics="semantic"` to controls emitting explicit `trackInteraction()` events. Never log `sudo` credentials or photo bytes.
+10. **Model licenses**: `public/models/pascal` and `public/models/train` are **CC BY-NC 4.0**. Preserve all `license.txt` files.
+11. **Retired features (do not re-assume they exist)**: `My Journey` pixel room, `?pixel-editor=1` layout editor, timeline sync, 2021/2025 notebook pages, shared wall notes, `components/workbench/subwayLighting.js`, `FlyingPlane.js`, and `Photos.js` have all been removed.
+12. **Verification**: Run `npm run lint`, `npm test`, and `git diff --check` before handoff (note plainly if `node_modules` or browser verification is unavailable).

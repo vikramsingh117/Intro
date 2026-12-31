@@ -9,6 +9,7 @@ import AssistantJourney from "../components/AssistantJourney";
 import Contributions from "../components/Contributions";
 import GadgetbridgePreview from "../components/GadgetbridgePreview";
 import ProjectDetails from "../components/ProjectDetails";
+import { browserExtensions, formatTags, getProject } from "../lib/projects";
 import styles from "../styles/Home.module.css";
 
 const roles = [
@@ -148,8 +149,9 @@ export default function SimplePortfolio() {
         <section id="work" className={styles.work} data-reveal>
           <div className={styles.sectionHead}><div><p className={styles.kicker}>02 / SELECTED WORK</p><h2>Selected <em>projects.</em></h2></div></div>
           <div className={styles.projects}>
+            {(() => { const item = getProject("money-manager"); return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>01 / OFFLINE ANDROID APP</span><span>REVERSE ENG.</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
@@ -166,10 +168,12 @@ export default function SimplePortfolio() {
                   <rect className={`${styles.svgVaultBar} ${styles.svgVaultBar3}`} x="86" y="53" width="74" height="6" rx="2" fill="#c54322" fillOpacity=".45"/>
                 </svg>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · SMALI · ANDROID · APKTOOL · SQLITE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer">MoneyManager ↗</a></h3><p>Offline-first reverse-engineered Android finance app with cloud/OTP bypass, a month-selectable category donut chart, CSV import/export, and on-device SMS parsing.</p><div className={styles.cardDetails}><ProjectDetails>Built by compiling custom Java via javac → D8 → baksmali into Smali and patching the Axio/Walnut APK with Apktool. Includes side-by-side package install, SQLite-backed month-grouped search, and zero cloud telemetry.</ProjectDetails></div><a href="https://github.com/vikramsingh117/MoneyManager" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.cardDetails}><ProjectDetails>{item.details}</ProjectDetails></div><a href={item.url} target="_blank" rel="noreferrer" className={styles.projectLink}>{item.simpleLinkLabel} <span>↗</span></a></div>
             </article>
+            ); })()}
+            {(() => { const item = getProject("portfolio"); return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>02 / AN EVOLVING EXPERIMENT</span><span>2022 — NOW</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
@@ -194,10 +198,12 @@ export default function SimplePortfolio() {
                   <text x="95" y="51" fill="#5c6d63" fontSize="7.5" fontFamily="monospace">2022 — PRESENT · 3D + AI</text>
                 </svg>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>NEXT.JS · THREE.JS · R3F · MESHOPT · GEMINI SSE</p><h3>Personal portfolio</h3><p>An interactive 3D serverless portfolio engineered over 4+ years — pairing a demand-rendered Three.js workspace with heavily compressed CAD models and a streaming AI assistant.</p><div className={styles.cardDetails}><ProjectDetails>Performance: on-demand WebGL rendering, cached stationary shadows, hoisted light pools that prevent shader stalls, adaptive DPR scaling, Simple-first preloading, and sideloaded exterior city assets. 3D models: Meshopt-compressed CAD upliance shrunk from ~240 MB (1.95M tris) to 616 KB (32.7k tris) with articulated lid and LEDs, a 1.47 MB WebP city with elevated trains and procedural bridge traffic, plus a CSS matrix3d-projected HTML desktop. AI assistance: SSE-streamed Gemini assistant grounded in curated résumé and repo context, with a dual card/CLI interface exposing token counts, TTFT, and latency metrics alongside a resilient résumé-mode fallback.</ProjectDetails></div><a href="#ask" className={styles.projectLink}>Try the portfolio assistant <span>↗</span></a></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3>{item.title}</h3><p>{item.summary}</p><div className={styles.cardDetails}><ProjectDetails>{item.details}</ProjectDetails></div><a href={item.simpleAnchor} className={styles.projectLink}>{item.simpleLinkLabel} <span>↗</span></a></div>
             </article>
+            ); })()}
+            {(() => { const item = getProject("tv-remote"); return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>03 / AI TV REMOTE</span><span>NODE.JS · CDP</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
@@ -226,25 +232,31 @@ export default function SimplePortfolio() {
                   <rect x="134" y="64" width="30" height="3" rx="1.5" fill="#c2c9ba"/>
                 </svg>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>NODE.JS · GEMINI API · CHROME CDP · PLAYWRIGHT · MCP</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer">TV Remote ↗</a></h3><p>Turns your phone into an AI-powered TV remote, touchpad/gyro air mouse, and media controller for a Windows laptop over HDMI.</p><div className={styles.cardDetails}><ProjectDetails>Runs against normal Google Chrome over CDP (--remote-debugging-port=9222) with a persistent profile so logins, extensions, and DRM work normally. Features a 3-tier execution pipeline (URL/OS, zero-screenshot DOM, and Playwright fallback), Gemini voice/text commands with multi-model fallback, Tailscale HTTPS for live mic and gyro, and a stdio MCP server.</ProjectDetails></div><a href="https://github.com/vikramsingh117/tv-remote" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.cardDetails}><ProjectDetails>{item.details}</ProjectDetails></div><a href={item.url} target="_blank" rel="noreferrer" className={styles.projectLink}>{item.simpleLinkLabel} <span>↗</span></a></div>
             </article>
+            ); })()}
+            {(() => { const item = getProject("gadgetbridge"); return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>04 / SMARTWATCH FORK</span><span>BLE · ANDROID</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <GadgetbridgePreview theme="light" />
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>JAVA · KOTLIN · BLE · NRF CONNECT · ADB · GRADLE</p><h3><a className={styles.cardLink} href="https://github.com/vikramsingh117/Gadgetbridge" target="_blank" rel="noreferrer">Gadgetbridge (Watch Fork) ↗</a></h3><p>Patched fork of Gadgetbridge 2026.12.0 adding BLE integration and docs for three Indian-brand smartwatches: boAt Wave Call 2, Fire-Boltt 063, and Smartwatch SK.</p><div className={styles.cardDetails}><ProjectDetails>Reverse-engineered GATT services and verified hex commands using nRF Connect and adb on Android, built with portable Temurin JDK 21, Android SDK 37.2, and Gradle 9.9.3. Added fallback UART UUIDs (6e40… → 6677fff0) and enabled display, notifications, and calls for boAt Wave Call 2 (WAVECALL2_D87A), and documented MoYoung/BSW037 integration for Fire-Boltt 063 and Smartwatch SK (live steps verified).</ProjectDetails></div><a href="https://github.com/vikramsingh117/Gadgetbridge" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.cardDetails}><ProjectDetails>{item.details}</ProjectDetails></div><a href={item.url} target="_blank" rel="noreferrer" className={styles.projectLink}>{item.simpleLinkLabel} <span>↗</span></a></div>
             </article>
+            ); })()}
+            {(() => { const item = getProject("go-web-crawler"); return (
             <article className={styles.searchProject}>
-              <div className={styles.projectLabel}><span>05 / DISCOVERY ENGINE</span><span>2025</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.searchArt} aria-label="Illustration of the crawler and search index">
                 <div className={styles.searchBox}><span>⌕</span> Search the index<i>↵</i></div>
                 <div className={styles.indexRows}><span>01</span><div/><b>CRAWL</b><span>02</span><div/><b>PARSE</b><span>03</span><div/><b>INDEX</b></div>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>GO · MONGODB ATLAS · GOQUERY</p><h3><a className={styles.cardLink} href="https://go-web-crawler.onrender.com/" target="_blank" rel="noreferrer" aria-label="Go web crawler & search index (opens in a new tab)">Go web crawler & search index ↗</a></h3><p>Turns live webpages into structured observations: extracted text, keyword frequency, and crawl results stored for inspection.</p><div className={styles.cardDetails}><ProjectDetails>Built with Go and net/http, GoQuery for HTML parsing, and MongoDB Atlas. Handles Gzip, Brotli, and Deflate responses, with a responsive HTML/CSS interface and environment-based database configuration. April–June 2025.</ProjectDetails></div></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.url} target="_blank" rel="noreferrer" aria-label={item.ariaLabel}>{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.cardDetails}><ProjectDetails>{item.details}</ProjectDetails></div></div>
             </article>
+            ); })()}
+            {(() => { const item = browserExtensions[0]; return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>06 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
@@ -259,10 +271,12 @@ export default function SimplePortfolio() {
                   <rect x="164" y="53" width="38" height="10" rx="5" fill="#f6dfd6"/>
                 </svg>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · CSS</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer">LeetCode Classic Dot ↗</a></h3><p>Restores the classic green, amber, and coral difficulty dots on LeetCode problem lists.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/leetcode-classic-dot-for/pepohifglopmpahkjicpocfmbmbpcgeb" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/leetcode-ui" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.storeUrl} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.extensionLinksRow}><a href={item.storeUrl} target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href={item.repoUrl} target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
             </article>
+            ); })()}
+            {(() => { const item = browserExtensions[1]; return (
             <article className={styles.portfolioProject}>
-              <div className={styles.projectLabel}><span>06 / CHROME EXTENSION</span><span>WEB STORE</span></div>
+              <div className={styles.projectLabel}><span>{item.label}</span><span>{item.badge}</span></div>
               <div className={styles.extensionArt} aria-hidden="true">
                 <svg viewBox="0 0 220 76" fill="none">
                   <rect x="2" y="2" width="216" height="72" rx="6" fill="#eef0e7" stroke="#cfd5c7"/>
@@ -282,8 +296,9 @@ export default function SimplePortfolio() {
                   <rect className={styles.svgRemindBar} x="163" y="47.5" width="28" height="3" rx="1.5" fill="#2f7d57" fillOpacity=".75"/>
                 </svg>
               </div>
-              <div className={styles.projectCopy}><p className={styles.tags}>CHROME EXTENSION · JAVASCRIPT</p><h3><a className={styles.cardLink} href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer">Tab Reminder ↗</a></h3><p>Lightweight Chrome extension for scheduling quick reminders right from your active browser tabs.</p><div className={styles.extensionLinksRow}><a href="https://chromewebstore.google.com/detail/tab-reminder/mdfohebcegdlejcbdfocaogjppibdgic" target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href="https://github.com/vikramsingh117/extension" target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
+              <div className={styles.projectCopy}><p className={styles.tags}>{formatTags(item.tags, true)}</p><h3><a className={styles.cardLink} href={item.storeUrl} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{item.summary}</p><div className={styles.extensionLinksRow}><a href={item.storeUrl} target="_blank" rel="noreferrer" className={styles.projectLink}>Chrome Web Store <span>↗</span></a><a href={item.repoUrl} target="_blank" rel="noreferrer" className={styles.projectLink}>GitHub <span>↗</span></a></div></div>
             </article>
+            ); })()}
           </div>
         </section>
         <section className={styles.about} id="about" data-reveal>

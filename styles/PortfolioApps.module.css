@@ -1,0 +1,535 @@
+/* Styles for PortfolioApps.js (split from styles/Workbench.module.css). */
+
+.portfolioApp h4 {
+  margin:24px 0 8px;
+  font-size:16px;
+  font-weight:500;
+  color:#e5d5b9
+}
+
+.portfolioApp ul {
+  padding-left:21px;
+  color:#b5c4c8;
+  font-size:14px;
+  line-height:1.8
+}
+
+.portfolioApp li {
+  margin:8px 0
+}
+
+.portfolioApp a {
+  color:#eac595;
+  text-decoration:underline;
+  text-underline-offset:4px;
+  font-size:14px
+}
+
+.portfolioApp .appStack {
+  color:#8faeac!important;
+  font:11px/1.8 monospace!important
+}
+
+.contributionLinks {
+  list-style:none;
+  padding-left:0!important
+}
+
+.contributionLinks li {
+  padding:10px 0
+}
+
+.contributionLinks p {
+  margin:4px 0
+}
+
+.extensionGrid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin:14px 0
+}
+
+.extensionCard {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:14px;
+  border:1px solid #8faeac38;
+  border-radius:10px;
+  background:#101c20cc
+}
+
+.extensionPreview {
+  border-radius:7px;
+  border:1px solid #ffffff14;
+  background:#0b1316;
+  padding:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center
+}
+
+.extensionPreview svg {
+  display:block;
+  width:100%;
+  height:auto;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .extensionPreview svg,
+.extensionCard:focus-within .extensionPreview svg,
+.extensionCard[data-tour-active="true"] .extensionPreview svg {
+  transform:translateY(-1.5px)
+}
+
+.extensionCard[data-tour-active="true"] {
+  border-color:#91ddbd55;
+  transition:border-color .35s ease
+}
+
+.extensionCard:hover .svgAsterisk,
+.extensionCard:focus-within .svgAsterisk,
+.extensionCard[data-tour-active="true"] .svgAsterisk {
+  transform:rotate(90deg)
+}
+
+.svgCatGroup {
+  transform-box:fill-box;
+  transform-origin:center bottom;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .svgCatGroup,
+.extensionCard:focus-within .svgCatGroup,
+.extensionCard[data-tour-active="true"] .svgCatGroup {
+  transform:translateY(-2.5px)
+}
+
+.svgCatTail {
+  transform-box:fill-box;
+  transform-origin:right bottom;
+  animation:projTailSway 3.2s ease-in-out infinite
+}
+
+.svgCatBlink {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projCatBlink 4.8s ease-in-out infinite
+}
+
+.svgCatFloat {
+  animation:projFloatUp 3.2s ease-in-out infinite
+}
+
+.svgCatFloat2 {
+  animation:projFloatUp 3.8s ease-in-out .9s infinite
+}
+
+.svgScanBar,
+.svgVaultBar {
+  transform-box:fill-box;
+  transform-origin:left center;
+  animation:projBarBreath 5.2s ease-in-out infinite
+}
+
+.extensionCard:hover .svgScanBar,
+.extensionCard:focus-within .svgScanBar,
+.extensionCard[data-tour-active="true"] .svgScanBar {
+  animation:projBarScan .75s cubic-bezier(.2,.7,.2,1) both
+}
+
+.extensionCard:hover .svgVaultBar,
+.extensionCard:focus-within .svgVaultBar,
+.extensionCard[data-tour-active="true"] .svgVaultBar {
+  animation:projBarPulse .75s cubic-bezier(.2,.7,.2,1) both
+}
+
+.svgDelay1 {
+  animation-delay:.55s!important
+}
+
+.svgDelay2 {
+  animation-delay:1.1s!important
+}
+
+.svgDonutGroup {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projClockSpin 28s linear infinite;
+  transition:transform .7s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .svgDonutGroup,
+.extensionCard:focus-within .svgDonutGroup,
+.extensionCard[data-tour-active="true"] .svgDonutGroup {
+  animation-duration:5s
+}
+
+.svgSignalLine {
+  animation:projDashFlow 3.4s linear infinite
+}
+
+.svgLedPulse,
+.svgTabDot {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projSoftPulse 4.2s ease-in-out infinite
+}
+
+.svgPlayGlyph {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .svgPlayGlyph,
+.extensionCard:focus-within .svgPlayGlyph,
+.extensionCard[data-tour-active="true"] .svgPlayGlyph {
+  transform:scale(1.18)
+}
+
+.svgScrubFill {
+  transform-box:fill-box;
+  transform-origin:left center;
+  transition:transform .6s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .svgScrubFill,
+.extensionCard:focus-within .svgScrubFill,
+.extensionCard[data-tour-active="true"] .svgScrubFill {
+  transform:scaleX(1.24)
+}
+
+.svgScrubKnob {
+  transition:transform .6s cubic-bezier(.2,.7,.2,1)
+}
+
+.extensionCard:hover .svgScrubKnob,
+.extensionCard:focus-within .svgScrubKnob,
+.extensionCard[data-tour-active="true"] .svgScrubKnob {
+  transform:translateX(14px)
+}
+
+.svgDot {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projSoftPulse 4.4s ease-in-out infinite
+}
+
+.extensionCard:hover .svgDot,
+.extensionCard:focus-within .svgDot,
+.extensionCard[data-tour-active="true"] .svgDot {
+  animation:projDotPop .55s cubic-bezier(.2,.7,.2,1) both
+}
+
+.svgRemindRing {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projRingGlow 4.6s ease-in-out infinite
+}
+
+.svgRemindRipple {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:projRingRipple 4.4s ease-out infinite
+}
+
+.svgRemindHand {
+  transform-box:fill-box;
+  transform-origin:bottom center;
+  animation:projClockSpin 9s linear infinite
+}
+
+.svgRemindPill {
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform .3s ease,fill-opacity .3s ease
+}
+
+.extensionCard:hover .svgRemindPill,
+.extensionCard:focus-within .svgRemindPill,
+.extensionCard[data-tour-active="true"] .svgRemindPill {
+  fill-opacity:.42;
+  transform:scale(1.06)
+}
+
+.svgRemindBar {
+  transform-box:fill-box;
+  transform-origin:left center;
+  animation:projBarBreath 4.8s ease-in-out infinite
+}
+
+.svgTabIdle {
+  transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s ease
+}
+
+.extensionCard:hover .svgTabIdle,
+.extensionCard:focus-within .svgTabIdle,
+.extensionCard[data-tour-active="true"] .svgTabIdle {
+  transform:translateX(3px);
+  opacity:.75
+}
+
+.extensionCard strong {
+  display:block;
+  font-size:15px;
+  font-weight:600;
+  color:#f1eee5
+}
+
+.extensionCard p {
+  margin:0!important;
+  font-size:13px!important;
+  line-height:1.5!important;
+  color:#b5c4c8
+}
+
+.extensionLinks {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:auto;
+  padding-top:4px
+}
+
+.extensionLinks a {
+  display:inline-flex;
+  align-items:center;
+  padding:6px 10px;
+  border:1px solid #eac59555;
+  border-radius:6px;
+  background:#eac59512;
+  color:#f1dfbf;
+  text-decoration:none!important;
+  font-size:12px!important
+}
+
+.extensionLinks a:hover {
+  background:#eac59524;
+  border-color:#eac595
+}
+
+@media(prefers-reduced-motion:reduce) {
+.extensionCard:hover .extensionPreview svg,
+  .extensionCard:focus-within .extensionPreview svg,
+  .extensionCard[data-tour-active="true"] .extensionPreview svg,
+  .extensionCard:hover .svgAsterisk,
+  .extensionCard:focus-within .svgAsterisk,
+  .extensionCard[data-tour-active="true"] .svgAsterisk,
+  .extensionCard:hover .svgCatGroup,
+  .extensionCard:focus-within .svgCatGroup,
+  .extensionCard[data-tour-active="true"] .svgCatGroup,
+  .extensionCard:hover .svgDonutGroup,
+  .extensionCard:focus-within .svgDonutGroup,
+  .extensionCard[data-tour-active="true"] .svgDonutGroup,
+  .extensionCard:hover .svgPlayGlyph,
+  .extensionCard:focus-within .svgPlayGlyph,
+  .extensionCard[data-tour-active="true"] .svgPlayGlyph,
+  .extensionCard:hover .svgScrubFill,
+  .extensionCard:focus-within .svgScrubFill,
+  .extensionCard[data-tour-active="true"] .svgScrubFill,
+  .extensionCard:hover .svgScrubKnob,
+  .extensionCard:focus-within .svgScrubKnob,
+  .extensionCard[data-tour-active="true"] .svgScrubKnob,
+  .extensionCard:hover .svgRemindPill,
+  .extensionCard:focus-within .svgRemindPill,
+  .extensionCard[data-tour-active="true"] .svgRemindPill,
+  .extensionCard:hover .svgTabIdle,
+  .extensionCard:focus-within .svgTabIdle,
+  .extensionCard[data-tour-active="true"] .svgTabIdle {
+    transform:none
+  }
+.svgScanBar,
+  .svgVaultBar,
+  .svgDonutGroup,
+  .svgDot,
+  .svgSignalLine,
+  .svgLedPulse,
+  .svgTabDot,
+  .svgRemindRing,
+  .svgRemindRipple,
+  .svgRemindHand,
+  .svgRemindBar,
+  .svgCatTail,
+  .svgCatBlink,
+  .svgCatFloat,
+  .svgCatFloat2,
+  .extensionCard:hover .svgScanBar,
+  .extensionCard:focus-within .svgScanBar,
+  .extensionCard[data-tour-active="true"] .svgScanBar,
+  .extensionCard:hover .svgVaultBar,
+  .extensionCard:focus-within .svgVaultBar,
+  .extensionCard[data-tour-active="true"] .svgVaultBar,
+  .extensionCard:hover .svgDot,
+  .extensionCard:focus-within .svgDot,
+  .extensionCard[data-tour-active="true"] .svgDot {
+    animation:none
+  }
+}
+
+@media(max-width:760px) {
+.extensionGrid {
+    grid-template-columns:1fr
+  }
+}
+
+.portfolioAction {
+  margin:24px 0 8px;
+  padding:18px;
+  border:1px solid #8faeac55;
+  border-radius:8px;
+  background:#8faeac0b
+}
+
+.portfolioAction p {
+  margin:0 0 12px!important
+}
+
+.portfolioAction button {
+  min-height:42px;
+  padding:10px 14px;
+  border:1px solid #eac59588;
+  border-radius:6px;
+  background:#eac59514;
+  color:#f1dfbf;
+  font:13px sans-serif;
+  cursor:pointer
+}
+
+.portfolioAction button:hover,.portfolioAction button:focus-visible {
+  background:#eac59524;
+  border-color:#eac595
+}
+
+@keyframes projBarBreath {
+  0%,
+  100% {
+    transform:scaleX(1);
+    opacity:.94
+  }
+  50% {
+    transform:scaleX(.9);
+    opacity:.78
+  }
+}
+
+@keyframes projBarPulse {
+  0% {
+    transform:scaleX(.55);
+    opacity:.7
+  }
+  100% {
+    transform:scaleX(1);
+    opacity:1
+  }
+}
+
+@keyframes projBarScan {
+  0% {
+    transform:scaleX(.25);
+    opacity:.65
+  }
+  100% {
+    transform:scaleX(1);
+    opacity:1
+  }
+}
+
+@keyframes projCatBlink {
+  0%,
+  92%,
+  100% {
+    transform:scaleY(1)
+  }
+  95% {
+    transform:scaleY(.12)
+  }
+}
+
+@keyframes projClockSpin {
+  from {
+    transform:rotate(0deg)
+  }
+  to {
+    transform:rotate(360deg)
+  }
+}
+
+@keyframes projDashFlow {
+  from {
+    stroke-dashoffset:10
+  }
+  to {
+    stroke-dashoffset:0
+  }
+}
+
+@keyframes projDotPop {
+  0% {
+    transform:scale(1)
+  }
+  45% {
+    transform:scale(1.38)
+  }
+  100% {
+    transform:scale(1)
+  }
+}
+
+@keyframes projFloatUp {
+  0%,
+  100% {
+    transform:translateY(0);
+    opacity:.45
+  }
+  50% {
+    transform:translateY(-4px);
+    opacity:1
+  }
+}
+
+@keyframes projRingGlow {
+  0%,
+  100% {
+    opacity:1;
+    transform:scale(1)
+  }
+  50% {
+    opacity:.82;
+    transform:scale(1.07)
+  }
+}
+
+@keyframes projRingRipple {
+  0% {
+    transform:scale(1);
+    opacity:.45
+  }
+  100% {
+    transform:scale(1.7);
+    opacity:0
+  }
+}
+
+@keyframes projSoftPulse {
+  0%,
+  100% {
+    opacity:1;
+    transform:scale(1)
+  }
+  50% {
+    opacity:.72;
+    transform:scale(.94)
+  }
+}
+
+@keyframes projTailSway {
+  0%,
+  100% {
+    transform:rotate(0deg)
+  }
+  50% {
+    transform:rotate(-14deg)
+  }
+}

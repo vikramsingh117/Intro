@@ -1,7 +1,7 @@
 // Mirrors open windows and room state, and offers a local-only browser diagnostics dashboard.
 // System information is sampled on demand, never persisted, and never sent to the analytics API.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/TaskManager.module.css';
 import { collectSystemInformation } from '../../lib/system-info';
 import { trackInteraction } from '../../lib/visitor-analytics';
 

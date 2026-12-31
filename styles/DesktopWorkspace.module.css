@@ -1,0 +1,652 @@
+/* Styles for DesktopWorkspace.js (split from styles/Workbench.module.css). */
+
+.desktopTop {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  padding:18px 22px;
+  font:10px monospace;
+  letter-spacing:1.2px
+}
+
+.desktopTop button {
+  background:transparent;
+  border:0;
+  padding:6px 4px;
+  color:#b7beb0;
+  font:14px monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  text-shadow:0 1px 4px #0009;
+  cursor:pointer
+}
+
+.desktopTop button:hover {
+  color:#e6d5b5
+}
+
+.shortcuts {
+  position:absolute;
+  top:90px;
+  left:22px;
+  display:grid;
+  gap:18px
+}
+
+.shortcuts button {
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#f0eee8;
+  font-size:12px;
+  padding:12px;
+  border-radius:6px
+}
+
+.shortcuts button:hover {
+  background:#ffffff12;
+  border-color:#ffffff25
+}
+
+.shortcuts span {
+  font-size:38px;
+  line-height:1;
+  color:#eac88f;
+  text-shadow:0 6px 15px #0004
+}
+
+.taskbar {
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  gap:18px;
+  align-items:center;
+  height:52px;
+  background:#0c1926e6;
+  border-top:1px solid #ffffff25;
+  padding:0 18px;
+  font-size:11px
+}
+
+.taskbar button {
+  background:#ffffff0c;
+  border:0;
+  color:#e8dfce;
+  border-radius:4px;
+  padding:9px 13px
+}
+
+.taskbar>button:first-child {
+  font-size:21px
+}
+
+.taskbarRight {
+  margin-left:auto;
+  font:8px monospace;
+  letter-spacing:1px;
+  color:#b5c7ca
+}
+
+@media(max-width:600px) {
+.desktopTop {
+    padding:14px 12px;
+    letter-spacing:0;
+    font-size:8px
+  }
+.desktopTop button {
+    font-size:10px;
+    padding:10px
+  }
+.shortcuts {
+    left:10px;
+    top:85px
+  }
+.taskbar {
+    padding:0 10px;
+    gap:10px
+  }
+.taskbarRight {
+    display:none
+  }
+}
+
+.desktopWorkspace {
+  position:absolute;
+  inset:0
+}
+
+.desktopWorkspace .desktopTop {
+  position:relative;
+  z-index:1
+}
+
+.desktopWorkspace .taskbar {
+  z-index:20
+}
+
+.desktopWorkspace .taskbar button[aria-pressed=true] {
+  background:#fff2;
+  border-bottom:2px solid #eac595
+}
+
+.desktopCelebration {
+  position:absolute;
+  inset:0;
+  z-index:80;
+  overflow:hidden;
+  pointer-events:none
+}
+
+.desktopCelebration i {
+  position:absolute;
+  left:calc((var(--confetti-index,0) * 37 % 100) * 1%);
+  top:42%;
+  width:8px;
+  height:12px;
+  background:#f0c770;
+  animation:desktopConfetti 1.4s ease-out both
+}
+
+.desktopCelebration i:nth-child(5n) {
+  background:#e9818d
+}
+
+.desktopCelebration i:nth-child(3n) {
+  background:#93d4b0
+}
+
+.desktopCelebration i:nth-child(2n) {
+  background:#96baff
+}
+
+.desktopCelebration i:nth-child(1) {
+  --confetti-index:1
+}
+
+.desktopCelebration i:nth-child(2) {
+  --confetti-index:2
+}
+
+.desktopCelebration i:nth-child(3) {
+  --confetti-index:3
+}
+
+.desktopCelebration i:nth-child(4) {
+  --confetti-index:4
+}
+
+.desktopCelebration i:nth-child(5) {
+  --confetti-index:5
+}
+
+.desktopCelebration i:nth-child(6) {
+  --confetti-index:6
+}
+
+.desktopCelebration i:nth-child(7) {
+  --confetti-index:7
+}
+
+.desktopCelebration i:nth-child(8) {
+  --confetti-index:8
+}
+
+.desktopCelebration i:nth-child(9) {
+  --confetti-index:9
+}
+
+.desktopCelebration i:nth-child(10) {
+  --confetti-index:10
+}
+
+.desktopCelebration i:nth-child(11) {
+  --confetti-index:11
+}
+
+.desktopCelebration i:nth-child(12) {
+  --confetti-index:12
+}
+
+.desktopCelebration i:nth-child(13) {
+  --confetti-index:13
+}
+
+.desktopCelebration i:nth-child(14) {
+  --confetti-index:14
+}
+
+.desktopCelebration i:nth-child(15) {
+  --confetti-index:15
+}
+
+.desktopCelebration i:nth-child(16) {
+  --confetti-index:16
+}
+
+.desktopCelebration i:nth-child(17) {
+  --confetti-index:17
+}
+
+.desktopCelebration i:nth-child(18) {
+  --confetti-index:18
+}
+
+.desktopCelebration i:nth-child(19) {
+  --confetti-index:19
+}
+
+.desktopCelebration i:nth-child(20) {
+  --confetti-index:20
+}
+
+.desktopCelebration i:nth-child(21) {
+  --confetti-index:21
+}
+
+.desktopCelebration i:nth-child(22) {
+  --confetti-index:22
+}
+
+.desktopCelebration i:nth-child(23) {
+  --confetti-index:23
+}
+
+.desktopCelebration i:nth-child(24) {
+  --confetti-index:24
+}
+
+.desktopCelebration i:nth-child(25) {
+  --confetti-index:25
+}
+
+.desktopCelebration i:nth-child(26) {
+  --confetti-index:26
+}
+
+.desktopCelebration i:nth-child(27) {
+  --confetti-index:27
+}
+
+.desktopCelebration i:nth-child(28) {
+  --confetti-index:28
+}
+
+.desktopCelebration i:nth-child(29) {
+  --confetti-index:29
+}
+
+.desktopCelebration i:nth-child(30) {
+  --confetti-index:30
+}
+
+.desktopCelebration i:nth-child(31) {
+  --confetti-index:31
+}
+
+.desktopCelebration i:nth-child(32) {
+  --confetti-index:32
+}
+
+.desktopCelebration i {
+  left:var(--confetti-left);
+  animation:desktopConfettiLive 1.4s ease-out both
+}
+
+.desktopWorkspace .shortcuts {
+  bottom:70px;
+  overflow:auto;
+  align-content:start;
+  grid-template-columns:repeat(2,88px);
+  gap:14px 8px;
+  left:14px;
+  top:90px
+}
+
+.desktopWorkspace .shortcuts :is(button,a) {
+  position:relative;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:90px;
+  width:88px;
+  padding:8px 4px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:#f1eee5;
+  text-decoration:none;
+  font:12px sans-serif;
+  cursor:pointer
+}
+
+.desktopWorkspace .shortcuts :is(button,a):hover {
+  border-color:#ffffff30;
+  background:#ffffff12
+}
+
+.desktopWorkspace .shortcuts .appIcon {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:48px;
+  height:48px;
+  border-radius:11px;
+  background:linear-gradient(145deg,#caa775,#8e6942);
+  color:#fff2d7;
+  font:bold 24px monospace;
+  box-shadow:0 5px 12px #0004;
+  text-shadow:none
+}
+
+.desktopWorkspace .appIcon[data-app="About Me"] {
+  background:linear-gradient(145deg,#709b91,#325951)
+}
+
+.desktopWorkspace .appIcon[data-app="Projects"] {
+  background:linear-gradient(145deg,#a093bc,#5e5078)
+}
+
+.desktopWorkspace .appIcon[data-app="Terminal"],.desktopWorkspace .appIcon[data-app="GitHub"] {
+  background:linear-gradient(145deg,#4c5962,#1a222b)
+}
+
+.desktopWorkspace .appIcon[data-app="LinkedIn"] {
+  background:#0a66c2;
+  font-family:Arial,sans-serif;
+  font-size:32px
+}
+
+.desktopWorkspace .appIcon[data-app="LeetCode"] {
+  background:#242b31;
+  color:#eab65f;
+  font-size:22px
+}
+
+.desktopWorkspace .appIcon[data-app="Email"] {
+  background:linear-gradient(145deg,#a9766b,#794a45)
+}
+
+.externalAppArrow {
+  position:absolute;
+  right:8px;
+  top:5px;
+  color:#d7e2dd;
+  font-size:13px
+}
+
+.desktopWorkspace .taskbar {
+  gap:10px
+}
+
+.desktopWorkspace .taskbarRight {
+  font-size:7px
+}
+
+.desktopWorkspace .desktopShortcut {
+  position:absolute;
+  z-index:1;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:90px;
+  width:88px;
+  padding:8px 4px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:#f1eee5;
+  font:12px sans-serif;
+  cursor:pointer
+}
+
+.desktopWorkspace .desktopShortcut:hover {
+  border-color:#ffffff30;
+  background:#ffffff12
+}
+
+.desktopWorkspace .aboutShortcut {
+  left:50%;
+  top:225px;
+  transform:translateX(-50%)
+}
+
+.desktopWorkspace .desktopShortcut .appIcon {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:48px;
+  height:48px;
+  color:#fff2d7;
+  font:bold 24px monospace;
+  text-shadow:none
+}
+
+.desktopWorkspace .appIcon[data-app="About Me"] {
+  border-radius:15px 15px 15px 4px;
+  background:linear-gradient(145deg,#347b74,#173d48);
+  box-shadow:0 0 0 2px #e5cf8d55,0 7px 16px #0007
+}
+
+.desktopWorkspace .appIcon[data-app="About Me"] svg {
+  display:block;
+  width:44px;
+  height:44px
+}
+
+@media(max-width:760px) {
+.desktopWorkspace .desktopTop {
+    position:absolute;
+    left:0;
+    right:0;
+    top:0;
+    z-index:21;
+    box-sizing:border-box;
+    height:48px;
+    padding:4px 12px;
+    gap:8px;
+    justify-content:flex-end;
+    background:transparent
+  }
+.desktopWorkspace .desktopTop button {
+    width:auto;
+    min-height:calc(var(--mobile-touch,56px) * .72);
+    font-size:calc(var(--mobile-font,18px) * .78);
+    padding:4px 6px;
+    white-space:nowrap;
+    flex-shrink:0
+  }
+.desktopWorkspace .shortcuts {
+    left:8px;
+    right:8px;
+    top:64px;
+    bottom:185px;
+    overflow:auto;
+    align-content:start;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px 6px;
+    padding:4px;
+    touch-action:pan-y
+  }
+.desktopWorkspace .aboutShortcut {
+    top:12px
+  }
+.desktopWorkspace .desktopShortcut {
+    min-height:calc(var(--mobile-touch,56px) + 34px);
+    width:calc(var(--mobile-touch,56px) + 34px);
+    font-size:calc(var(--mobile-font,18px) * .85)
+  }
+.desktopWorkspace .desktopShortcut .appIcon {
+    width:calc(var(--mobile-touch,56px) * .88);
+    height:calc(var(--mobile-touch,56px) * .88)
+  }
+.desktopWorkspace .shortcuts :is(button,a) {
+    width:100%;
+    min-height:calc(var(--mobile-touch,56px) + 34px);
+    padding:6px 4px;
+    gap:6px;
+    font-size:calc(var(--mobile-font,18px) * .85);
+    text-align:center;
+    line-height:1.2
+  }
+.desktopWorkspace .shortcuts .appIcon {
+    width:calc(var(--mobile-touch,56px) * .88);
+    height:calc(var(--mobile-touch,56px) * .88);
+    font-size:24px
+  }
+.desktopWorkspace .taskbar {
+    left:0;
+    right:0;
+    height:66px;
+    padding:6px 10px;
+    overflow-x:auto;
+    gap:8px;
+    touch-action:pan-x
+  }
+.desktopWorkspace .taskbar>span {
+    display:none
+  }
+.desktopWorkspace .taskbar button {
+    min-height:calc(var(--mobile-touch,56px) * .82);
+    padding:6px 12px;
+    flex-shrink:0;
+    font-size:calc(var(--mobile-font,18px) * .86);
+    white-space:nowrap
+  }
+}
+
+.desktopWorkspace .appIcon[data-app="AI Assistant"] {
+  background:linear-gradient(145deg,#91cdb8,#335c58);
+  color:#effff8;
+  font-size:34px
+}
+
+.desktopIconsFresh {
+  animation:desktopRefresh .2s ease-out
+}
+
+@media(prefers-reduced-motion:reduce) {
+.desktopIconsFresh {
+    animation:none
+  }
+}
+
+.desktopWorkspace .appIcon[data-app="Task Manager"] {
+  background:linear-gradient(145deg,#699b9a,#34575c)
+}
+
+.desktopWorkspace .appIcon[data-app="Photos"] {
+  background:linear-gradient(145deg,#c2b28e,#638e78);
+  color:#f7edcf
+}
+
+.desktopWorkspace .appIcon[data-app="History"] {
+  background:linear-gradient(145deg,#c99f67,#436b61);
+  color:#f7f1e3
+}
+
+.creditsStage {
+  position:relative;
+  height:460px;
+  overflow:hidden;
+  padding:0 28px;
+  background:radial-gradient(circle at 50% 25%,#1e2e36 0%,#0d151a 78%)
+}
+
+.creditsTrack {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:22px;
+  padding:12px 0 60px;
+  animation:creditsRoll 36s linear infinite;
+  will-change:transform
+}
+
+.creditsTrack h2 {
+  margin:0 0 8px;
+  font:600 13px/1.4 monospace;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:#eac595
+}
+
+.creditsTrack p {
+  max-width:540px;
+  margin:0 0 18px;
+  color:#cfd9d6;
+  font:14px/1.75 sans-serif
+}
+
+.creditsTrack a {
+  color:#eac595;
+  text-decoration:underline;
+  text-underline-offset:3px
+}
+
+@media(prefers-reduced-motion:reduce) {
+.creditsStage {
+    overflow:auto
+  }
+.creditsTrack {
+    animation:none;
+    transform:none;
+    padding:24px 0
+  }
+}
+
+@keyframes creditsRoll {
+  0% {
+    transform:translateY(340px)
+  }
+  100% {
+    transform:translateY(-100%)
+  }
+}
+
+@keyframes desktopConfetti {
+  0% {
+    opacity:0;
+    transform:translate(0,0) rotate(0)
+  }
+  12% {
+    opacity:1
+  }
+  100% {
+    opacity:0;
+    transform:translate(calc((var(--confetti-index,0) % 2 * 2 - 1) * 250px),260px) rotate(520deg)
+  }
+}
+
+@keyframes desktopConfettiLive {
+  0% {
+    opacity:0;
+    transform:translate(0,0) rotate(0)
+  }
+  12% {
+    opacity:1
+  }
+  100% {
+    opacity:0;
+    transform:translate(var(--confetti-drift),260px) rotate(520deg)
+  }
+}
+
+@keyframes desktopRefresh {
+  from {
+    opacity:.35
+  }
+  to {
+    opacity:1
+  }
+}

@@ -1,7 +1,8 @@
 // Runs the projected desktop mascot's movement, poses, paginated hints, and character-by-character speech.
 // It coordinates app activity with MusicMascot, GymMascot, analytics, and the synthetic useMascotVoice hook.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import styles from '../../styles/Workbench.module.css';
+import styles from '../../styles/DesktopMascot.module.css';
+import baseStyles from '../../styles/Workbench.module.css';
 import { trackInteraction } from '../../lib/visitor-analytics';
 import { initialWorkingIndex, nextWorkingIndex, paginateHint, WORKING_STATES } from './mascotBehavior.mjs';
 import useMascotVoice from './useMascotVoice';
@@ -307,7 +308,7 @@ const DesktopMascot=forwardRef(function DesktopMascot({interactive, visible, red
   return <div className={styles.mascotLayer} data-paused={paused||!visible||reduced}>
     {hint&&interactive&&<div ref={hintBox} className={styles.mascotHint} id="mascot-hint">
       <p className={styles.mascotSpeech} aria-hidden="true"><span className={styles.mascotSpeechSpace}>{pageText||hint.text}...</span><span className={styles.mascotSpeechReveal}>{visibleText}{continuation}</span></p>
-      <span className={styles.screenReaderOnly} aria-live="polite">{hint.text}</span>
+      <span className={baseStyles.screenReaderOnly} aria-live="polite">{hint.text}</span>
     </div>}
     <div ref={walkLane} className={styles.mascotWalkLane} data-walking={walking} data-running={roaming} data-hint={!!hint}>
     <div className={styles.mascotActor} data-pose={musicVisible?'music':githubState}>

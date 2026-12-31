@@ -1,0 +1,65 @@
+/* Styles for DesktopContextMenu.js (split from styles/Workbench.module.css). */
+
+.desktopContextMenu {
+  position:absolute;
+  z-index:60;
+  width:260px;
+  max-width:calc(100% - 16px);
+  padding:6px;
+  border:1px solid #82999055;
+  border-radius:9px;
+  background:#203039f5;
+  color:#edf0e8;
+  box-shadow:0 12px 35px #0007;
+  backdrop-filter:blur(16px);
+  box-sizing:border-box
+}
+
+.desktopContextMenu button {
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  text-align:left;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:inherit;
+  padding:10px;
+  font:14px/1.4 sans-serif;
+  min-height:40px;
+  cursor:pointer
+}
+
+.desktopContextMenu button:hover,.desktopContextMenu button:focus-visible {
+  background:#ffffff12;
+  outline:1px solid #a9e5d555;
+  outline-offset:-1px
+}
+
+.desktopContextMenu button:disabled {
+  opacity:.4;
+  cursor:default
+}
+
+.desktopContextMenu button>span {
+  width:24px;
+  font:19px monospace;
+  color:#c7decf
+}
+
+.desktopContextMenu [role=separator] {
+  height:1px;
+  margin:5px;
+  background:#ffffff16
+}
+
+@media(max-width:760px) {
+.desktopContextMenu {
+    width:360px
+  }
+.desktopContextMenu button {
+    min-height:var(--mobile-touch,48px);
+    font-size:var(--mobile-font,20px)
+  }
+}
